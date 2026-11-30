@@ -245,7 +245,7 @@ export function projectReportSections(
   const fields = (nda["champs"] ?? {}) as Record<string, unknown>;
   add("Confidentialité · NDA", [
     entry("NDA", nda["requis"] === true ? tr("Oui") : tr("Non")),
-    entry("Statut", nda["statut"]),
+    entry("Statut", typeof nda["statut"] === "string" ? tr(nda["statut"]) : nda["statut"]),
     ...VARIABLE_FIELDS.filter((f) => (nda["requis"] === true && !f.standexOnly) || fields[f.key]).map((f) =>
       entry(f.label, fields[f.key]),
     ),
