@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Droplets, SlidersHorizontal, Play, Pause, Pencil, ChevronDown } from "lucide-react";
 import { LevelProjectHeader } from "./level-project-header";
 import { Button } from "@/components/ui/button";
@@ -114,40 +114,59 @@ function useReducedMotion() {
     update(); q.addEventListener("change", update); return () => q.removeEventListener("change", update); }, []);
   return reduced;
 }
-export default function LevelJourney({ embedded = false, active = true, onClassic }: { embedded?: boolean; active?: boolean; onClassic?: () => void }) {
+export interface LevelJourneyEditor {
+  editProject: () => void;
+  editConfiguration: () => void;
+  editCustomization: (description: string) => void;
+}
+export interface LevelJourneyProps {
+  embedded?: boolean;
+  active?: boolean;
+  onClassic?: () => void;
+  /** Mount a new keyed journey when reopening another snapshot. The host keeps
+   * the existing review mounted, including server identity, NDA and business. */
+  initialDossier?: DesignDossier;
+  reviewContent?: ReactNode;
+  onDossierChange?: (dossier: DesignDossier) => void;
+  editorRef?: Ref<LevelJourneyEditor>;
+  hideHeader?: boolean;
+}
+export default function LevelJourney({ embedded = false, active = true, onClassic, initialDossier, reviewContent, onDossierChange, editorRef, hideHeader = false }: LevelJourneyProps) {
   useLocale();
+  const [restored] = useState(() => initialDossier?.levelStudy ? structuredClone(initialDossier) : undefined);
+  const study = restored?.levelStudy;
   const fluids = [["water", t("Eau")], ["oil", t("Huile")], ["other", t("Autre liquide")], ["unknown", t("À définir")]] as const;
   const stages: { id: Stage; label: string }[] = [{ id: "questions", label: t("Mon besoin") }, { id: "configure", label: t("Configuration") },
     { id: "review", label: t("Résultat") }, { id: "standex", label: t("Avec Standex") }];
-  const [stage, setStage] = useState<Stage>("choice");
+  const [stage, setStage] = useState<Stage>(study ? "standex" : "choice");
   const [question, setQuestion] = useState(0);
   const [returnToConfig, setReturnToConfig] = useState(false);
-  const [context, setContext] = useState<LevelContext>({ ...INITIAL_CONTEXT });
-  const [config, setConfig] = useState<LevelConfiguration>({ ...INITIAL_CONFIGURATION, pointsMm: [...INITIAL_CONFIGURATION.pointsMm] });
-  const [customRequest, setCustomRequest] = useState(false);
-  const [adjustments, setAdjustments] = useState<LevelAdjustments>({});
-  const [level, setLevel] = useState(50);
+  const [context, setContext] = useState<LevelContext>(study?.context ?? { ...INITIAL_CONTEXT });
+  const [config, setConfig] = useState<LevelConfiguration>(study?.configuration ?? { ...INITIAL_CONFIGURATION, pointsMm: [...INITIAL_CONFIGURATION.pointsMm] });
+  const [customRequest, setCustomRequest] = useState(Boolean(study?.customRequest));
+  const [adjustments, setAdjustments] = useState<LevelAdjustments>(study?.customRequest?.adjustments ?? {});
+  const [level, setLevel] = useState(study ? study.configuration.tankHeightMm / 2 : 50);
   const [playing, setPlaying] = useState(false);
   const [direction, setDirection] = useState<"up" | "down">("up");
-  const [cableLength, setCableLength] = useState("");
-  const [standardLength, setStandardLength] = useState("");
-  const [termination, setTermination] = useState<Termination>(DEFAULT_TERMINATION);
-  const [lengthChoice, setLengthChoice] = useState<CableLengthChoice>("undecided");
-  const [connectorChoice, setConnectorChoice] = useState<ConnectorChoice>("undecided");
+  const [cableLength, setCableLength] = useState(restored?.cabling.lengthChoice === "custom_to_confirm" && study?.cableLengthMm ? String(study.cableLengthMm) : "");
+  const [standardLength, setStandardLength] = useState(restored?.cabling.lengthChoice === "standard_to_confirm" && study?.cableLengthMm ? String(study.cableLengthMm) : "");
+  const [termination, setTermination] = useState<Termination>(restored?.termination ?? DEFAULT_TERMINATION);
+  const [lengthChoice, setLengthChoice] = useState<CableLengthChoice>(restored?.cabling.lengthChoice ?? "undecided");
+  const [connectorChoice, setConnectorChoice] = useState<ConnectorChoice>(study?.connectorChoice ?? "undecided");
   const [connectorDraft, setConnectorDraft] = useState({ ...EMPTY_CONNECTOR_DRAFT });
   const [connectorError, setConnectorError] = useState<string | null>(null);
-  const [projectTitle, setProjectTitle] = useState<string | null>(null);
-  const [titleSource, setTitleSource] = useState<DesignDossier["titleSource"]>();
+  const [projectTitle, setProjectTitle] = useState<string | null>(restored?.title ?? null);
+  const [titleSource, setTitleSource] = useState<DesignDossier["titleSource"]>(restored?.titleSource);
   const acceptIdentity = useCallback((title:string, source:DesignDossier["titleSource"]) => {
     setProjectTitle(title); setTitleSource(source);
   }, []);
   const renameProject = (title:string) => acceptIdentity(title,"user");
-  const [reviewBase] = useState(() => createDossier(undefined,getLocale()));
-  const [reviewStarted,setReviewStarted] = useState(false);
+  const [reviewBase] = useState(() => restored ?? createDossier(undefined,getLocale()));
+  const [reviewStarted,setReviewStarted] = useState(Boolean(study));
   const reduced = useReducedMotion();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const controlsRef = useRef<HTMLElement>(null);
-  const seededKey = useRef<string | null>(null);
+  const seededKey = useRef<string | null>(study ? intakeKey(study.context) : null);
   const assessment = assessLevelProject(context, config);
   const errors = contextErrors(context);
   const intakeProblems = intakeErrors(context);
@@ -206,6 +225,11 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
     if (!errors.length && !intakeProblems.length && !cableInvalid) setCustomRequest(true);
     go("standex");
   };
+  useImperativeHandle(editorRef, () => ({
+    editProject: () => { setQuestion(0); setReturnToConfig(false); go("questions"); },
+    editConfiguration: () => go("review"),
+    editCustomization: customDescription => changeConfig({customDescription}),
+  }));
   const classic = () => onClassic ? onClassic() : window.location.assign("/");
   const togglePlayback = () => {
     if (!playing && direction === "up" && level >= levelMax) setLevel(0);
@@ -285,12 +309,19 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
   const reviewDossier = useMemo(() => levelDossier({...reviewBase,titleSource},context,config,{
     lengthChoice,lengthMm:chosenLength && !cableInvalid ? Number(chosenLength) : null,connectorChoice,termination,
   },projectTitle ?? t("Nouveau projet"),customRequest?{adjustments}:undefined),[reviewBase,context,config,lengthChoice,chosenLength,cableInvalid,connectorChoice,termination,projectTitle,titleSource,customRequest,adjustments]);
+  const previousReview = useRef(reviewDossier);
+  useEffect(() => {
+    // Navigation alone must not rewrite a restored snapshot or its baseline.
+    if (previousReview.current === reviewDossier) return;
+    previousReview.current = reviewDossier;
+    onDossierChange?.(reviewDossier);
+  }, [reviewDossier,onDossierChange]);
   const scene = (productOnly = false) => <Suspense fallback={<SceneLoading />}>
     {active ? <LevelScene configuration={config} family={family} material={selected?.material === "to_define" ? family === "LS03" ? "PA" : "PP" : selected?.material ?? "PP"} levelMm={shownLevel} oil={context.fluid === "oil"} productOnly={productOnly} interactive={!productOnly} /> : null}
   </Suspense>;
 
   return <div className={`lv-journey${embedded ? " lv-embedded" : ""}${stage === "configure" ? " lv-config-active" : ""}`} data-readable>
-    {!embedded ? <LevelProjectHeader title={projectTitle ?? t("Nouveau projet")} onRename={renameProject} onChoice={() => go("choice")} onClassic={classic} /> :
+    {hideHeader ? null : !embedded ? <LevelProjectHeader title={projectTitle ?? t("Nouveau projet")} onRename={renameProject} onChoice={() => go("choice")} onClassic={classic} /> :
       <div className="lv-topbar"><ProjectTitle title={projectTitle ?? t("Nouveau projet")} onRename={renameProject} /></div>}
     {stage !== "choice" ? <div className="project-stepper-bar lv-stepper-bar project-stepper-sticky"><nav className={`project-stepper project-stepper-${currentIndex} lv-project-stepper`} aria-label={t("Étapes du projet de niveau")}>
       <span className="project-stepper-thumb" aria-hidden="true" />
@@ -544,10 +575,10 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
     </main> : null}
 
     {reviewStarted ? <div className="lv-review-main" hidden={stage !== "standex"}>
-      <Suspense fallback={<p className="t-body">{t("Chargement…")}</p>}>
+      {reviewContent ?? <Suspense fallback={<p className="t-body">{t("Chargement…")}</p>}>
         <StandexReview chrome="embedded" visible={active && stage === "standex"}
           reviewOnly={{dossier:reviewDossier,onEditProject:()=>{setQuestion(0);go("questions");},onEditConfiguration:()=>go("review"),onIdentity:acceptIdentity,onCustomizationChange:customDescription=>changeConfig({customDescription})}} />
-      </Suspense>
+      </Suspense>}
     </div> : null}
   </div>;
 }

@@ -1,5 +1,6 @@
 .lv-journey { color: var(--foreground); background: var(--background); min-height: 100%; }
 .lv-embedded { height: 100%; overflow: auto; }
+.lv-restored-workspace { height: calc(100dvh - var(--standex-header-h, 56px)); }
 .lv-journey h1:focus { outline: none; }
 .lv-journey main { scroll-margin-top: calc(var(--standex-header-h, 56px) + 6rem); }
 .lv-embedded main { scroll-margin-top: 6rem; }
