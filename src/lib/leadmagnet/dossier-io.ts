@@ -354,13 +354,13 @@ export function parseDossierExport(raw: unknown, now = new Date().toISOString())
           ...(r.note !== undefined ? { note: r.note } : {}),
         }))
       : base.requirements,
-    mounting: mounting.success ? mounting.data : base.mounting,
+    mounting: data.levelStudy?.customRequest ? {kind:"undecided"} : mounting.success ? mounting.data : base.mounting,
     envelope: env.success ? env.data : base.envelope,
     workshop,
     workshopSource: workshop ? data.workshopSource : "none",
     // Le binaire n'est pas dans le JSON : pas d'ID sans fichier.
     workshopAsset: null,
-    selectedSensorId: data.levelStudy || (data.selectedSensorId && isKnownSensorId(data.selectedSensorId)) ? data.selectedSensorId : null,
+    selectedSensorId: data.levelStudy?.customRequest ? null : data.levelStudy || (data.selectedSensorId && isKnownSensorId(data.selectedSensorId)) ? data.selectedSensorId : null,
     workshopSensorId: data.workshopSensorId,
     delegatedDecisions: data.delegatedDecisions,
     testedPairs: data.testedPairs,

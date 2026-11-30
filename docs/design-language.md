@@ -1,5 +1,34 @@
 # Langage de design Standex DETECT
 
+### Personnalisation du parcours niveau - 30 novembre 2026
+
+Le bloc existant « Une autre forme ? » porte la demande de personnalisation.
+Après ouverture du champ et saisie d'un besoin non vide, « Personnaliser avec
+Standex » mène directement à Avec Standex. Aucun CTA supplémentaire ne double
+ce bloc. « Pourquoi cette piste ? » et sa liste d'exclusions documentaires sont
+retirés du configurateur. Les avertissements utiles à l'application restent visibles.
+
+La synthèse porte le titre « Votre demande de personnalisation » et indique
+qu'aucun modèle n'est retenu. Les adaptations restent éditables et facultatives
+lors de l'échange. Seuls les réponses du questionnaire et les réglages explicitement
+modifiés alimentent les paramètres souhaités ; les valeurs d'illustration ne
+deviennent pas des exigences. Le câble reste une préférence à confirmer. Cette
+distinction est conservée dans la sauvegarde, la reprise, le JSON et les rapports.
+Le retour aux familles reste un choix explicite. Surfaces, champs et boutons
+réutilisent les composants existants ; textes traduits et boutons multilignes
+restent accessibles sur petit écran, sans nouveau jeton.
+
+### Reprise et export du parcours niveau - 30 novembre 2026
+
+Le parcours niveau ne présente aucun contrôle de partage de fichier 3D, y
+compris après reprise d'un dossier. Le parcours standard conserve cette action.
+Le PDF fait suivre les chapitres sur la page disponible avec un titre visible,
+sans saut systématique laissant une page presque vide. Les titres de section
+restent accompagnés de contenu ; les suites conservent leur repère. Les marges,
+polices, couleurs, données jointes et empreintes restent celles du brief existant.
+Les informations projet non définies utilisent leurs libellés traduits, jamais
+leurs clés de stockage.
+
 ### Messages sous l'envoi du projet - 30 novembre 2026
 
 Les messages de validation conservent leurs éléments structurés : une puce par

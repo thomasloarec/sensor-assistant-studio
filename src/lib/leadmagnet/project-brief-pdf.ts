@@ -1,6 +1,6 @@
 import { imagePagesPdf } from "../standex/studio-pdf";
 import type { ReportSection } from "./project-report";
-import { BRIEF, briefLines, layoutProjectBrief } from "./project-brief-layout";
+import { BRIEF, BRIEF_CHAPTERS, briefLines, layoutProjectBrief } from "./project-brief-layout";
 
 /** A4 brief rendered locally at 300 dpi. The shared staff review exporter is
  * untouched; exact client data remains attached to the downloaded document. */
@@ -21,9 +21,8 @@ export async function projectBriefPdf(
   const measure=(s:string,size:number,bold:boolean)=>{ctx.font=font(size,bold);return ctx.measureText(s).width;};
   const sections=report.sections.map(s=>({...s,entries:[...s.entries]}));
   sections[sections.length-1]?.entries.push({label:"SHA-256",value:report.hash});
-  const pages=layoutProjectBrief(sections,measure,options.subtitle??"",tr("suite"));
-  /* i18n-canonical: document chapter labels translated at render time. */
-  const chapters={overview:"Projet et application",solution:"Solution étudiée",discussion:"Préparer l’échange"};
+  const chapters={overview:tr(BRIEF_CHAPTERS.overview),solution:tr(BRIEF_CHAPTERS.solution),discussion:tr(BRIEF_CHAPTERS.discussion)};
+  const pages=layoutProjectBrief(sections,measure,options.subtitle??"",tr("suite"),chapters);
   const images:Uint8Array[]=[];
   for(const [index,page] of pages.entries()) {
     ctx.fillStyle=palette.paper;ctx.fillRect(0,0,BRIEF.width,BRIEF.height);
@@ -32,7 +31,7 @@ export async function projectBriefPdf(
     ctx.fillText(tr("Brief projet"),BRIEF.width-BRIEF.margin,52);
     ctx.font=font(8,false);ctx.fillText("Sensor Studio",BRIEF.width-BRIEF.margin,67);ctx.textAlign="left";
     ctx.fillStyle=palette.blue;ctx.fillRect(BRIEF.margin,96,24,3);
-    ctx.font=font(10,true);ctx.fillText(tr(chapters[page.group]),BRIEF.margin+34,101);
+    ctx.font=font(10,true);ctx.fillText(chapters[page.group],BRIEF.margin+34,101);
     for(const item of page.items) {
       if(item.kind==="panel") {ctx.fillStyle=palette.panel;ctx.fillRect(item.x,item.y,item.width,item.height);}
       else {ctx.fillStyle=palette[item.ink];ctx.font=font(item.size,item.bold);ctx.fillText(item.text,item.x,item.y);}

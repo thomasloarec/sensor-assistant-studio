@@ -144,7 +144,7 @@ export function projectReportSections(
       ),
     ]);
   }
-  if(d.levelStudy) add("Configuration technique", levelTechnicalFacts(d,tr).map(([label,value])=>({label,value})));
+  if(d.levelStudy) add(d.levelStudy.customRequest?"Votre demande de personnalisation":"Configuration technique", levelTechnicalFacts(d,tr).map(([label,value])=>({label,value})));
   if(!d.levelStudy) {
   if(!w && d.selectedSensorId) add("Configuration du montage", [entry("Capteur", d.selectedSensorId)]);
   if(isPcbSensor(d.selectedSensorId)) add("Câblage", [entry("Montage", tr("Montage sur PCB : câble et connecteur non applicables."))]);
@@ -223,7 +223,7 @@ export function projectReportSections(
       d.openQuestions.map((q, i) => entry(String(i + 1), q)),
     );
   /* i18n-canonical: storage keys are never printed as business labels. */
-  const decisionLabels:Record<string,string> = {sensor:"Capteur",cable:"Câblage",connector:"Terminaison",mounting:"Montage",context:"Contexte projet",trial_request:"Essai",annualVolume:"Volume annuel",projectPhase:"Phase",seriesStartDate:"Démarrage série",seriesDurationYears:"Durée série"};
+  const decisionLabels:Record<string,string> = {sensor:"Capteur",cable:"Câblage",connector:"Terminaison",mounting:"Montage",context:"Contexte projet",trial_request:"Essai",annualVolume:"Volume annuel",projectPhase:"Phase",seriesStartDate:"Démarrage série",samplesNeededBy:"Échantillons utiles avant",seriesDurationYears:"Durée série"};
   const delegated=(d.delegatedDecisions??[]).filter(k=>k!==CHOSEN_BARE_LEADS);
   if (delegated.length || d.business.undefinedFields?.length)
     add("Décisions confiées à Standex", [
