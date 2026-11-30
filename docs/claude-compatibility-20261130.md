@@ -75,10 +75,11 @@ Les fonctions fournisseur réelles sont appelées. Le transport TanStack et
 `requireTester` sont remplacés dans ce processus local seulement : ce n'est pas
 une preuve de bout en bout des parcours serveur authentifiés publiés.
 
-La clé Supabase est non récupérable et l'identité entre les deux clés n'a pas
-été établie. Lovable a refusé la comparaison d'empreintes demandée. Les essais
-prouvent la disponibilité pour le compte de la clé Lovable, pas nécessairement
-pour celui de la clé Supabase. Aucune clé n'a été recopiée ni remplacée.
+L'utilisateur a confirmé que les comptes/espaces Anthropic Lovable et Supabase
+sont distincts. La clé Supabase est non récupérable. Les essais prouvent donc
+la disponibilité pour le compte Lovable uniquement. L'essai de la requête exacte
+avec le compte Supabase dans un environnement de test reste obligatoire avant
+toute proposition d'activation en production. Aucune clé n'a été recopiée ni remplacée.
 
 ## Correctif minimal préparé
 
