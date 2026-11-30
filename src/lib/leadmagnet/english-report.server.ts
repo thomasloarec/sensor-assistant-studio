@@ -126,7 +126,7 @@ function looksTranslated(input: unknown, segments: Segment[]): boolean {
 export function anthropicProvider(options: { timeoutMs?: number } = {}): TranslationProvider | null {
   const apiKey = process.env["ANTHROPIC_API_KEY"];
   if (!apiKey) return null;
-  const model = process.env["ANTHROPIC_MODEL"] || "claude-sonnet-4-5";
+  const model = process.env["ANTHROPIC_MODEL"] || "claude-sonnet-5";
 
   async function callOnce(segments: Segment[], corrective: boolean): Promise<unknown> {
     const controller = new AbortController();

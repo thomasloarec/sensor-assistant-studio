@@ -5,7 +5,7 @@ const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
 const model =
   Deno.env.get("ANTHROPIC_PROJECT_IDENTITY_MODEL") ??
   Deno.env.get("ANTHROPIC_MODEL") ??
-  "claude-sonnet-4-5";
+  "claude-sonnet-5";
 const origins = [
   "https://sensor-pal-tester.lovable.app",
   "https://id-preview--9aff67a3-e0d0-4a40-95e1-da809f7ff333.lovable.app",

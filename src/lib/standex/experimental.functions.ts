@@ -160,7 +160,7 @@ export const generateExperimentalResponse = createServerFn({ method: "POST" })
     await requireTester(data.accessToken);
 
     const apiKey = process.env["ANTHROPIC_API_KEY"];
-    const model = process.env["ANTHROPIC_MODEL"] || "claude-sonnet-4-5";
+    const model = process.env["ANTHROPIC_MODEL"] || "claude-sonnet-5";
     if (!apiKey) {
       return {
         ok: false,

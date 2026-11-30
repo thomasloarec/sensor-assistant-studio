@@ -1,0 +1,114 @@
+{
+  "date": "2026-11-30T20:20:05.770Z",
+  "commit_executed": "a894e328410b11b143a1d91ddd8cd6f375a81e45",
+  "requested_model": "claude-sonnet-5",
+  "tests": [
+    {
+      "name": "project-identity",
+      "calls": [
+        {
+          "http": 200,
+          "model": "claude-sonnet-5",
+          "stop_reason": "tool_use",
+          "input_tokens": 1518,
+          "output_tokens": 160
+        }
+      ],
+      "validator": {
+        "parseProjectIdentity": "non-null",
+        "industry_is_Industrial_Applications": true
+      },
+      "output": {
+        "title": "Détection de fermeture de capot d'emballage",
+        "industry": "Industrial Applications"
+      },
+      "status": "réussi"
+    },
+    {
+      "name": "english-report",
+      "calls": [
+        {
+          "http": 200,
+          "model": "claude-sonnet-5",
+          "stop_reason": "tool_use",
+          "input_tokens": 1301,
+          "output_tokens": 227
+        }
+      ],
+      "validator": {
+        "parseProviderOutput": "non-null",
+        "checkTranslation": {
+          "ok": true
+        }
+      },
+      "output": {
+        "s0": "Detect the closing of the cover of a packaging machine.",
+        "s1": "A magnet is attached to the plastic cover; sensor on the frame.",
+        "s2": "Cover closed: magnet 5 mm from the sensor.",
+        "s3": "Sensor attached by screw on a plastic bracket.",
+        "s4": "PLC input 24 VDC, signal current 10 mA, normally open.",
+        "s5": "Indoor workshop, 10 to 50 °C."
+      },
+      "status": "réussi"
+    },
+    {
+      "name": "experimental:capot-5mm",
+      "calls": [
+        {
+          "http": 200,
+          "model": "claude-sonnet-5",
+          "stop_reason": "tool_use",
+          "input_tokens": 2912,
+          "output_tokens": 2213
+        }
+      ],
+      "validator": {
+        "generateExperimentalResponse_ok": true,
+        "error": null,
+        "no_catalogue_reference_in_text": true
+      },
+      "output": {
+        "output_type": "S1_STANDARD_SUGGESTION",
+        "confidence": "medium",
+        "routing_reason": "Application de détection magnétique simple, paramètres électriques et mécaniques cohérents avec une référence reed standard, mais il manque des informations sur l'aimant et les contraintes mécaniques/environnementales pour confirmer une référence précise.",
+        "guardrails_triggered": [],
+        "missing_questions": [
+          "Quel est le type d'aimant (référence, dimensions, grade magnétique) ?",
+          "Quelle est l'orientation de l'aimant par rapport au capteur à la fermeture ?",
+          "Le capteur doit-il être protégé (encapsulé/surmoulé) contre poussière ou vibrations ?",
+          "Quelle cadence de cycles est attendue sur la durée de vie du produit ?",
+          "Quelles sont vos coordonnées et votre ville ?"
+        ],
+        "customer_response": "Bonjour,\n\nMerci pour ces éléments précis, votre application de détection de fermeture de capot est tout à fait classique et compatible avec notre gamme de capteurs reed.\n\nSur la base de vos données (aimant à 5 mm, entrée automate 24 VDC / 10 mA, contact normalement ouvert, environnement intérieur 10 à 50 °C), une référence reed switch standard de notre catalogue pourrait convenir à votre besoin. L'entrefer de 5 mm et le niveau de courant (10 mA) sont compatibles avec plusieurs de nos références standards, qui supportent largement ces niveaux électriques.\n\nQuelques points à préciser pour affiner la proposition :\n- Quel est le type d'aimant utilisé (référence, dimensions, grade) et son orientation par rapport au capteur ?\n- Le capteur doit-il être encapsulé ou surmoulé pour résister aux vibrations ou à la poussière de l'atelier ?\n- Y a-t-il des contraintes de fixation particulières (entraxe de vis, encombrement disponible) ?\n- Quelle est la cadence de cycles de fermeture/ouverture attendue (pour la durée de vie) ?\n\nPour que nous puissions vous confirmer une référence précise, pourriez-vous nous communiquer votre ville et vos coordonnées (nom, société, email ou téléphone) ? Je précise que la validation finale de la référence sera réalisée par Standex, afin de garantir sa parfaite adéquation avec votre application.\n\nUn responsable Standex reprendra contact avec vous sous 2 jours ouvrés pour approfondir ces points et vous proposer la solution la mieux adaptée.\n\nReprise Standex sous 2 jours ouvrés."
+      },
+      "status": "réussi"
+    },
+    {
+      "name": "experimental:S018",
+      "calls": [
+        {
+          "http": 200,
+          "model": "claude-sonnet-5",
+          "stop_reason": "max_tokens",
+          "input_tokens": 2977,
+          "output_tokens": 2400
+        }
+      ],
+      "validator": {
+        "generateExperimentalResponse_ok": true,
+        "error": null,
+        "no_catalogue_reference_in_text": true
+      },
+      "output": {
+        "output_type": "S3_MISSING_INFO",
+        "confidence": "low",
+        "routing_reason": "",
+        "guardrails_triggered": [],
+        "missing_questions": [],
+        "customer_response": "Bonjour,\n\nMerci pour ces éléments détaillés sur votre application de détection de fermeture de capot.\n\nUn point important attire notre attention avant de pouvoir avancer : l'entrefer indiqué de 0,5 mètre entre l'aimant et le capteur est très supérieur aux distances de détection habituellement couvertes par un ensemble aimant/capteur reed, qui se situent plutôt en millimètres ou centimètres selon la puissance de l'aimant utilisé. Pourriez-vous confirmer cette valeur ? S'agit-il bien de 0,5 mètre, ou peut-être de 0,5 mm ou 5 mm ?\n\nPar ailleurs, pour construire une proposition adaptée, nous aurons besoin de préciser avec vous :\n- la taille et la puissance envisageables pour l'aimant selon l'espace disponible sur le capot,\n- l'épaisseur et la nature exacte du capot plastique entre l'aimant et le capteur,\n- l'environnement électromagnétique à proximité (moteurs, variateurs de vitesse, etc.).\n\nConcernant la partie électrique, une entrée automate 24 VDC / 10 mA en logique normalement ouverte est compatible avec les principes d'un contact reed standard, ce point ne pose pas de difficulté particulière.\n\nCompte tenu de l'incertitude sur l'entrefer, nous ne pouvons pas vous orienter aujourd'hui vers une référence catalogue : ce point sera étudié avec vous par nos équipes techniques une fois les données confirmées, et c'est Standex qui validera la référence finale adaptée à votre application.\n\nPourriez-vous également nous communiquer vos coordonnées et la ville de votre site, afin qu'un responsable Standex puisse reprendre contact avec vous ? Reprise Standex sous 2 jours ouvrés.\n\nCordialement,\nL'équipe technique Standex Electronics"
+      },
+      "status": "incomplet (max_tokens)"
+    }
+  ]
+}
+
