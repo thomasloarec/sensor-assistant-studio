@@ -1,4 +1,7 @@
 import { LevelReviewFacts } from "../level/level-review-facts";
+import type { LevelJourneyEditor } from "../level/level-journey";
+import { mergeLevelEdits } from "@/lib/level/resume";
+import { dossierForReport } from "@/lib/leadmagnet/report-revision";
 import { ConnectorPreferenceFields } from "./connector-preference-fields";
 import { CableConnectionPanel } from "./cable-connection-panel";
 import { ProjectContactFields } from "./project-contact-fields";
@@ -427,17 +430,23 @@ export function DesignSpace({
 }: DesignSpaceProps) {
   useLocale();
   const [dossier, setDossier] = useState<DesignDossier>(() => reviewOnly?.dossier ?? createDossier());
+  const activeReview = reviewOnly?.dossier.id === dossier.id ? reviewOnly : undefined;
+  const restoredLevel = Boolean(dossier.levelStudy && !activeReview);
+  const levelEditorRef = useRef<LevelJourneyEditor>(null);
+  const acceptLevelEdits = useCallback((edited: DesignDossier) => {
+    setDossier(current => mergeLevelEdits(current, edited));
+  }, []);
   useEffect(() => {
     if (!reviewOnly) return;
     // Technical edits invalidate the normal content-bound consent. Business answers,
     // NDA and server revision belong to this review instance and are never reset.
-    setDossier(previous => ({ ...reviewOnly.dossier, business: previous.business,
+    setDossier(previous => previous.id !== reviewOnly.dossier.id ? previous : ({ ...reviewOnly.dossier, business: previous.business,
       revision: previous.revision, updatedAt: new Date().toISOString() }));
   }, [reviewOnly?.dossier]);
   useEffect(() => {
-    if (reviewOnly && dossier.titleSource && (dossier.title !== reviewOnly.dossier.title || dossier.titleSource !== reviewOnly.dossier.titleSource))
-      reviewOnly.onIdentity?.(dossier.title,dossier.titleSource);
-  }, [dossier.title,dossier.titleSource,reviewOnly?.onIdentity]);
+    if (activeReview && dossier.titleSource && (dossier.title !== activeReview.dossier.title || dossier.titleSource !== activeReview.dossier.titleSource))
+      activeReview.onIdentity?.(dossier.title,dossier.titleSource);
+  }, [dossier.title,dossier.titleSource,activeReview?.onIdentity]);
   const usageConsent = useSyncExternalStore(subscribeUsage, usageChoice, () => null);
   useEffect(() => { if (visible) { setUsageFlow(dossier.id); trackUsage("project_started", {}, true); } }, [visible, dossier.id, usageConsent]);
   /** L'espace est monté CACHÉ dès l'accueil : la langue d'origine du projet
@@ -1769,11 +1778,11 @@ export function DesignSpace({
   /* Focus automatique dans le champ à chaque question, sur desktop seulement
    * (pointeur fin, ≥ 768 px) : sur mobile, ouvrir le clavier serait intrusif. */
   useEffect(() => {
-    if (!visible || showAdvanced || reviewOnly) return;
+    if (!visible || showAdvanced || activeReview || restoredLevel) return;
     if (!window.matchMedia("(min-width: 768px) and (pointer: fine)").matches) return;
     const field = document.getElementById(`guide-${question.key}`);
     if (field instanceof HTMLTextAreaElement) field.focus({ preventScroll: true });
-  }, [visible, showAdvanced, question.key]);
+  }, [visible, showAdvanced, question.key, activeReview, restoredLevel]);
 
   const questionOutcome =
     focusIdx < 4
@@ -3673,19 +3682,21 @@ export function DesignSpace({
     setSummaryMessage(null);
     try {
       const { projectPdf } = await import("@/lib/leadmagnet/project-report");
-      const bytes = await projectPdf(dossier, documentLogoSource(), {
+      const reportDossier = dossierForReport(dossier, { serverDossierId, serverRevision,
+        reopenedRevision: reopenedFrom?.revision, sentRevision: lastSent?.revisionNumber });
+      const bytes = await projectPdf(reportDossier, documentLogoSource(), {
         requis: nda.required, statut: ndaStatusLabel(nda), champs: nda.fields,
         preuve: nda.proof, contraintesComplementaires: extraConstraints,
       }, t, serverDossierId);
       const url = URL.createObjectURL(new Blob([bytes as unknown as BlobPart], { type: "application/pdf" }));
       const a = document.createElement("a"); a.href = url;
-      a.download = projectPdfFilename(dossier.title, dossier.id, dossier.revision, serverDossierId); a.click();
+      a.download = projectPdfFilename(reportDossier.title, reportDossier.id, reportDossier.revision, serverDossierId); a.click();
       trackUsage("pdf_generated");
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
       setSummaryMessage(t("Le rapport PDF n'a pas pu être produit sur cet appareil."));
     }
-  }, [dossier, nda, extraConstraints, serverDossierId, t]);
+  }, [dossier, nda, extraConstraints, serverDossierId, serverRevision, reopenedFrom, lastSent, t]);
 
   const projectContextFields = <ProjectContextFields key={`${dossier.id}-${contextGenRef.current}`} business={dossier.business}
     onInvalid={setVolumeError} onChange={business => setDossier(d => ({ ...d, business }))} />;
@@ -4194,9 +4205,10 @@ export function DesignSpace({
     : isDelegated(dossier, DELEGATED_SENSOR)
       ? t("À définir avec Standex : aucune gamme n'est présélectionnée.")
       : t("Aucun capteur choisi, et aucun choix confié à Standex.");
-  const reviewConfiguration = dossier.levelStudy ? <LevelReviewFacts dossier={dossier} technical onEdit={reviewOnly?.onEditConfiguration} onCustomizationChange={value=>{
+  const reviewConfiguration = dossier.levelStudy ? <LevelReviewFacts dossier={dossier} technical onEdit={activeReview?.onEditConfiguration ?? (() => levelEditorRef.current?.editConfiguration())} onCustomizationChange={value=>{
     setDossier(previous=>previous.levelStudy?{...previous,levelStudy:{...previous.levelStudy,configuration:{...previous.levelStudy.configuration,customDescription:value}}}:previous);
-    reviewOnly?.onCustomizationChange?.(value);
+    if (activeReview) activeReview.onCustomizationChange?.(value);
+    else levelEditorRef.current?.editCustomization(value);
   }} /> : (
     <div className="panel-block-lg" data-testid="review-configuration">
       <h3 className="t-title-m">{t("Configuration technique")}</h3>
@@ -4245,7 +4257,7 @@ export function DesignSpace({
       </div>
       <div className="review-grid">
         <div className="space-y-4">
-          {dossier.levelStudy ? <LevelReviewFacts dossier={dossier} onEdit={reviewOnly?.onEditProject} /> : <div className="panel-block-lg">
+          {dossier.levelStudy ? <LevelReviewFacts dossier={dossier} onEdit={activeReview?.onEditProject ?? (() => levelEditorRef.current?.editProject())} /> : <div className="panel-block-lg">
             <h3 className="t-title-m">{t("Votre projet")}</h3>
             <dl className="review-facts mt-3">
               {REQUIREMENT_ORDER.map((key) => {
@@ -4946,7 +4958,7 @@ export function DesignSpace({
     >
       {/* La barre publie sa hauteur réelle : c'est elle qui cale le rail des
           étapes juste en dessous, sans chevauchement. */}
-      {!reviewOnly ? <><header
+      {!activeReview ? <><header
         ref={projectHeaderRef}
         className={`project-header material sticky top-0 z-30${visible ? "" : " hidden"}`}
       >
@@ -4993,7 +5005,7 @@ export function DesignSpace({
         </div>
       </header>
 
-      <div className={`project-stepper-bar project-stepper-sticky${visible ? "" : " hidden"}`}>
+      {!restoredLevel ? <div className={`project-stepper-bar project-stepper-sticky${visible ? "" : " hidden"}`}>
         <nav
           aria-label="Progression"
           className={`project-stepper project-stepper-${stepIndex}`}
@@ -5019,10 +5031,13 @@ export function DesignSpace({
             </button>
           ))}
         </nav>
-      </div>
+      </div> : null}
       </> : null}
-      <main className={reviewOnly ? "space-y-5" : `mx-auto max-w-[76rem] px-4 py-6${visible ? "" : " hidden"}`}>
-        {reviewOnly ? revueSection : <>
+      <main className={activeReview ? "space-y-5" : restoredLevel ? `lv-restored-workspace${visible ? "" : " hidden"}` : `mx-auto max-w-[76rem] px-4 py-6${visible ? "" : " hidden"}`}>
+        {restoredLevel ? <Suspense fallback={<p className="t-body">{t("Chargement du parcours niveau…")}</p>}>
+          <LevelJourney key={`${dossier.id}-${contextGenRef.current}`} embedded hideHeader active={visible}
+            initialDossier={dossier} editorRef={levelEditorRef} onDossierChange={acceptLevelEdits} reviewContent={revueSection} />
+        </Suspense> : activeReview ? revueSection : <>
         <Tabs value={tab} onValueChange={setTab}>
           {showAdvanced ? (
             <div className="mb-2">
@@ -5082,7 +5097,7 @@ export function DesignSpace({
       </main>
 
       {/* Panneaux contextuels : le projet reste derrière, la saisie est conservée. */}
-      {!reviewOnly ? <WorkspacePanel open={levelPreviewOpen} onOpenChange={setLevelPreviewOpen} keepMounted fullscreen bare
+      {!activeReview ? <WorkspacePanel open={levelPreviewOpen} onOpenChange={setLevelPreviewOpen} keepMounted fullscreen bare
         title={t("Capteurs de niveau · aperçu")} languagePicker>
         <Suspense fallback={<p className="t-body p-8">{t("Chargement du parcours niveau…")}</p>}>
           <LevelJourney embedded active={levelPreviewOpen} onClassic={() => setLevelPreviewOpen(false)} />

@@ -1,5 +1,18 @@
 # Langage de design Standex DETECT
 
+### Reprise d'un dossier niveau - 30 novembre 2026
+
+Un dossier niveau rouvert depuis Mon espace ou un export retrouve ses quatre
+étapes niveau, directement sur Avec Standex. Les boutons de modification ouvrent
+les réponses et réglages restaurés sans appliquer de nouveau les valeurs
+d'illustration. La revue, les coordonnées et le contexte serveur restent montés
+pendant ces allers-retours. Une personnalisation conserve l'absence de modèle.
+Le parcours occupe la hauteur disponible sous la barre projet, avec son propre
+défilement : le configurateur conserve ses panneaux indépendants sur ordinateur.
+Le PDF, son nom de fichier et ses données jointes utilisent la même révision :
+version ouverte, ancienne version reprise, puis version confirmée après envoi.
+Le numéro courant du serveur reste indépendant pour le prochain envoi.
+
 ### Personnalisation du parcours niveau - 30 novembre 2026
 
 Le bloc existant « Une autre forme ? » porte la demande de personnalisation.
