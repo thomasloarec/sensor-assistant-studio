@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { FAMILY_LABELS, proposedContactForm, type LevelContext, type LevelConfiguration } from "./configuration";
-import { assessLevelProject } from "./requirements";
+import { assessLevelProject, levelRequirements } from "./requirements";
+import { customRequestFacts, levelAdjustmentsSchema, type LevelAdjustments } from "./custom-request";
 import { formatCm, formatLevel } from "./dimensions";
 import { type DesignDossier } from "../leadmagnet/dossier";
 import { terminationLabel, type Termination } from "../leadmagnet/connectors";
@@ -30,19 +31,20 @@ export const levelStudySchema = z.object({
   }),
   cableLengthMm:z.number().finite().positive().nullable(),
   connectorChoice:z.enum(["undecided","bare","preference"]),
+  customRequest:z.object({adjustments:levelAdjustmentsSchema}).optional(),
 });
 export type LevelStudy = z.infer<typeof levelStudySchema>;
 
 export function levelDossier(base:DesignDossier, context:LevelContext, configuration:LevelConfiguration,
-  cable:{lengthChoice:DesignDossier["cabling"]["lengthChoice"];lengthMm:number|null;connectorChoice:LevelStudy["connectorChoice"];termination:Termination}, title:string):DesignDossier {
+  cable:{lengthChoice:DesignDossier["cabling"]["lengthChoice"];lengthMm:number|null;connectorChoice:LevelStudy["connectorChoice"];termination:Termination}, title:string, customRequest?:{adjustments:LevelAdjustments}):DesignDossier {
   const assessment=assessLevelProject(context,configuration);
-  const levelStudy:LevelStudy={version:1,context,configuration,cableLengthMm:cable.lengthMm,connectorChoice:cable.connectorChoice};
-  return {...base,title,levelStudy,selectedSensorId:assessment.selected?.family??null,
+  const levelStudy:LevelStudy={version:1,context,configuration,cableLengthMm:cable.lengthMm,connectorChoice:cable.connectorChoice,...(customRequest?{customRequest}:{})};
+  return {...base,title,levelStudy,selectedSensorId:customRequest?null:assessment.selected?.family??null,
     requirements:[{key:"detection_goal",label:"Application",value:context.purpose,unit:null,state:context.purpose?"confirmed":"unknown",source:"user"}],
-    mounting:{kind:"other",description:configuration.orientation+" · "+configuration.mounting},
+    mounting:customRequest?{kind:"undecided"}:{kind:"other",description:configuration.orientation+" · "+configuration.mounting},
     cabling:{...base.cabling,lengthChoice:cable.lengthChoice}, termination:cable.termination,
     delegatedDecisions:[...(cable.connectorChoice==="undecided"?[DELEGATED_CONNECTOR]:cable.connectorChoice==="bare"?[CHOSEN_BARE_LEADS]:[]),...(cable.lengthChoice==="undecided"?["cable"]:[])],
-    freeConstraints:context.constraints,openQuestions:assessment.warnings,
+    freeConstraints:context.constraints,openQuestions:customRequest?levelRequirements(context).map(issue=>issue.message):assessment.warnings,
   };
 }
 
@@ -57,11 +59,21 @@ export function levelProjectFacts(study:LevelStudy,tr:Translator):[string,string
     [tr("Immersion du corps du capteur"),tr(c.bodyExposure==="permanent"?"En permanence":c.bodyExposure==="intermittent"?"Par intermittence":"À définir")],
     [tr("Sortie de câble et câble"),tr(c.cableExposure==="wet"?"Seront immergés, même occasionnellement":c.cableExposure==="dry"?"Restent hors du liquide":"À définir")],
     [tr("Le liquide peut-il faire des vaguelettes ?"),tr(c.responsePriority==="movement"?"Oui, de petits mouvements sont à ignorer":c.responsePriority==="limit"?"Non, le niveau reste plutôt stable":"À définir")],
-    ...(c.detectionGoal==="multiple"?[[tr("Niveaux demandés"),(c.detectionHeights??[]).map(p=>p.trim()?formatLevel(Number(p),Number(c.tankHeight)||100):unknown).join(" ; ")||unknown] as [string,string]]:[]),
+    ...(c.detectionGoal==="multiple"&&!study.customRequest?[[tr("Niveaux demandés"),(c.detectionHeights??[]).map(p=>p.trim()?formatLevel(Number(p),Number(c.tankHeight)||100):unknown).join(" ; ")||unknown] as [string,string]]:[]),
   ];
 }
 export function levelTechnicalFacts(d:Pick<DesignDossier,"levelStudy"|"cabling"|"termination">,tr:Translator):[string,string][] {
   const study=d.levelStudy! ,c=study.configuration, assessment=assessLevelProject(study.context,c), selected=assessment.selected;
+  if(study.customRequest) return [
+    [tr("Demande"),tr("Personnalisation avec Standex")],
+    [tr("Capteur"),tr("Aucun modèle retenu")],
+    [tr("Adaptations souhaitées"),c.customDescription||tr("À préciser avec Standex")],
+    ...customRequestFacts(study.context,study.customRequest.adjustments,tr),
+    [tr("Câble"),study.cableLengthMm===null?tr("À définir"):formatCm(study.cableLengthMm)+" cm"],
+    [tr("Choix de longueur"),tr(d.cabling.lengthChoice==="standard_to_confirm"?"Standard":d.cabling.lengthChoice==="custom_to_confirm"?"Sur mesure":"À définir")],
+    [tr("Terminaison"),study.connectorChoice==="undecided"?tr("À définir"):study.connectorChoice==="bare"?tr("Fils nus"):tr(terminationLabel(d.termination))],
+    [tr("À retenir"),tr("Votre besoin sera étudié avec Standex. Aucun modèle du catalogue n’est retenu à ce stade.")],
+  ];
   return [
     [tr("Capteur"),c.custom?tr("Forme spécifique"):selected?.family??tr("Configuration à étudier")],
     [tr("Votre capteur"),c.custom?c.customDescription:selected?tr(FAMILY_LABELS[selected.family]):tr("À définir")],

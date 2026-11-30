@@ -13,6 +13,8 @@ import { intakeErrors, intakeKey, seedConfiguration } from "@/lib/level/intake";
 import { cmValue, formatCm, dimensionFromCm, dimensionInCm, formatPercent, formatLevel, dimensionFromPercent } from "@/lib/level/dimensions";
 import { standardLengthsMm } from "@/lib/leadmagnet/cable-options";
 import { levelDossier } from "@/lib/level/dossier";
+import { levelAdjustmentsSchema, type LevelAdjustments } from "@/lib/level/custom-request";
+import { LevelReviewFacts } from "./level-review-facts";
 import { createDossier, type DesignDossier } from "@/lib/leadmagnet/dossier";
 import { ProjectTitle } from "@/components/leadmagnet/project-title";
 import { assessLevelProject } from "@/lib/level/requirements";
@@ -122,6 +124,8 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
   const [returnToConfig, setReturnToConfig] = useState(false);
   const [context, setContext] = useState<LevelContext>({ ...INITIAL_CONTEXT });
   const [config, setConfig] = useState<LevelConfiguration>({ ...INITIAL_CONFIGURATION, pointsMm: [...INITIAL_CONFIGURATION.pointsMm] });
+  const [customRequest, setCustomRequest] = useState(false);
+  const [adjustments, setAdjustments] = useState<LevelAdjustments>({});
   const [level, setLevel] = useState(50);
   const [playing, setPlaying] = useState(false);
   const [direction, setDirection] = useState<"up" | "down">("up");
@@ -149,7 +153,7 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
   const intakeProblems = intakeErrors(context);
   const questionProblems = question === 2 ? intakeErrors({ ...context, detectionGoal: "unknown" }) : intakeProblems;
   const cableInvalid = lengthChoice === "custom_to_confirm" && cableLength.trim() !== "" && (!Number.isFinite(Number(cableLength)) || Number(cableLength) <= 0);
-  const selected = assessment.selected;
+  const selected = customRequest ? null : assessment.selected;
   const family = selected?.family ?? architectureFamily(config);
   const issues = configurationIssues(config, family);
   const levelMax = demonstrationMax(config, family);
@@ -160,14 +164,23 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
   const guidance = configurationGuidance(context, config, family);
   const horizontalOption = config.tankHeightMm >= 1000 && horizontalAlternative(context, config);
   const currentIndex = stages.findIndex(s => s.id === stage);
-  const changeConfig = (patch: Partial<LevelConfiguration>) => { setPlaying(false); setConfig(c => constrainPointLayout({ ...c, ...patch })); };
+  const recordEdits = (patch: LevelAdjustments) => setAdjustments(previous => ({...previous,...patch}));
+  const changeConfig = (patch: Partial<LevelConfiguration>, explicit: Partial<LevelConfiguration> = patch) => {
+    setPlaying(false); setConfig(c => constrainPointLayout({ ...c, ...patch }));
+    recordEdits(levelAdjustmentsSchema.parse(explicit));
+  };
+  const recordPoint = (index:number,value:number) => setAdjustments(previous => ({...previous,pointHeights:{...previous.pointHeights,[index]:value}}));
+  const reseed = () => {
+    const next = {...seedConfiguration(context), custom:config.custom, customDescription:config.customDescription};
+    setConfig(next); setAdjustments({}); setLevel(next.tankHeightMm / 2); seededKey.current = intakeKey(context);
+  };
   const changeContext = (patch: Partial<LevelContext>) => { setContext(c => ({ ...c, ...patch })); };
   const manualPoint = (index: number, value: number) => {
     const next = { ...config, pointsMm: config.pointsMm.map((p, i) => i === index ? value : p) };
     const fitted = config.count === 1 ? fitStemToPoints(next) : next;
     const problem = configurationIssues(fitted)[0];
     if (problem) return problem;
-    setPlaying(false); setConfig(fitted); return undefined;
+    setPlaying(false); setConfig(fitted); recordPoint(index,value); return undefined;
   };
   const go = (s: Stage) => {
     setPlaying(false);
@@ -177,7 +190,7 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
     }
     if (s === "standex" && cableInvalid) { setStage("review"); return; }
     if (["review","standex"].includes(s) && seededKey.current !== intakeKey(context)) {
-      const next = seedConfiguration(context); setConfig(next); setLevel(next.tankHeightMm / 2); seededKey.current = intakeKey(context);
+      reseed();
     }
     setStage(s); if(s === "standex") setReviewStarted(true);
   };
@@ -185,10 +198,13 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
     if (intakeProblems.length) { setQuestion(intakeErrors({ ...context, detectionGoal: "unknown" }).length ? 2 : 3); go("questions"); return; }
     const key = intakeKey(context);
     if (seededKey.current !== key) {
-      const next = seedConfiguration(context);
-      setConfig(next); setLevel(next.tankHeightMm / 2); seededKey.current = key;
+      reseed();
     }
     go("configure");
+  };
+  const requestCustomization = () => {
+    if (!errors.length && !intakeProblems.length && !cableInvalid) setCustomRequest(true);
+    go("standex");
   };
   const classic = () => onClassic ? onClassic() : window.location.assign("/");
   const togglePlayback = () => {
@@ -238,6 +254,10 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
     const next = applyRemedy(config, action);
     setLevel(l => Math.min(next.tankHeightMm, l * next.tankHeightMm / config.tankHeightMm));
     setConfig(next);
+    // Choosing a remedy explicitly accepts its changed values, unlike automatic fitting.
+    const changed = Object.fromEntries(Object.entries(next).filter(([key,value]) => JSON.stringify(value) !== JSON.stringify(config[key as keyof LevelConfiguration])));
+    recordEdits(levelAdjustmentsSchema.parse(changed));
+    if (changed['pointsMm']) setAdjustments(previous=>({...previous,pointHeights:Object.fromEntries(next.pointsMm.map((value,index)=>[index,value]))}));
   };
   const returnFromLiquid = returnToConfig && question === 1;
   const advanceQuestion = () => {
@@ -247,11 +267,11 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
   const productName = config.custom ? t("Forme spécifique") : selected?.family ?? t("Configuration à étudier");
   const productDescription = config.custom ? config.customDescription || t("À définir") : selected ? t(FAMILY_LABELS[selected.family]) : t("Votre besoin reste conservé. Décrivez les contraintes pour préparer l’étude avec Standex.");
   const standardLengths = selected ? standardLengthsMm(selected.family) : [];
-  const chosenLength = lengthChoice === "custom_to_confirm" ? cableLength : lengthChoice === "standard_to_confirm" && standardLengths.includes(Number(standardLength)) ? standardLength : "";
+  const chosenLength = lengthChoice === "custom_to_confirm" ? cableLength : lengthChoice === "standard_to_confirm" && (customRequest || standardLengths.includes(Number(standardLength))) ? standardLength : "";
   const cablePanel = <CableConnectionPanel lengthChoice={lengthChoice}
     onLengthChoice={choice => { setLengthChoice(choice); }}
     lengthFields={<>
-      {lengthChoice === "standard_to_confirm" ? <div className="mt-3"><SelectField label={t("Longueurs standard documentées")} value={chosenLength} onChange={setStandardLength} options={[["",t("À définir")],...standardLengths.map(mm => [String(mm),formatCm(mm) + " cm"] as const)]} /><p className="t-caption mt-2">{t(standardLengths.length ? "Selon la version du capteur, à confirmer par Standex." : "Aucune longueur standard documentée pour cette gamme. À définir avec Standex.")}</p></div> : null}
+      {lengthChoice === "standard_to_confirm" ? <div className="mt-3">{customRequest ? <p className="t-body">{t("Câble")} : {standardLength ? formatCm(Number(standardLength)) + " cm" : t("À définir")}</p> : <SelectField label={t("Longueurs standard documentées")} value={chosenLength} onChange={setStandardLength} options={[["",t("À définir")],...standardLengths.map(mm => [String(mm),formatCm(mm) + " cm"] as const)]} />}<p className="t-caption mt-2">{t(customRequest ? "Longueur souhaitée, à confirmer avec Standex." : standardLengths.length ? "Selon la version du capteur, à confirmer par Standex." : "Aucune longueur standard documentée pour cette gamme. À définir avec Standex.")}</p></div> : null}
       {lengthChoice === "custom_to_confirm" ? <div className="mt-3"><Field label={t("Longueur sur mesure (cm)")}><DimensionInput value={cableLength} onChange={value => {setCableLength(value);}} /></Field>
         {cableInvalid ? <p className="notice-danger t-body" role="alert">{t("Saisissez une longueur positive ou laissez ce point à définir.")}</p> : null}</div> : null}
     </>}
@@ -264,7 +284,7 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
 
   const reviewDossier = useMemo(() => levelDossier({...reviewBase,titleSource},context,config,{
     lengthChoice,lengthMm:chosenLength && !cableInvalid ? Number(chosenLength) : null,connectorChoice,termination,
-  },projectTitle ?? t("Nouveau projet")),[reviewBase,context,config,lengthChoice,chosenLength,cableInvalid,connectorChoice,termination,projectTitle,titleSource]);
+  },projectTitle ?? t("Nouveau projet"),customRequest?{adjustments}:undefined),[reviewBase,context,config,lengthChoice,chosenLength,cableInvalid,connectorChoice,termination,projectTitle,titleSource,customRequest,adjustments]);
   const scene = (productOnly = false) => <Suspense fallback={<SceneLoading />}>
     {active ? <LevelScene configuration={config} family={family} material={selected?.material === "to_define" ? family === "LS03" ? "PA" : "PP" : selected?.material ?? "PP"} levelMm={shownLevel} oil={context.fluid === "oil"} productOnly={productOnly} interactive={!productOnly} /> : null}
   </Suspense>;
@@ -391,13 +411,13 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
           {guidance ? <div className="notice-warning lv-guidance" role="status"><p className="t-body">{t(guidance.message)}</p>
             <div className="lv-remedies">{guidance.actions.map(action => <Button key={action} variant="secondary" onClick={() => remedy(action)}>{t(REMEDY_LABELS[action])}</Button>)}</div>
           </div> : null}
-          <Choice label={t("Mode de détection")} value={config.mode} onChange={mode => changeConfig(fitStemToPoints({ ...config, mode }))} options={[["points", t("Par points")], ["continuous", t("En continu")]]} />
+          <Choice label={t("Mode de détection")} value={config.mode} onChange={mode => changeConfig(fitStemToPoints({ ...config, mode }),{mode})} options={[["points", t("Par points")], ["continuous", t("En continu")]]} />
           <Field group label={t("Orientation")}><Choice label={t("Orientation")} value={config.orientation} onChange={orientation => changeConfig({ orientation })}
             options={[["vertical", t("Verticale")], ["horizontal", t("Horizontale")]]} /></Field>
           {config.orientation === "horizontal" && config.mode === "points" && config.count > 1 ? <p className="notice-info t-body">{config.count} {t("capteurs horizontaux : un à chaque point. Prévoir un accès latéral à chaque hauteur.")}</p> : null}
           {horizontalOption && !guidance ? <div className="notice-info t-body"><p>{t("Ces niveaux peuvent être détectés séparément par des capteurs horizontaux. Prévoir un accès latéral à chaque hauteur.")}</p><Button variant="secondary" className="mt-3" onClick={() => remedy("horizontal_array")}>{t(REMEDY_LABELS.horizontal_array)}</Button></div> : null}
           {config.orientation === "vertical" ? <>
-            <SelectField label={t("Fixation dans la cuve")} value={config.mounting} onChange={v => changeConfig(setMounting(config, v as LevelConfiguration["mounting"]))}
+            <SelectField label={t("Fixation dans la cuve")} value={config.mounting} onChange={v => changeConfig(setMounting(config, v as LevelConfiguration["mounting"]),{mounting:v as LevelConfiguration["mounting"]})}
               options={[["support", t("Capteur droit, hauteur de fixation libre")], ["top", t("Ouverture imposée en haut")], ["bottom", t("Insertion par le fond")]]} />
             <p className="t-caption text-muted-foreground">{config.mounting === "support" ? <>{t("Fixation proposée à")} {formatLevel(mountingDatum(config),config.tankHeightMm)}. {t("Le capteur reste droit. Déplacez le point pour ajuster sa position.")}</> : t(config.mounting === "bottom" ? "Le capteur est retourné. Cette construction et sa logique de contact sont à confirmer avec Standex." : "La fixation reste en haut ; la tige rejoint la zone à détecter.")}</p>
           </> :
@@ -405,29 +425,29 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
               options={[["standard", t("Standard")], ["DK", "DK"], ["DL", "DL"], ["GZ", "GZ"]]} />}
           <RangeField label={t("Hauteur utile de la cuve")} value={config.tankHeightMm} min={minimumTankHeight(config)} max={config.mode === "continuous" && config.orientation === "vertical" ? MAX_REACH_MM : MAX_TANK_HEIGHT_MM} step={1} onChange={height => {
             setPlaying(false);
-            setLevel(l => l * height / config.tankHeightMm); setConfig(c => constrainPointLayout(resizeTank(c, height)));
+            setLevel(l => l * height / config.tankHeightMm); setConfig(c => constrainPointLayout(resizeTank(c, height))); recordEdits({tankHeightMm:height});
           }} />
           <p className="t-caption text-muted-foreground">{t("Changer la hauteur recale les points et le montage ; les dimensions des flotteurs restent fixes.")}</p>
-          {config.orientation === "vertical" ? <><RangeField label={t("Longueur souhaitée sous fixation")} value={config.reachMm} {...reachBounds(config)} step={0.5} onChange={reachMm => changeConfig(setReach(config, reachMm))} />
+          {config.orientation === "vertical" ? <><RangeField label={t("Longueur souhaitée sous fixation")} value={config.reachMm} {...reachBounds(config)} step={0.5} onChange={reachMm => changeConfig(setReach(config, reachMm),{reachMm})} />
             <p className="t-caption text-muted-foreground">{t("La longueur de tige oriente la famille : plastique jusqu’à 25 cm, inox jusqu’à 200 cm. Le liquide et la température peuvent imposer l’inox.")}</p></> : null}
-          {config.mode === "points" ? <SelectField label={t("Points de détection souhaités")} value={String(config.count)} onChange={v => { setPlaying(false); setConfig(c => constrainPointLayout(setPointCount(c, Number(v)))); }}
+          {config.mode === "points" ? <SelectField label={t("Points de détection souhaités")} value={String(config.count)} onChange={v => { setPlaying(false); setConfig(c => constrainPointLayout(setPointCount(c, Number(v)))); recordEdits({count:Number(v)}); }}
             options={Array.from({ length: 12 }, (_, i) => [String(i + 1), `${i + 1} ${t(i === 0 ? "point" : "points")}`] as const)} /> :
             <p className="t-caption">{t("La tige est étendue à la hauteur de la cuve pour illustrer le suivi du niveau. La plage réellement mesurable reste à confirmer.")}</p>}
           {config.mode === "points" ? <p className="t-caption text-muted-foreground">{t("Changer le nombre répartit les points et allonge la tige si nécessaire.")}</p> : null}
-          {config.mode === "points" && config.count === 1 ? <Field group label={t("Niveau à détecter")}><Choice label={t("Niveau à détecter")} value={config.closedWhen} onChange={goal => changeConfig(setDetectionGoal(config, goal))}
+          {config.mode === "points" && config.count === 1 ? <Field group label={t("Niveau à détecter")}><Choice label={t("Niveau à détecter")} value={config.closedWhen} onChange={goal => changeConfig(setDetectionGoal(config, goal),{closedWhen:goal})}
             options={[["high", t("Niveau haut")], ["low", t("Niveau bas")]]} /></Field> : null}
-          {config.orientation === "vertical" && config.mode === "points" && config.count === 1 ? <SelectField label={t("Le liquide peut-il faire des vaguelettes ?")} value={config.travelPreference} onChange={v => changeConfig(setTravelPreference(config, v as "short" | "long"))}
+          {config.orientation === "vertical" && config.mode === "points" && config.count === 1 ? <SelectField label={t("Le liquide peut-il faire des vaguelettes ?")} value={config.travelPreference} onChange={v => changeConfig(setTravelPreference(config, v as "short" | "long"),{travelPreference:v as "short"|"long"})}
             options={[["short", t("Non, le niveau reste plutôt stable")], ["long", t("Oui, de petits mouvements sont à ignorer")]]} /> : null}
           {config.mode === "points" ? <>
             <p className="t-caption text-muted-foreground">{t("Les points restent dans la zone accessible à la tige. Raccourcir la tige recale leurs positions.")}</p>
             <div className="lv-field"><h3 className="t-body font-semibold">{t("Position des points")}</h3><p className="t-caption text-muted-foreground">{t("Du haut vers le bas, comme dans la cuve. P1 reste le point le plus bas.")}</p></div>
             {config.pointsMm.map((point,i)=>({point,i})).reverse().map(({point,i}) => <div key={i} className="lv-point-entry"><p className="t-caption text-primary">{t(i === 0 && config.count > 1 ? "Niveau bas" : i === config.count - 1 && config.count > 1 ? "Niveau haut" : config.count > 1 ? "Niveau intermédiaire" : config.closedWhen === "low" ? "Niveau bas" : "Niveau haut")}</p><RangeField label={`${t("Point")} ${i + 1}`} value={point} heightMm={config.tankHeightMm} {...pointBounds(config, i)} step={.1} onManual={v => manualPoint(i,v)}
-              onChange={v => { const next = { ...config, pointsMm: config.pointsMm.map((p, index) => index === i ? v : p) }; changeConfig(config.count === 1 ? fitStemToPoints(next) : next); }} /></div>)}
+              onChange={v => { const next = { ...config, pointsMm: config.pointsMm.map((p, index) => index === i ? v : p) }; changeConfig(config.count === 1 ? fitStemToPoints(next) : next,{}); recordPoint(i,v); }} /></div>)}
             {config.count > 1 && config.orientation === "vertical" ? <SelectField label={t("Répartition sur les flotteurs")} value={String(config.pointsPerFloat)}
               onChange={v => changeConfig({ pointsPerFloat: Number(v) as 1 | 2 })} options={[["2", t("Jusqu’à 2 points par flotteur")], ["1", t("1 point par flotteur")]]} /> : null}
             {config.count === 1 && config.orientation === "vertical" && !isCompact(family) ? <>
               <RangeField label={t("Course du flotteur entre les butées")} value={config.floatTravelMm} min={2} max={Math.min(100, config.tankHeightMm - 32)} step={.5}
-                onChange={floatTravelMm => changeConfig(fitStemToPoints({ ...config, floatTravelMm }))} />
+                onChange={floatTravelMm => changeConfig(fitStemToPoints({ ...config, floatTravelMm }),{floatTravelMm})} />
               <p className="t-caption text-muted-foreground">{t("Les collerettes limitent le mouvement autour du niveau choisi, même avec une longue tige.")}</p>
             </> : null}
           </> : null}
@@ -440,14 +460,12 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
             {config.travelPreference === "long" ? <p className="t-caption">{t("Le montage proposé tient compte des petits mouvements du liquide. L’absence de déclenchement intempestif reste à vérifier dans l’application.")}</p> : null}
           </section>
           {selected?.reasons.length ? <details className="lv-details panel-block"><summary>{t("Points à préciser")}</summary><ul className="lv-notes t-caption">{selected.reasons.map(x => <li key={x}>{t(x)}</li>)}</ul></details> : null}
-          <details className="lv-details panel-block"><summary>{t("Pourquoi cette piste ?")}</summary>
-            <p className="t-caption">{t("Le filtrage est documentaire. La chimie, la flottabilité, l’immersion et la charge ne sont pas validées par cette illustration.")}</p>
-            <ul className="lv-notes t-caption">{assessment.candidates.filter(c => c.status === "excluded").map(c => <li key={c.family}><strong>{c.family}</strong> — {c.reasons.map(reason => t(reason)).join(" ")}</li>)}</ul>
-            {selected ? <p className="t-caption">{t(selected.source)}</p> : null}</details>
           <section className="panel-block lv-custom"><h2 className="t-title-s">{t("Une autre forme ?")}</h2>
-            <p className="t-body">{t("Corps coudé, accès particulier, encombrement réduit… décrivez ce qu’il vous faut.")}</p>
-            <Button variant="outline" onClick={() => changeConfig({ custom: !config.custom })}>{t(config.custom ? "Revenir aux familles" : "Prévoir une forme spécifique")}</Button>
-            {config.custom ? <Field label={t("Votre forme et vos contraintes")}><Textarea value={config.customDescription} onChange={e => changeConfig({ customDescription: e.target.value })} placeholder={t("Forme, accès, dimensions à respecter…")} /></Field> : null}
+            <p className="t-body">{t("Les modèles présentés sont un point de départ. Standex peut étudier d’autres formes, dimensions et contraintes.")}</p>
+            <Button variant="outline" onClick={() => {setCustomRequest(false);changeConfig({ custom: customRequest ? false : !config.custom });}}>{t(customRequest || config.custom ? "Revenir aux familles" : "Prévoir une forme spécifique")}</Button>
+            {config.custom || customRequest ? <><Field label={t("Votre forme et vos contraintes")}><Textarea value={config.customDescription} onChange={e => changeConfig({ customDescription: e.target.value })} placeholder={t("Forme, accès, dimensions à respecter…")} /></Field>
+              {config.customDescription.trim() ? <><Button onClick={requestCustomization}>{t("Personnaliser avec Standex")}</Button><p className="t-caption">{t("Passez à l’échange avec Standex sans retenir de modèle du catalogue.")}</p></> : null}
+            </> : null}
           </section>
           <section className="lv-fields"><h3 className="t-title-s">{t("Le liquide")}</h3>
             <button type="button" className="lv-context-chip" onClick={editApplication}><Droplets size={18} aria-hidden="true" />
@@ -487,7 +505,7 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
     </main> : null}
 
     {stage === "review" ? <main className="lv-review-main space-y-10">
-      <div className="result-grid">
+      {customRequest ? <><h1 className="t-display-m" ref={headingRef} tabIndex={-1}>{t("Votre demande de personnalisation")}</h1><LevelReviewFacts dossier={reviewDossier} technical onCustomizationChange={customDescription=>changeConfig({customDescription})}/></> : <div className="result-grid">
         <div className="space-y-5">
           <p className="t-label flex items-center gap-2"><span className="result-dot result-dot-undocumented" aria-hidden="true" />{t(specific ? "Demande spécifique" : "Piste à étudier")}</p>
           <h1 className="t-display-m" ref={headingRef} tabIndex={-1}>{productName}<br />{productDescription}</h1>
@@ -514,7 +532,7 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
           ]} />
           <p className="t-caption">{t("Illustration du besoin")} · {t("Seuils à confirmer par Standex")}</p>
         </aside>
-      </div>
+      </div>}
       <section id="section-configuration" className="space-y-4">
         <h2 className="t-display-m">{t("Configurer votre capteur")}</h2>
         {cablePanel}
@@ -528,7 +546,7 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
     {reviewStarted ? <div className="lv-review-main" hidden={stage !== "standex"}>
       <Suspense fallback={<p className="t-body">{t("Chargement…")}</p>}>
         <StandexReview chrome="embedded" visible={active && stage === "standex"}
-          reviewOnly={{dossier:reviewDossier,onEditProject:()=>{setQuestion(0);go("questions");},onEditConfiguration:()=>go("review"),onIdentity:acceptIdentity}} />
+          reviewOnly={{dossier:reviewDossier,onEditProject:()=>{setQuestion(0);go("questions");},onEditConfiguration:()=>go("review"),onIdentity:acceptIdentity,onCustomizationChange:customDescription=>changeConfig({customDescription})}} />
       </Suspense>
     </div> : null}
   </div>;

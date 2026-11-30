@@ -337,6 +337,7 @@ export function currentMounting(d: DesignDossier) {
 }
 
 export function toClientDto(d: DesignDossier): ClientDossierDto {
+  if (d.levelStudy?.customRequest) d = {...d,selectedSensorId:null,mounting:{kind:"undecided"}};
   const current = isPcbSensor(d.selectedSensorId) ? { ...d, cabling: EMPTY_CABLING, termination: DEFAULT_TERMINATION, workshop: d.workshop ? { ...d.workshop, cableLengthMm: null } : null } : d;
   const trace=currentClientTrace(current);
   const safe=trace&&current.workshop?recordClientTrace(current,current.workshop):{...current,clientPedagogical:null};

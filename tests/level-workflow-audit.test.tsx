@@ -53,6 +53,46 @@ test("CFG001: manual level project name survives configuration and review naviga
   await act(async()=>fireEvent.keyDown(title,{key:"Enter"}));await click("3. Résultat");
   expect(view.getByRole("heading",{name:"TEST — Mon nom manuel",exact:true})).toBeTruthy();
 });
+
+test("customization lives in Une autre forme, appears only after text and goes directly to Standex",async()=>{
+  const {view,click}=await journey();await click("3. Résultat");await click("2. Configuration");
+  expect(view.queryByText("Pourquoi cette piste ?")).toBeNull();
+  expect(view.queryByRole("button",{name:"Personnaliser avec Standex"})).toBeNull();
+  await click("Prévoir une forme spécifique");
+  const notes=view.getByLabelText("Votre forme et vos contraintes");
+  await change(notes,"   ");expect(view.queryByRole("button",{name:"Personnaliser avec Standex"})).toBeNull();
+  await change(notes,"Corps coudé et sortie latérale pour accès étroit");
+  const cta=view.getByRole("button",{name:"Personnaliser avec Standex"});
+  expect(cta.closest("section")?.textContent).toContain("Une autre forme ?");
+  await click("Personnaliser avec Standex");
+  const heading=await view.findByRole("heading",{name:"Votre demande de personnalisation"});
+  const card=heading.closest("section")!;
+  expect(card.textContent).toContain("Aucun modèle retenu");expect(card.textContent).not.toMatch(/LS0[1-5]/);
+  expect(card.textContent).not.toContain("3,25 cm");expect(card.textContent).not.toContain("9,3 cm");
+  expect((view.getByLabelText("Adaptations souhaitées") as HTMLTextAreaElement).value).toContain("Corps coudé");
+  expect(view.queryByRole("checkbox",{name:/fichier 3D/})).toBeNull();
+  await change(view.getByLabelText("Adaptations souhaitées"),"Sortie latérale, câble étanche");
+  await click("2. Configuration");expect((view.getByLabelText("Votre forme et vos contraintes") as HTMLTextAreaElement).value).toBe("Sortie latérale, câble étanche");
+  await click("4. Avec Standex");expect((view.getByLabelText("Adaptations souhaitées") as HTMLTextAreaElement).value).toBe("Sortie latérale, câble étanche");
+  await click("2. Configuration");await click("Revenir aux familles");await click("4. Avec Standex");
+  expect(view.queryByRole("heading",{name:"Votre demande de personnalisation"})).toBeNull();
+  expect(view.getByRole("heading",{name:"Configuration technique"})).toBeTruthy();
+});
+
+test("customization retains a previously chosen standard cable and only explicitly adjusted dimensions",async()=>{
+  const {view,click}=await journey();await click("3. Résultat");await click("Standard");
+  await act(async()=>fireEvent.change(view.getByLabelText("Longueurs standard documentées"),{target:{value:"1000"}}));
+  await click("2. Configuration");
+  const height=view.getByRole("textbox",{name:"Hauteur utile de la cuve (cm)"});
+  await change(height,"25");await act(async()=>fireEvent.blur(height));
+  await click("Prévoir une forme spécifique");await change(view.getByLabelText("Votre forme et vos contraintes"),"Besoin de montage spécifique");await click("Personnaliser avec Standex");
+  const card=(await view.findByRole("heading",{name:"Votre demande de personnalisation"})).closest("section")!;
+  expect(card.textContent).toContain("25 cm");expect(card.textContent).toContain("100 cm");expect(card.textContent).toContain("Standard");
+  expect(card.textContent).not.toContain("Longueur souhaitée sous fixation");
+  await click("Modifier la configuration");
+  expect(view.getByRole("heading",{level:1,name:"Votre demande de personnalisation"})).toBeTruthy();
+  expect(view.queryByText("Forme de contact proposée")).toBeNull();
+});
 for(const [index,locale] of (["en","de","es","it","ru","zh","ja"] as Locale[]).entries()) test(`I18N00${index+1}: level review and constraint messages in ${locale} preserve the request`,async()=>{
   const {view,click}=await journey();await click("4. Avec Standex");await view.findByRole("heading",{name:"Détails du projet"});
   await act(async()=>setLocale(locale));

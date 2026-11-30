@@ -144,7 +144,7 @@ export function projectReportSections(
       ),
     ]);
   }
-  if(d.levelStudy) add("Configuration technique", levelTechnicalFacts(d,tr).map(([label,value])=>({label,value})));
+  if(d.levelStudy) add(d.levelStudy.customRequest?"Votre demande de personnalisation":"Configuration technique", levelTechnicalFacts(d,tr).map(([label,value])=>({label,value})));
   if(!d.levelStudy) {
   if(!w && d.selectedSensorId) add("Configuration du montage", [entry("Capteur", d.selectedSensorId)]);
   if(isPcbSensor(d.selectedSensorId)) add("Câblage", [entry("Montage", tr("Montage sur PCB : câble et connecteur non applicables."))]);

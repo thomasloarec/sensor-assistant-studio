@@ -397,7 +397,7 @@ export const guidedQuestionProgress = (focusIndex: number, total: number): numbe
 export interface DesignSpaceProps {
   /** Reuse the entire review, NDA, consent, PDF and submission flow for level studies.
    * The caller keeps this instance mounted across edits, preserving server identity. */
-  reviewOnly?: { dossier: DesignDossier; onEditProject: () => void; onEditConfiguration: () => void; onIdentity?: (title:string, source:DesignDossier["titleSource"]) => void };
+  reviewOnly?: { dossier: DesignDossier; onEditProject: () => void; onEditConfiguration: () => void; onIdentity?: (title:string, source:DesignDossier["titleSource"]) => void; onCustomizationChange?: (value:string) => void };
 
   /** "page" : route /design autonome. "embedded" : monté dans l'espace projet de l'accueil. */
   chrome?: "page" | "embedded";
@@ -4194,7 +4194,10 @@ export function DesignSpace({
     : isDelegated(dossier, DELEGATED_SENSOR)
       ? t("À définir avec Standex : aucune gamme n'est présélectionnée.")
       : t("Aucun capteur choisi, et aucun choix confié à Standex.");
-  const reviewConfiguration = dossier.levelStudy ? <LevelReviewFacts dossier={dossier} technical onEdit={reviewOnly?.onEditConfiguration} /> : (
+  const reviewConfiguration = dossier.levelStudy ? <LevelReviewFacts dossier={dossier} technical onEdit={reviewOnly?.onEditConfiguration} onCustomizationChange={value=>{
+    setDossier(previous=>previous.levelStudy?{...previous,levelStudy:{...previous.levelStudy,configuration:{...previous.levelStudy.configuration,customDescription:value}}}:previous);
+    reviewOnly?.onCustomizationChange?.(value);
+  }} /> : (
     <div className="panel-block-lg" data-testid="review-configuration">
       <h3 className="t-title-m">{t("Configuration technique")}</h3>
       <dl className="review-facts mt-3">

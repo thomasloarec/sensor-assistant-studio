@@ -412,7 +412,7 @@ export function englishReportBody(dto: ClientDossierDto, meta: { revision: numbe
     "## Open questions",
     ...(dto.openQuestions.length ? dto.openQuestions.map((q) => `- ${q}`) : ["—"]),
     "",
-    ...(dto.levelStudy ? ["## Technical configuration",
+    ...(dto.levelStudy ? [dto.levelStudy.customRequest ? "## Customization request" : "## Technical configuration",
       ...levelTechnicalFacts(dto, text => t(text, "en")).map(([label,value]) => `- ${label}: ${value}`),
     ] : [
     "## Mechanical mounting",

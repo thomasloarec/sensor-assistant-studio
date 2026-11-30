@@ -291,7 +291,7 @@ export function technicalSummary(dossier: DesignDossier, tr: Tr = identity): str
     `- ${tr("Échantillons utiles avant")} : ${dossier.business.samplesNeededBy ?? tr("inconnu")}`,
     `- ${tr("Durée série")} : ${dossier.business.seriesDurationYears ?? tr("inconnu")} ${tr("ans")}`,
     "",
-    ...(dossier.levelStudy ? [`## ${tr("Configuration technique")}`,...levelTechnicalFacts(dossier,tr).map(([label,value])=>`- ${label} : ${value}`)] : [
+    ...(dossier.levelStudy ? [`## ${tr(dossier.levelStudy.customRequest?"Votre demande de personnalisation":"Configuration technique")}`,...levelTechnicalFacts(dossier,tr).map(([label,value])=>`- ${label} : ${value}`)] : [
     `## ${tr("Câblage")}`,
     ...cablingSummary(dossier, tr),
     "",
