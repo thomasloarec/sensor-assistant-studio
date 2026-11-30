@@ -5,6 +5,7 @@ import { act,cleanup,fireEvent,render,within } from "@testing-library/react";
 import LevelJourney from "../src/components/level/level-journey";
 import { setLocale,t,type Locale } from "../src/lib/i18n/core";
 import { LEVEL_REQUIREMENT_MESSAGES } from "../src/lib/level/requirements";
+import { createDossier } from "../src/lib/leadmagnet/dossier";
 afterEach(()=>{cleanup();setLocale("fr");});
 async function change(element:HTMLElement,value:string){
   const setter=Object.getOwnPropertyDescriptor(element instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,"value")!.set!;
@@ -32,9 +33,19 @@ test("CFG007/CFG008/CFG009: invalid cable cannot bypass through the stepper, and
 test("NDA001/SUB001: level review exposes confidentiality and incomplete submission feedback",async()=>{
   const {view,click}=await journey();await click("4. Avec Standex");
   expect(await view.findByRole("checkbox",{name:/Mon projet est confidentiel/})).toBeTruthy();
+  expect(view.queryByRole("checkbox",{name:/fichier 3D/}) === null).toBe(true);
+  expect(view.queryByText("Aucun fichier 3D importé : rien à partager.") === null).toBe(true);
   await click("Envoyer mon projet");
   const dialog=await view.findByRole("dialog");expect(dialog.textContent).toContain("Choisissez une industrie");
   expect(dialog.textContent).toContain("Consentement");
+});
+
+test("standard sensor review keeps the 3D sharing control",async()=>{
+  const { DesignSpace } = await import("../src/components/leadmagnet/design-space");
+  setLocale("fr");
+  const view=render(<DesignSpace chrome="embedded" visible reviewOnly={{dossier:createDossier(),onEditProject:()=>{},onEditConfiguration:()=>{}}}/>);
+  const share=await view.findByRole("checkbox",{name:"Aucun fichier 3D importé : rien à partager."});
+  expect((share as HTMLButtonElement).disabled).toBe(true);
 });
 test("CFG001: manual level project name survives configuration and review navigation",async()=>{
   const {view,click}=await journey();await click("Renommer le projet « Nouveau projet »");

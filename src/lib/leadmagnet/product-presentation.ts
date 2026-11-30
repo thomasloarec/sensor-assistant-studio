@@ -1,8 +1,10 @@
-import { sensorById, type SensorModel } from "@/lib/standex/sensor-catalog";
+import { isKnownSensorId, sensorById, type SensorModel } from "@/lib/standex/sensor-catalog";
 
 /** Shared by forms, reports and product drawings. No cable on board components. */
 export function isPcbSensor(id: string | null | undefined): boolean {
-  if (!id) return false;
+  // A drawing fallback is not a product classification. Level families live in
+  // their own catalogue and must never inherit GENERIC's bare-reed shape.
+  if (!id || !isKnownSensorId(id)) return false;
   const m = sensorById(id);
   return ["smd", "glass", "custom_pcb"].includes(m.shape) || m.category === "THT";
 }

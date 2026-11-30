@@ -1,5 +1,16 @@
 # Langage de design Standex DETECT
 
+### Reprise et export du parcours niveau - 30 novembre 2026
+
+Le parcours niveau ne présente aucun contrôle de partage de fichier 3D, y
+compris après reprise d'un dossier. Le parcours standard conserve cette action.
+Le PDF fait suivre les chapitres sur la page disponible avec un titre visible,
+sans saut systématique laissant une page presque vide. Les titres de section
+restent accompagnés de contenu ; les suites conservent leur repère. Les marges,
+polices, couleurs, données jointes et empreintes restent celles du brief existant.
+Les informations projet non définies utilisent leurs libellés traduits, jamais
+leurs clés de stockage.
+
 ### Messages sous l'envoi du projet - 30 novembre 2026
 
 Les messages de validation conservent leurs éléments structurés : une puce par

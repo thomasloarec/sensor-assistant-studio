@@ -7,6 +7,18 @@ import {DEMO_ASSEMBLIES} from "../src/lib/standex/machine-demos";
 import {t} from "../src/lib/i18n/core";
 const measure=(s:string,size:number)=>Array.from(s).length*size*.55;
 
+test("short chapter tails share the remaining page instead of leaving mostly empty pages",()=>{
+ const sections=[
+  {id:1,title:"Application",group:"overview" as const,entries:[{label:"Liquide",value:"Eau"}]},
+  {id:2,title:"Configuration technique",group:"solution" as const,entries:[{label:"Câble",value:"100 cm"}]},
+  {id:3,title:"Confidentialité",group:"discussion" as const,entries:[{label:"NDA",value:"Non"}]},
+ ];
+ const pages=layoutProjectBrief(sections,measure,"Reference","suite");
+ expect(pages).toHaveLength(1);
+ const text=pages[0]!.items.filter(item=>item.kind==="text").map(item=>item.text);
+ for(const value of ["Application","Eau","Solution étudiée","Configuration technique","100 cm","Préparer l’échange","Non"])expect(text).toContain(value);
+});
+
 test("brief puts prospect and business context before application and actual machine settings",()=>{
  const d=createDossier();d.title="Door project";d.business.contactCompany="Company Example";
  d.workshop={...DEFAULT_WORKSHOP,machine:structuredClone(DEMO_ASSEMBLIES['builtin:drawer-v1']!)};
@@ -43,5 +55,5 @@ test("long grid values and narrative entries paginate without omission, overflow
    expect(text.length).toBeGreaterThan(2);
    for(const item of text){expect(item.y).toBeLessThanOrEqual(BRIEF.bottom);expect(item.x+measure(item.text,item.size)).toBeLessThanOrEqual(BRIEF.width-BRIEF.margin+.01);}
  }
- expect(pages.at(-1)?.group).toBe("solution");
+ expect(pages.at(-1)?.items.some(item=>item.kind==="text"&&item.text==="Solution")).toBe(true);
 });

@@ -7,6 +7,8 @@ export type BriefItem =
 export interface BriefPage {group:NonNullable<ReportSection["group"]>;items:BriefItem[];bottom:number}
 export type MeasureText = (text:string,size:number,bold:boolean)=>number;
 export const BRIEF = {width:595.276,height:841.89,margin:42,top:126,bottom:770,line:14.4};
+/* i18n-canonical: chapter labels translated by the document renderer. */
+export const BRIEF_CHAPTERS = {overview:"Projet et application",solution:"Solution étudiée",discussion:"Préparer l’échange"};
 
 /** Prefer word boundaries; split only tokens wider than the available column.
  * Works with CJK, Unicode code points, long addresses and explicit paragraphs. */
@@ -30,12 +32,13 @@ export function briefLines(text:string,width:number,size:number,bold:boolean,mea
 
 /** Pure pagination, separate from Canvas: all entries survive page breaks and
  * heading/first-row pairs stay together. Nothing is clipped or ellipsized. */
-export function layoutProjectBrief(sections:ReportSection[],measure:MeasureText,subtitle:string,continuation:string):BriefPage[] {
+export function layoutProjectBrief(sections:ReportSection[],measure:MeasureText,subtitle:string,continuation:string,chapters:Record<BriefPage["group"],string>=BRIEF_CHAPTERS):BriefPage[] {
   const pages:BriefPage[]=[];
   let page:BriefPage,y=BRIEF.top,sectionNumber=0;
+  let currentGroup:BriefPage["group"]|undefined;
   const width=BRIEF.width-2*BRIEF.margin;
   function start(group:BriefPage["group"]) {
-    page={group,items:[],bottom:BRIEF.top};pages.push(page);y=BRIEF.top;
+    page={group,items:[],bottom:BRIEF.top};pages.push(page);y=BRIEF.top;currentGroup=group;
   }
   function text(value:string,x:number,baseline:number,size=10.2,bold=false,ink:Ink="ink") {
     page.items.push({kind:"text",x,y:baseline,text:value,size,bold,ink});
@@ -50,7 +53,20 @@ export function layoutProjectBrief(sections:ReportSection[],measure:MeasureText,
   function next(section:ReportSection){start(section.group??"overview");heading(section,true);}
   for(const section of sections) {
     const group=section.group??"overview";
-    if(!pages.length||page!.group!==group)start(group);
+    if(!pages.length)start(group);
+    else if(currentGroup!==group) {
+      // A chapter is a reading landmark, not a forced blank remainder. Keep
+      // its title with the next section and at least the start of its first row.
+      const chapterLines=briefLines(chapters[group],width,13,true,measure);
+      const sectionHeight=briefLines(section.title,width-28,13,true,measure).length*18+9;
+      const chapterHeight=chapterLines.length*18+28;
+      if(y+chapterHeight+sectionHeight+60>BRIEF.bottom)start(group);
+      else {
+        y+=16;
+        for(const line of chapterLines){text(line,BRIEF.margin,y+13,13,true,"blue");y+=18;}
+        y+=12;currentGroup=group;
+      }
+    }
     if(section.layout==="hero") {
       for(const line of briefLines(section.entries[0]?.value??"",width,22,true,measure)) {
         if(y+30>BRIEF.bottom)start(group);
@@ -65,7 +81,7 @@ export function layoutProjectBrief(sections:ReportSection[],measure:MeasureText,
     }
     sectionNumber++;
     const headingHeight=briefLines(section.title,width-28,13,true,measure).length*18+9;
-    if(y+headingHeight+48>BRIEF.bottom)start(group);
+    if(y+headingHeight+60>BRIEF.bottom)start(group);
     heading(section);
     const grid=section.layout==="grid",columnCount=grid?(section.columns??2):1,colWidth=(width-16*(columnCount-1))/columnCount;
     for(let index=0;index<section.entries.length;index+=columnCount) {

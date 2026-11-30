@@ -3901,6 +3901,7 @@ export function DesignSpace({
               </>
             ) : null}
 
+            {!dossier.levelStudy ? <>
             <label className="t-caption flex items-center gap-2">
               <Checkbox
                 checked={shareModel}
@@ -3943,6 +3944,7 @@ export function DesignSpace({
                 </p>
               </div>
             ) : null}
+            </> : null}
             {CUSTOMER_EMAIL_ACCESS && !backend?.authenticated && !nda.required ? (
               <p className="t-caption">{t("À l'envoi, votre espace client sera créé sans mot de passe. Un email vous permettra de vérifier votre adresse et de retrouver ce projet.")}</p>
             ) : !backend?.authenticated && !backend?.ready ? (
