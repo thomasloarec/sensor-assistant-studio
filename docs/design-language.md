@@ -1,5 +1,17 @@
 # Langage de design Standex DETECT
 
+### Messages sous l'envoi du projet - 30 novembre 2026
+
+Les messages de validation conservent leurs éléments structurés : une puce par
+information manquante, espacée des suivantes, sous un titre explicite. Aucune
+découpe de phrase traduite ne sert à fabriquer cette liste. Les autres retours
+(NDA, opération en cours, succès, reprise ou erreur) partagent un encart avec
+icône décorative, titre et corps lisible ; la couleur n'est jamais le seul repère.
+Les actions NDA et de vérification d'adresse sont empilées, reviennent à la
+ligne et conservent leur cible minimale de 44 px. Les rôles d'alerte/statut et
+les descriptions du bouton distinguent chaque instance de la revue. Surfaces,
+typographie et espacements réutilisent le socle existant, sans nouveau jeton.
+
 ### En-tête de projet sur petit écran — recette du 27 novembre 2026
 
 Sous 640 px, le titre et son bouton de renommage occupent toute la deuxième
