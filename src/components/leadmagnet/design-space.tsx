@@ -224,6 +224,7 @@ import { buildSnapshot } from "@/lib/leadmagnet/submission";
 import { ClientFollowUp } from "@/components/leadmagnet/client-followup";
 import { WorkspacePanel } from "@/components/leadmagnet/workspace-panel";
 import { ReviewSubmitControl } from "@/components/leadmagnet/review-submit-control";
+import { SubmissionFeedback, type SubmissionMessage } from "@/components/leadmagnet/submission-feedback";
 import {
   DocumentViewer,
   documentFromBytes,
@@ -499,7 +500,7 @@ export function DesignSpace({
   const [serverDossierId, setServerDossierId] = useState<string | null>(null);
   const [serverRevision, setServerRevision] = useState(0);
   const [extraConstraints, setExtraConstraints] = useState("");
-  const [submitMessage, setSubmitMessage] = useState<string | null>(null);
+  const [submitMessage, setSubmitMessage] = useState<SubmissionMessage | null>(null);
   const [submitMessageTone, setSubmitMessageTone] = useState<"info" | "danger" | "success">("info");
   /** Dernière révision RÉELLEMENT confirmée par le serveur. Elle décrit un
    * envoi passé, jamais le brouillon ouvert à l'écran. */
@@ -1620,7 +1621,7 @@ export function DesignSpace({
       },
       onInvalid: (problems) => {
         trackUsage("submission_blocked");
-        setSubmitMessage(problems.map((problem) => t(problem)).join(" "));
+        setSubmitMessage(problems);
         setSubmitMessageTone("danger");
         setNdaDialogOpen(false);
         setSubmissionProblems(problems);
@@ -3985,10 +3986,9 @@ export function DesignSpace({
               onOpenNda={focusNdaSection}
               onRefreshNda={() => void refreshNdaStatus()}
             />
-            {pendingSaved ? <div className="notice-info space-y-3" role="status">
-              <p className="t-body">{t("Projet en attente de vérification de votre email.")}</p>
-              <div className="flex flex-wrap gap-3">
-                <Button type="button" variant="outline" className="min-h-11 t-body" disabled={busy} onClick={async () => {
+            {pendingSaved ? <SubmissionFeedback message={t("Projet en attente de vérification de votre email.")}>
+              <div className="flex flex-col items-stretch gap-3">
+                <Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal py-3 t-body" disabled={busy} onClick={async () => {
                   if (busyRef.current) return;
                   busyRef.current = true;
                   setBusy(true);
@@ -3998,9 +3998,9 @@ export function DesignSpace({
                   } catch(error) { setSubmitMessage(t(customerAccessMessage(error))); }
                   finally { busyRef.current = false; setBusy(false); }
                 }}>{t("Renvoyer le lien par email")}</Button>
-                <Button asChild variant="outline" className="min-h-11 t-body"><Link to="/account" search={{pending:pendingSaved.id}}>{t("Retrouver mon projet")}</Link></Button>
+                <Button asChild variant="outline" className="h-auto min-h-11 whitespace-normal py-3 t-body"><Link to="/account" search={{pending:pendingSaved.id}}>{t("Retrouver mon projet")}</Link></Button>
               </div>
-            </div> : null}
+            </SubmissionFeedback> : null}
     </div>
   );
 
@@ -4676,7 +4676,7 @@ export function DesignSpace({
           </div>
         </section>
       ) : null}
-      {submitMessage ? <p className="notice notice-info">{t(submitMessage)}</p> : null}
+      {submitMessage ? <SubmissionFeedback tone={submitMessageTone} message={submitMessage} /> : null}
       <div className="panel-block-lg">
         <ClientFollowUp
           backend={backend}

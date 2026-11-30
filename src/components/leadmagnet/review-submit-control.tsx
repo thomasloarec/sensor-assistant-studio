@@ -1,5 +1,7 @@
-import { AlertTriangle, Loader2, ShieldCheck, CircleCheck } from "lucide-react";
+import { useId } from "react";
+import { Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SubmissionFeedback, type SubmissionMessage } from "./submission-feedback";
 import { msg, t } from "@/lib/i18n/core";
 import type { ReviewOperation } from "@/lib/leadmagnet/review-submit-state";
 import { reviewOperationLabel } from "@/lib/leadmagnet/review-submit-state";
@@ -18,7 +20,7 @@ interface Props {
   ndaGuidance: string | null;
   canRefreshNda: boolean;
   authenticated: boolean;
-  message: string | null;
+  message: SubmissionMessage | null;
   messageTone: "info" | "danger" | "success";
   /** État dérivé : brouillon jamais envoyé, version envoyée intacte, ou modifiée depuis. */
   status: SubmissionStatusKind;
@@ -46,6 +48,9 @@ export function ReviewSubmitControl({
   const headline = statusHeadline(status);
   const detail = statusDetail(status);
   const history = sentHistory(lastSent);
+  const feedbackId = useId();
+  const guidanceId = `${feedbackId}-guidance`;
+  const messageId = `${feedbackId}-message`;
   return (
     // min-w-0 sur le conteneur : sans lui, un bouton large peut pousser la
     // colonne latérale au-delà de sa largeur à toutes les tailles d'écran.
@@ -57,7 +62,7 @@ export function ReviewSubmitControl({
         disabled={busy}
         aria-busy={busy ? "true" : undefined}
         aria-describedby={
-          ndaGuidance ? "review-submit-guidance" : message ? "review-submit-message" : undefined
+          [ndaGuidance && guidanceId, message && messageId].filter(Boolean).join(" ") || undefined
         }
       >
         {busy ? (
@@ -69,17 +74,13 @@ export function ReviewSubmitControl({
       </Button>
 
       {ndaGuidance ? (
-        <div id="review-submit-guidance" className="notice notice-warning space-y-3" role="status">
-          <p className="flex items-start gap-2">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{t(ndaGuidance)}</span>
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={onOpenNda}>
+        <SubmissionFeedback id={guidanceId} tone="warning" title={t("Confidentialité et NDA")} message={ndaGuidance}>
+          <div className="flex flex-col items-stretch gap-2">
+            <Button type="button" variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal py-3 t-body" onClick={onOpenNda}>
               {t("Ouvrir Confidentialité et NDA")}
             </Button>
             {canRefreshNda ? (
-              <Button type="button" size="sm" variant="outline" onClick={onRefreshNda}>
+              <Button type="button" variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal py-3 t-body" onClick={onRefreshNda}>
                 {t("Actualiser le statut NDA")}
               </Button>
             ) : null}
@@ -89,26 +90,15 @@ export function ReviewSubmitControl({
               {t("Connectez-vous ci-dessous pour préparer ou actualiser la vérification du NDA.")}
             </p>
           ) : null}
-        </div>
+        </SubmissionFeedback>
       ) : null}
 
       {busy && busyLabel ? (
-        <p className="notice notice-info" role="status" aria-live="polite">
-          {t(busyLabel)}
-        </p>
+        <SubmissionFeedback title={t("En cours")} message={busyLabel} />
       ) : null}
 
       {!busy && headline ? (
-        <div
-          className={`notice ${
-            status === "sent" ? "notice-success notice-success-sweep" : "notice-warning"
-          } space-y-1`}
-          role="status"
-          aria-live="polite"
-        >
-          {status === "sent" && <CircleCheck className="h-10 w-10 anim-scale-in" aria-hidden="true" />}
-          <p className="t-title-s">{t(headline)}</p>
-          {detail ? <p>{t(detail)}</p> : null}
+        <SubmissionFeedback tone={status === "sent" ? "success" : "warning"} title={headline} message={detail}>
           {history && status === "modified" ? (
             <p className="t-caption">
               {msg("Dernier envoi confirmé : version {0}, le {1}.", [
@@ -117,24 +107,11 @@ export function ReviewSubmitControl({
               ])}
             </p>
           ) : null}
-        </div>
+        </SubmissionFeedback>
       ) : null}
 
       {message ? (
-        <p
-          id="review-submit-message"
-          className={`notice ${
-            messageTone === "success"
-              ? "notice-success notice-success-sweep"
-              : messageTone === "danger"
-                ? "notice-danger"
-                : "notice-info"
-          }`}
-          role={messageTone === "danger" ? "alert" : "status"}
-          aria-live="polite"
-        >
-          {t(message)}
-        </p>
+        <SubmissionFeedback id={messageId} tone={messageTone} message={message} />
       ) : null}
     </div>
   );
