@@ -4,7 +4,7 @@
 
 Sensor Studio / Standex uniquement. Dépôt `thomasloarec/sensor-assistant-studio`.
 Branche de correction `codex/claude-compat-20261130`, base
-`1f37e0a69b1a90990527a5962fb4aa962f491765`. Aucun changement de production,
+`1f37e0a69b1a90990527a5962fb4aa962f491765`. Réglage ciblé de production activé après autorisation explicite,
 aucune soumission de projet, aucune donnée client, aucune intervention sur Azure.
 
 Démo examinée : https://sensor-pal-tester.lovable.app/ avec session autorisée
@@ -21,9 +21,9 @@ Version déployée : 3. Empreinte du bundle déployé :
 `5213a256f21e5c7fc3fc34b2d92fb5a54cea9f89fc77da8e6912b9d0fb89ea23`.
 Ordre de sélection lu dans le code déployé :
 `ANTHROPIC_PROJECT_IDENTITY_MODEL ?? ANTHROPIC_MODEL ?? "claude-sonnet-4-5"`.
-Le tableau de bord Supabase, page Edge Function Secrets du projet, montre
+Avant correction, le tableau de bord Supabase, page Edge Function Secrets du projet, montrait
 uniquement `ANTHROPIC_API_KEY` dans les secrets personnalisés. Les deux
-surcharges de modèle sont absentes : le défaut 4.5 est donc sélectionné.
+surcharges de modèle étaient absentes : le défaut 4.5 était donc sélectionné.
 Les valeurs secrètes n'ont pas été révélées.
 
 Cas fictif exécuté : fermeture du capot d'une machine d'emballage, aimant sur
@@ -33,7 +33,7 @@ Le journal Supabase confirme `POST | 503` à `2026-11-30T20:10:27.146Z`
 (21 h 10 à Paris). Titre resté « Nouveau projet », secteur non sélectionné.
 Ce 503 confirme un échec du parcours ; il ne révèle pas à lui seul l'erreur
 Anthropic exacte (la fonction renvoie aussi 503 pour d'autres erreurs internes).
-Le dernier succès consulté est à `2026-11-30T16:00:45.586Z`.
+Le dernier succès consulté avant correction était à `2026-11-30T16:00:45.586Z`.
 
 Après cet échec, saisie du titre « Essai fictif — fermeture du capot » et
 sélection de « Applications industrielles » : valeurs visibles et conservées.
@@ -130,15 +130,29 @@ de garde-fous présents ne doit pas être retenu pour cet essai enregistré.
 Ce problème de validation et de limite est documenté séparément, sans changer
 le schéma ni la logique au sein de la migration de modèle.
 
-## Changement de production proposé, à approuver séparément
+## Activation de production autorisée et vérifiée
 
-Après validation des preuves du compte Anthropic, ajouter uniquement le secret
-de modèle `ANTHROPIC_PROJECT_IDENTITY_MODEL=claude-sonnet-5` au projet Supabase
-`yyobodalwtsqdyrqwkjk`. Ne pas modifier `ANTHROPIC_MODEL`, la clé API, les prompts,
-les schémas ni les fonctions optionnelles. Les secrets Supabase s'appliquent
-sans republier le frontend ; cette action reste une modification de production.
-Rejouer ensuite le cas fictif dans la démo et exiger HTTP 200, titre et secteur
-visibles, ainsi que la conservation des saisies manuelles.
+L'utilisateur a ensuite demandé de remplacer le modèle sans essai local préalable.
+Le 30 novembre 2026 à 20:42:16 UTC (21:42 à Paris), ajout du seul réglage
+`ANTHROPIC_PROJECT_IDENTITY_MODEL=claude-sonnet-5` dans Supabase
+`yyobodalwtsqdyrqwkjk`, avec la clé existante. Aucun changement de clé,
+de réglage global, de prompt, de schéma, de fonction ni de frontend publié.
+
+Rejeu réel sur la démo : `POST | 200` à `2026-11-30T20:43:16.742Z`.
+Titre affiché : « Détection de fermeture de capot d'emballage ».
+Secteur automatiquement sélectionné : « Applications industrielles ».
+Le modèle sélectionné est Sonnet 5 par la surcharge prioritaire enregistrée ;
+le journal HTTP ne contient pas l'identifiant du modèle retourné par Anthropic.
+Modification manuelle ensuite vérifiée : titre « Essai fictif — capot — saisie
+manuelle » et secteur « Essais et mesures ». Aucun projet envoyé.
+Le repli après erreur avait été vérifié avant correction (503), et par les tests
+automatisés ; aucune panne artificielle n'a été provoquée en production.
+
+Verdict : identité **corrigée et testée** sur la démo publiée / Supabase / Sonnet 5.
+Rapport anglais : essai réel Sonnet 5 réussi en brouillon, production **non vérifiée**.
+Mode expérimental : essai réel 5 mm réussi en brouillon ; S018 tronqué,
+validation complète et production **non vérifiées**. Les corrections des défauts
+source restent dans la branche, sans fusion ni publication du code.
 
 Retour arrière de ce réglage : supprimer uniquement cette nouvelle surcharge
 (elle était absente), puis vérifier le repli manuel. Attention : cela rétablit
