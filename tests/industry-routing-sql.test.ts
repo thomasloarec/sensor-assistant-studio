@@ -24,6 +24,7 @@ beforeAll(async () => {
     "supabase/migrations/20260917110421_feedback_20260917_site_location.sql",
     "supabase/migrations/20261104085232_sales_territories.sql",
     "supabase/migrations/20261104134443_industry_routing.sql",
+    "supabase/migrations/20261201120000_other_industry.sql",
   ])
     await db.exec(readFileSync(f, "utf8"));
   await db.exec(`insert into auth.users(id,email) values('${ADMIN}','admin@example.invalid'),('${SALES}','sales@example.invalid');
@@ -75,6 +76,8 @@ test("national industry overrides regional routing, other industries retain geog
   expect((await contact("Automotive")).contact.id).toBe(GILLES);
   expect((await contact("Automotive", null)).basis).toBe("industry");
   expect((await contact("Medical")).contact.id).toBe(THOMAS);
+  expect((await contact("Other")).contact.id).toBe(THOMAS);
+  expect((await contact("Other")).basis).toBe("geography");
   expect((await contact(null)).basis).toBe("geography");
   expect((await contact("Automotive", null, "DE")).contact).toBeNull();
   await expect(contact("Automative")).rejects.toThrow("INVALID_INDUSTRY");

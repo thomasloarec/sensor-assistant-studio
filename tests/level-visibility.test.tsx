@@ -51,9 +51,9 @@ describe("level viewport and requested thresholds", () => {
     for(const [height,states] of [[0,[true,false]],[1000,[false,false]],[3000,[false,true]]] as const)
       expect(illustrativeReading(next,height).pointStates.map(p=>p.active)).toEqual([...states]);
     expect(horizontalFloatPosition(next,50,0)).toBeCloseTo(1);
-    expect(horizontalFloatPosition(next,2950,1)).toBeCloseTo(0);
+    expect(horizontalFloatPosition(next,2950,1)).toBeCloseTo(1);
     expect(horizontalFloatPosition(next,49.99,0)).toBeLessThan(1);
-    expect(horizontalFloatPosition(next,2950.01,1)).toBeGreaterThan(0);
+    expect(horizontalFloatPosition(next,2949.99,1)).toBeLessThan(1);
     const brief=createLevelBrief(INITIAL_CONTEXT,next,{lengthMm:"500",connector:""},{});
     expect(brief.sensor_count).toBe(2); expect(brief.requested_points.map(p=>p.intent)).toEqual(["low","high"]);
     expect(horizontalAlternative({...INITIAL_CONTEXT,mountingAccess:"top"},c)).toBeNull();

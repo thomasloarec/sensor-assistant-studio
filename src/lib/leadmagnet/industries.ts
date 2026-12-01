@@ -21,6 +21,7 @@ export const INDUSTRIES = [
   "Consumer Electronics & Toys",
   "Telecommunications, IT",
   "Transportation",
+  "Other",
 ] as const;
 export type Industry = (typeof INDUSTRIES)[number];
 export const isIndustry = (value: unknown): value is Industry =>

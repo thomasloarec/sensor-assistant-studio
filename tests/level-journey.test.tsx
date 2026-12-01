@@ -185,11 +185,9 @@ test("operator monitor follows resizes and explicit repairs across point, horizo
   expect(meter.getAttribute("aria-valuenow")).toBe("4");
   expect(within(monitor).getByText("67 %")).toBeTruthy();
   await click("Prévoir une forme spécifique");
-  expect(within(monitor).queryByText("Lecture en attente")).toBeNull();
-  expect(within(monitor).getByText("Sur mesure")).toBeTruthy();
-  await changeInput(view.getByLabelText("Votre forme et vos contraintes"), "Corps coudé pour accès latéral.");
-  await click("Préparer la demande");
-  expect(view.getByRole("heading", { name: /Forme spécifique.*Corps coudé/ })).toBeTruthy();
+  expect(view.getByRole("button",{name:"4. Avec Standex"}).getAttribute("aria-current")).toBe("step");
+  await changeInput(await view.findByLabelText("Adaptations souhaitées"), "Corps coudé pour accès latéral.");
+  expect(view.getByRole("heading", { name:"Votre demande de personnalisation" })).toBeTruthy();
 });
 
 

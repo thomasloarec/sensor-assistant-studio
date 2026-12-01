@@ -8,6 +8,7 @@ export interface LevelContext {
   temperatureMax: string;
   purpose: string;
   tank: "vented" | "pressurised" | "unknown";
+  pressure?: string | undefined;
   bodyExposure: "permanent" | "intermittent" | "unknown";
   cableExposure: "dry" | "wet" | "unknown";
   constraints: string;
@@ -59,14 +60,11 @@ export function pointIntent(c: LevelConfiguration, index: number): "low" | "high
   return c.count === 1 ? c.closedWhen : index === 0 ? "low" : "high";
 }
 // Illustrated vertical sweep, not a verified reed switching angle. The requested
-// threshold marks the start of the motion: rising from down / falling from level.
+// threshold is the horizontal position, shared by geometry, markers and signal.
 const HORIZONTAL_SWEEP_MM = 28.8;
-function horizontalThresholdOffset(c: LevelConfiguration, index: number) {
-  return pointIntent(c, index) === "high" ? HORIZONTAL_SWEEP_MM : 0;
-}
-export function horizontalMountHeight(c: LevelConfiguration, index = 0) { return c.pointsMm[index]! + horizontalThresholdOffset(c, index); }
+export function horizontalMountHeight(c: LevelConfiguration, index = 0) { return c.pointsMm[index]!; }
 export function horizontalPointBounds(c: LevelConfiguration, index = 0) {
-  const offset = horizontalThresholdOffset(c, index);
+  const offset = 0;
   return { min: Math.round((HORIZONTAL_CLEARANCE_MM.below - offset)*10000)/10000,
     max: Math.round((c.tankHeightMm - HORIZONTAL_CLEARANCE_MM.above - offset)*10000)/10000 };
 }
@@ -312,7 +310,7 @@ export function constrainPointLayout(c: LevelConfiguration): LevelConfiguration 
     for(let i=mounts.length-2;i>=0;i--) mounts[i]=Math.min(mounts[i]!,mounts[i+1]!-gap);
     mounts[0]=Math.max(HORIZONTAL_CLEARANCE_MM.below,mounts[0]!);
     for(let i=1;i<mounts.length;i++) mounts[i]=Math.max(mounts[i]!,mounts[i-1]!+gap);
-    return {...c,pointsMm:mounts.map((height,i)=>Math.round((height-horizontalThresholdOffset(c,i))*10000)/10000)};
+    return {...c,pointsMm:mounts.map(height=>Math.round(height*10000)/10000)};
   }
   if (c.count === 1 && isCompact(architectureFamily(c))) return fitStemToPoints(c);
   const limits = reachBounds(c);
@@ -346,7 +344,7 @@ function singlePointZone(c: LevelConfiguration) {
 export function pointBounds(c: LevelConfiguration, index: number) {
   if (c.orientation === "horizontal") {
     const clearance = HORIZONTAL_CLEARANCE_MM.below + HORIZONTAL_CLEARANCE_MM.above;
-    const offset = horizontalThresholdOffset(c, index), bounds = horizontalPointBounds(c, index);
+    const offset = 0, bounds = horizontalPointBounds(c, index);
     return { min: index ? Math.max(bounds.min, horizontalMountHeight(c, index - 1) + clearance - offset) : bounds.min,
       max: index < c.count - 1 ? Math.min(bounds.max, horizontalMountHeight(c, index + 1) - clearance - offset) : bounds.max };
   }

@@ -1,6 +1,6 @@
 import ContactCircuit from "@/components/standex/workshop/contact-circuit";
 import { t } from "@/lib/i18n/core";
-import { cmValue, formatCm, formatPercent, formatLevel } from "@/lib/level/dimensions";
+import { cmValue, formatCm, formatPercent, formatLevel, formatAnimatedNumber } from "@/lib/level/dimensions";
 import { FAMILY_LABELS, illustrativeReading, proposedContactForm, type Family, type LevelConfiguration } from "@/lib/level/configuration";
 
 /** Operator display of the requested behaviour; no invented resistance codes. */
@@ -20,14 +20,14 @@ export function LevelMonitor({ configuration: c, family, level, available, candi
     </header>
     {!available ? <div className="lv-monitor-pending"><span className="t-display-m">—</span>
       {!c.custom ? <p className="t-title-s">{t("Lecture en attente")}</p> : null}
-      <p className="t-body">{t(c.custom ? "Votre besoin reste conservé. Décrivez les contraintes pour préparer l’étude avec Standex." : "Ajustez les réglages indiqués à gauche pour activer la démonstration.")}</p></div>
+      <p className="t-body">{t(c.custom ? "Votre besoin reste conservé. Décrivez les contraintes pour préparer l’étude avec Standex." : "Consultez le message au centre pour poursuivre votre projet.")}</p></div>
       : c.mode === "continuous" ? <>
-        <output className="lv-monitor-value t-display-m t-metric">{formatCm(reading.steppedMm)} <span className="t-body">cm</span></output>
+        <output className="lv-monitor-value t-display-m t-metric"><span className="lv-live-number">{formatAnimatedNumber(cmValue(reading.steppedMm))}</span><span className="t-body">cm</span></output>
         <div className="lv-gauge-wrap">
           <div className="lv-gauge-scale t-caption t-metric"><span>{formatLevel(c.tankHeightMm,c.tankHeightMm)}</span><span>{formatLevel(c.tankHeightMm / 2,c.tankHeightMm)}</span><span>0 cm · 0 %</span></div>
           <div className="lv-gauge" role="meter" aria-label={t("Hauteur du liquide")} aria-valuemin={0} aria-valuemax={cmValue(c.tankHeightMm)} aria-valuenow={cmValue(reading.steppedMm)} aria-valuetext={formatLevel(reading.steppedMm,c.tankHeightMm)}>
             <div className="lv-gauge-fill" style={{ height: `${reading.steppedMm / c.tankHeightMm * 100}%` }} />
-          </div><span className="t-metric t-title-l">{percent} %</span>
+          </div><span className="t-metric t-title-l lv-live-percent">{percent} %</span>
         </div>
         <p className="t-caption">{t("Lecture illustrée par pas de 0,5 cm, sans garantie d’exactitude.")}</p>
       </> : c.count === 1 ? <>
