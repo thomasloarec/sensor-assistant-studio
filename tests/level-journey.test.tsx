@@ -31,7 +31,7 @@ test("multiple level intake prepares five points in cm and percent and preserves
   const cm=view.getByRole("textbox",{name:"Point 3 (cm)"}), percent=view.getByRole("textbox",{name:"Point 3 (%)"});
   await changeInput(percent,"55"); await act(async()=>fireEvent.blur(percent));
   expect((cm as HTMLInputElement).value).toBe("55");
-  await click("Revoir cette configuration");
+  await click("Continuer vers le résultat");
   expect(view.queryByRole("heading",{name:"Détails du projet"})).toBeNull();
   await click("4. Avec Standex");
   expect(await view.findByText("5 cm · 5 % ; 25 cm · 25 % ; 50 cm · 50 % ; 75 cm · 75 % ; 95 cm · 95 %",{}, {timeout:5000})).toBeTruthy();
@@ -222,7 +222,7 @@ test("decimal centimetres survive intake, configuration, cable review and Stande
   await changeInput(level,'200');
   expect(Number(level.value)).toBe(191.2);
   expect(view.getByText('Signal actif')).toBeTruthy();
-  await click('Revoir cette configuration');
+  await click('Continuer vers le résultat');
   await click('Sur mesure');
   await changeInput(view.getByRole('textbox',{name:'Longueur sur mesure (cm)'}),'20,5');
   expect((view.getByRole('textbox',{name:'Longueur sur mesure (cm)'}) as HTMLInputElement).value).toBe('20,5');
@@ -276,8 +276,8 @@ test("Result owns cable choices; Standex owns business fields and keeps contact 
   await click("2. Configuration");
   const controls=view.getByRole("complementary",{name:"Votre configuration"});
   expect(within(controls).getByRole("button",{name:/Modifier le liquide/})).toBeTruthy();
-  expect(within(controls).queryByRole("button",{name:"Revoir cette configuration"})).toBeNull();
-  await click("Revoir cette configuration");
+  expect(within(controls).queryByRole("button",{name:"Continuer vers le résultat"})).toBeNull();
+  await click("Continuer vers le résultat");
   expect(view.queryByRole("heading",{name:"Détails du projet"})).toBeNull();
   expect(view.queryByRole("heading",{name:"Vos coordonnées"})).toBeNull();
   await click("Standard");
