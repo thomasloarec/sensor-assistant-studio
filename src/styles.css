@@ -2294,6 +2294,7 @@
 }
 
 :root {
+  --simulation-backdrop: radial-gradient(120% 90% at 70% 10%, oklch(0.3665 0.0662 254.28 / 0.7) 0%, transparent 60%), linear-gradient(168deg, oklch(0.2261 0.0353 251.2), oklch(0.1911 0.0303 251.2));
   --surface-product: oklch(0.97 0.006 250);
 }
 

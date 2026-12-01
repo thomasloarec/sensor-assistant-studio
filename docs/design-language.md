@@ -1569,3 +1569,9 @@ horizontale du flotteur, dans le rendu comme dans le signal illustratif.
 Le bouton principal de Configuration indique « Continuer vers le résultat » et
 ouvre l’étape Résultat. Les cas spécifiques conservent leur action vers Standex.
 Le style et la navigation restent inchangés ; le libellé est traduit dans les huit langues.
+
+### Configuration des capteurs de niveau
+
+L’étape Configuration reprend le cadre de l’atelier standard : en-tête `WorkspacePanelHeader` partagé (retour au besoin, langue et fermeture), sans menu projet ni barre d’étapes pendant la simulation. Les étapes restent accessibles en revenant au besoin ou en continuant vers le résultat. La section `.immersive` utilise le même jeton `--simulation-backdrop` que l’atelier standard ; seule la cuve garde la surface claire `--surface-product`. Les réglages, commandes et moniteur restent sombres.
+
+`simulation-controls.css` partage les dimensions et couleurs des boutons : continuation blanche, lancement en `--signal` avec contour blanc. Les messages, réglages et données métier restent inchangés. Sur mobile, les actions puis les réglages, la simulation et le moniteur défilent dans la section.

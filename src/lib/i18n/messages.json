@@ -1,4 +1,6 @@
 {
+  "Lancer la simulation": ["Start simulation", "开始模拟", "Simulation starten", "Iniciar la simulación", "Запустить моделирование", "Avvia la simulazione", "シミュレーションを開始"],
+  "Retour à mon besoin": ["Back to my needs", "返回需求", "Zurück zu meinem Bedarf", "Volver a mi necesidad", "Вернуться к моим требованиям", "Torna alle mie esigenze", "要件に戻る"],
   "À revoir avec Standex": ["To review with Standex","待与 Standex 审核","Mit Standex zu prüfen","Por revisar con Standex","Для рассмотрения со Standex","Da esaminare con Standex","Standex と要検討"],
   "Revoir avec Standex": ["Review with Standex","与 Standex 审核","Mit Standex prüfen","Revisar con Standex","Рассмотреть со Standex","Esamina con Standex","Standex と検討する"],
   "Pression ou vide annoncé": ["Specified pressure or vacuum","声明的压力或真空度","Angegebener Druck oder Unterdruck","Presión o vacío indicado","Указанное давление или разрежение","Pressione o vuoto indicato","指定の圧力または真空度"],

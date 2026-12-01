@@ -193,7 +193,7 @@
 .lv-result-column > .lv-continue { flex: none; }
 .lv-review-main #section-configuration { scroll-margin-top: calc(var(--standex-header-h, 56px) + 6rem); }
 @media (min-width: 1200px) {
-  .lv-config-active { height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .lv-config-active { position: relative; height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
   .lv-config-active.lv-embedded { height: 100%; }
   .lv-config-active > header, .lv-config-active > .lv-stepper-bar { flex: none; }
   .lv-config-active > .lv-requirements { flex: none; max-height: 30dvh; overflow: auto; padding-block: .5rem; }
@@ -242,3 +242,47 @@
   .lv-canvas:has(.lv-empty) { height: auto; min-height: 20rem; }
   .lv-empty { padding: 1rem; }
 }
+
+/* Same immersive workspace and action hierarchy as the standard sensor workshop. */
+.lv-config-active { position: relative; height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.lv-config-active.lv-embedded { height: 100%; }
+.lv-restored-config { height: 100dvh; }
+.lv-config-active > .workspace-panel-header { flex: none; }
+.lv-config-workspace { flex: 1; min-height: 0; overflow-y: auto; }
+.lv-config-workspace .lv-config-main { --lv-dock-top: 0px; max-width: none; width: 100%; padding: .75rem; }
+.lv-config-workspace .lv-requirements { padding: .5rem 1rem; margin: 0 auto; }
+.lv-config-actions { grid-column: 2 / -1; }
+.lv-config-actions .lv-continue { margin-left: auto; }
+.lv-config-workspace .lv-controls { grid-column: 1; grid-row: 1 / 3; background: var(--surface-sunken); }
+.lv-config-workspace .lv-visual-column { grid-column: 2; grid-row: 2; }
+.lv-config-workspace .lv-result-column { grid-column: 3; grid-row: 2; }
+.lv-config-workspace .lv-visual { background: transparent; border-radius: var(--r-lg); }
+.lv-config-workspace .lv-canvas { background: var(--surface-product); }
+.lv-config-workspace .lv-canvas:has(.lv-empty) { background: var(--background); }
+.lv-config-workspace .lv-scene-toolbar { background: var(--popover); }
+.lv-config-workspace .lv-point-marker, .lv-config-workspace .lv-preview-notes { background: var(--popover); }
+.lv-config-workspace .lv-playback { background: var(--surface-sunken); }
+.lv-config-workspace .lv-segment button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.lv-config-workspace .lv-select select, .lv-config-workspace input:not([type="range"]) { background: var(--popover); }
+.lv-config-workspace .lv-range::-webkit-slider-thumb { background: var(--signal); }
+.lv-config-workspace .lv-range::-moz-range-thumb { background: var(--signal); }
+.lv-config-workspace .lv-scene-loading { color: var(--standex-gray); }
+.lv-config-workspace .lv-scene-loading svg { color: inherit; }
+@media (min-width: 1200px) {
+  .lv-config-workspace { display: flex; flex-direction: column; overflow: hidden; }
+  .lv-config-workspace > .lv-requirements { flex: none; max-height: 30dvh; overflow-y: auto; }
+  .lv-config-workspace .lv-config-grid { grid-template-rows: auto minmax(0,1fr); }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .lv-config-workspace .lv-controls { grid-row: 1 / 4; }
+  .lv-config-workspace .lv-result-column { grid-column: 2; grid-row: 3; }
+  .lv-config-workspace .lv-visual { height: 32rem; }
+}
+@media (max-width: 767px) {
+  .lv-config-actions { order: 0; width: 100%; }
+  .lv-config-actions > button { flex: 1 1 12rem; }
+  .lv-config-workspace .lv-controls { order: 1; }
+}
+
+.lv-config-workspace { color: var(--foreground); }
+.lv-journey .lv-config-workspace .text-muted-foreground { color: var(--muted-foreground); }

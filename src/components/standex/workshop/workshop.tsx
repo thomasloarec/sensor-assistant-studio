@@ -113,6 +113,7 @@ import {
   workshopPair,
 } from "@/lib/standex/magnetic-workshop";
 import type { WorkshopConfig, Contact, Vec3 } from "@/lib/standex/magnetic-workshop";
+import "../simulation-controls.css";
 import "./workshop.css";
 import { COFFEE_ASSEMBLY } from "@/lib/standex/machine-assembly";
 import type { MachineAssembly, Marker as MarkerT } from "@/lib/standex/machine-assembly";
@@ -1637,7 +1638,7 @@ export default function MagneticWorkshop({
   const renderPlayButton = (inGuide = false) => (
     <button
       ref={inGuide ? undefined : playRef}
-      className={inGuide ? "mw-button mw-run" : "mw-button mw-wide mw-run"}
+      className={inGuide ? "mw-button simulation-button simulation-run mw-run" : "mw-button simulation-button simulation-run mw-wide mw-run"}
       disabled={!machineReady || reduced}
       aria-pressed={playing}
       aria-label={t(preparing ? "Annuler la préparation" : playing ? "Pause" : prepFailed ? "Réessayer la préparation" : "Lancer le mouvement")}
