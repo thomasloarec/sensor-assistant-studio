@@ -38,7 +38,7 @@ test("multiple level intake prepares five points in cm and percent and preserves
   expect(view.getByText(/55 cm · 55 %/)).toBeTruthy();
   await click("2. Configuration");
   expect((view.getByRole("textbox",{name:"Point 3 (cm)"}) as HTMLInputElement).value).toBe("55");
-  await click("1. Mon besoin"); await click("Continuer"); await click("Continuer"); await click("Continuer");
+  await click("Retour à mon besoin"); await click("Continuer"); await click("Continuer"); await click("Continuer");
   expect((view.getByRole("textbox",{name:"Point 3 (%)"}) as HTMLInputElement).value).toBe("50");
 });
 
@@ -59,7 +59,7 @@ test("single targets receive a feasible proposal; exact cm and percent remain ed
   await changeInput(percent,"95,25"); await act(async()=>fireEvent.blur(percent));
   expect((view.getByRole("textbox",{name:"Point 1 (cm)"}) as HTMLInputElement).value).toBe("190,5");
   expect(view.queryByText("Lecture en attente")).toBeNull();
-  expect(view.container.querySelector(".lv-visual-title button")?.textContent).toBe("Lancer");
+  expect(view.container.querySelector(".lv-config-actions .simulation-run")?.textContent).toBe("Lancer la simulation");
   expect(view.container.querySelectorAll(".lv-playback button")).toHaveLength(2);
 });
 
@@ -114,7 +114,7 @@ test("level questions start with free application text; examples never fill it a
   expect((view.getByLabelText("Température maximale (°C)") as HTMLInputElement).value).toBe("25");
   await act(async () => fireEvent.click(view.getByRole("button", { name: "Revenir au configurateur" })));
   expect((view.getByLabelText("Points de détection souhaités") as HTMLSelectElement).value).toBe("4");
-  await act(async () => fireEvent.click(view.getByRole("button", { name: "1. Mon besoin" })));
+  await act(async () => fireEvent.click(view.getByRole("button", { name: "Retour à mon besoin" })));
   expect((view.getByRole("textbox", { name: "Votre application" }) as HTMLTextAreaElement).value).toContain("Cuve sous la machine");
 });
 
@@ -133,9 +133,9 @@ test("intake seeds a top-mounted low level with a local float range; subsequent 
   expect(Number((view.getByRole("slider", { name: "Point 1" }) as HTMLInputElement).value)).toBe(3.6);
   expect(Number((view.getByRole("slider", { name: "Course du flotteur entre les butées" }) as HTMLInputElement).value)).toBe(1.05);
   await changeInput(view.getByRole("slider", { name: "Course du flotteur entre les butées" }), "2");
-  await click("1. Mon besoin"); await click("2. Configuration");
+  await click("Retour à mon besoin"); await click("2. Configuration");
   expect(Number((view.getByRole("slider", { name: "Course du flotteur entre les butées" }) as HTMLInputElement).value)).toBe(2);
-  await click("1. Mon besoin"); await click("Continuer"); await click("Continuer");
+  await click("Retour à mon besoin"); await click("Continuer"); await click("Continuer");
   await select("Accès pour installer le capteur", "free"); await click("Continuer"); await click("Ouvrir le configurateur");
   expect(view.getByRole("heading", { name: "LS01", exact: true })).toBeTruthy();
   const monitor = within(view.getByRole("complementary", { name: "Moniteur de niveau" }));
@@ -302,4 +302,27 @@ test("Result owns cable choices; Standex owns business fields and keeps contact 
   await click("Continuer avec Standex →");
   expect(view.queryByText("20,5 cm")).toBeNull(); expect(view.queryByText("Fils nus")).toBeNull();
   expect((view.getByRole("textbox",{name:"Nom",exact:true}) as HTMLInputElement).value).toBe("Test local");
+});
+
+
+test("immersive configuration shares the workshop header and preserves settings across navigation", async () => {
+  setLocale("fr"); const changes:boolean[]=[]; let closed=0;
+  const view=render(<LevelJourney active={false} onConfigurationChange={open=>changes.push(open)} onCloseConfiguration={()=>closed++}/>);
+  const click=async(name:string)=>{await act(async()=>fireEvent.click(view.getByRole("button",{name,exact:true})));};
+  await click("Configurer un capteur de niveau");
+  await changeInput(view.getByLabelText("Votre application"),"Détecter le niveau haut d’eau dans une cuve.");
+  await click("2. Configuration");
+  expect(changes.at(-1)).toBe(true);
+  expect(view.queryByRole("navigation",{name:"Étapes du projet de niveau"})).toBeNull();
+  expect(view.container.querySelectorAll(".workspace-panel-header")).toHaveLength(1);
+  expect(view.container.querySelector(".immersive .lv-continue")?.textContent).toBe("Continuer vers le résultat");
+  await changeInput(view.getByRole("textbox",{name:"Hauteur utile de la cuve (cm)"}),"25");
+  await act(async()=>fireEvent.blur(view.getByRole("textbox",{name:"Hauteur utile de la cuve (cm)"})));
+  await click("Fermer"); expect(closed).toBe(1);
+  await click("Retour à mon besoin"); expect(changes.at(-1)).toBe(false);
+  expect(view.getByLabelText("Votre application")).toHaveProperty("value","Détecter le niveau haut d’eau dans une cuve.");
+  await click("2. Configuration");
+  expect(view.getByRole("textbox",{name:"Hauteur utile de la cuve (cm)"})).toHaveProperty("value","25");
+  await click("Continuer vers le résultat"); expect(changes.at(-1)).toBe(false);
+  expect(view.getByRole("button",{name:"3. Résultat"}).getAttribute("aria-current")).toBe("step");
 });

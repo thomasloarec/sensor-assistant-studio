@@ -1,0 +1,22 @@
+.mw-button, .simulation-button {
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: var(--r-sm);
+  padding: 10px 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: var(--t-body);
+  font-weight: 600;
+  min-height: 44px;
+}
+.simulation-button { cursor: pointer; max-width: 100%; white-space: normal; }
+.simulation-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.simulation-button:disabled { opacity: .6; cursor: not-allowed; }
+.simulation-button > svg { flex: none; }
+.simulation-button.simulation-run { background: var(--signal); color: var(--standex-abyss); box-shadow: var(--e-2); }
+.simulation-button.simulation-run:hover:not(:disabled) { background: var(--signal); box-shadow: var(--e-3); }
+.simulation-workspace { background: var(--simulation-backdrop); }
+.simulation-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; padding: 6px; background: var(--surface); }

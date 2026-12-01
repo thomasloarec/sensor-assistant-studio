@@ -58,10 +58,10 @@ for(const scenario of cases) test(`${scenario.id} — ${scenario.name}`,async()=
   const expectedFamily=scenario.expect.family??extraFamilies[scenario.id];
   if(noFamily.has(scenario.id)) {
     expect(view.getByRole("heading",{name:"Avec Standex",exact:true})).toBeTruthy();
-    expect((view.getByRole("button",{name:"Lancer",exact:true}) as HTMLButtonElement).disabled).toBe(true);
+    expect((view.getByRole("button",{name:"Lancer la simulation",exact:true}) as HTMLButtonElement).disabled).toBe(true);
   } else {
     expect(expectedFamily).toBeDefined(); expect(view.getByRole("heading",{name:expectedFamily,exact:true})).toBeTruthy();
-    expect((view.getByRole("button",{name:"Lancer",exact:true}) as HTMLButtonElement).disabled).toBe(false);
+    expect((view.getByRole("button",{name:"Lancer la simulation",exact:true}) as HTMLButtonElement).disabled).toBe(false);
   }
   const issue=issueById[scenario.id]; if(issue) expect(view.getByText(messages[issue])).toBeTruthy();
   if(scenario.id==="L003") expect(view.getByRole("button",{name:"Niveau bas",exact:true}).getAttribute("aria-pressed")).toBe("true");
@@ -82,6 +82,6 @@ for(const scenario of cases) test(`${scenario.id} — ${scenario.name}`,async()=
   if(scenario.id==="L035" || scenario.id==="L038") expect(view.container.textContent).toContain("Tenue en pression");
   if(scenario.id==="L036" || scenario.id==="L038") expect(view.container.textContent).toContain("Immersion permanente");
   if(scenario.id==="L037" || scenario.id==="L038") expect(view.container.textContent).toContain("Câble immergé");
-  await click("3. Résultat"); if(issue) expect(view.getByText(messages[issue])).toBeTruthy();
+  await click("Retour à mon besoin"); await click("3. Résultat"); if(issue) expect(view.getByText(messages[issue])).toBeTruthy();
   expect(view.getByRole("button",{name:"Continuer avec Standex →",exact:true})).toBeTruthy();
 });

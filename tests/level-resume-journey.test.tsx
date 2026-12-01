@@ -49,6 +49,7 @@ test(`reopen ${custom?"custom":"catalogue"} / ${choice}: navigation preserves ra
   await act(async()=>fireEvent.click(view.getByRole("button",{name:"2. Configuration"})));
   if(custom) expect((view.getByLabelText("Votre forme et vos contraintes") as HTMLTextAreaElement).value).toBe("Corps coudé, accès 18 mm");
   else expect((view.getByRole("textbox",{name:"Hauteur utile de la cuve (cm)"}) as HTMLInputElement).value).toBe("25");
+  await act(async()=>fireEvent.click(view.getByRole("button",{name:"Retour à mon besoin"})));
   await act(async()=>fireEvent.click(view.getByRole("button",{name:"4. Avec Standex"})));
   await act(async()=>editor.current!.editProject());
   expect((view.getByLabelText("Votre application") as HTMLTextAreaElement).value).toBe(before.levelStudy!.context.purpose);

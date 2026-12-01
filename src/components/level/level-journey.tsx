@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Droplets, Play, Pause, Pencil, ChevronDown } from "lucide-react";
+import { WorkspacePanelHeader } from "@/components/leadmagnet/workspace-panel";
+import "@/components/standex/simulation-controls.css";
 import { LevelProjectHeader } from "./level-project-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -131,8 +133,10 @@ export interface LevelJourneyProps {
   onDossierChange?: (dossier: DesignDossier) => void;
   editorRef?: Ref<LevelJourneyEditor>;
   hideHeader?: boolean;
+  onConfigurationChange?: (open: boolean) => void;
+  onCloseConfiguration?: () => void;
 }
-export default function LevelJourney({ embedded = false, active = true, onClassic, initialDossier, reviewContent, onDossierChange, editorRef, hideHeader = false }: LevelJourneyProps) {
+export default function LevelJourney({ embedded = false, active = true, onClassic, initialDossier, reviewContent, onDossierChange, editorRef, hideHeader = false, onConfigurationChange, onCloseConfiguration }: LevelJourneyProps) {
   useLocale();
   const [restored] = useState(() => initialDossier?.levelStudy ? structuredClone(initialDossier) : undefined);
   const study = restored?.levelStudy;
@@ -140,6 +144,8 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
   const stages: { id: Stage; label: string }[] = [{ id: "questions", label: t("Mon besoin") }, { id: "configure", label: t("Configuration") },
     { id: "review", label: t("Résultat") }, { id: "standex", label: t("Avec Standex") }];
   const [stage, setStage] = useState<Stage>(study ? "standex" : "choice");
+  useEffect(() => { onConfigurationChange?.(stage === "configure"); }, [stage, onConfigurationChange]);
+  useEffect(() => () => onConfigurationChange?.(false), [onConfigurationChange]);
   const [question, setQuestion] = useState(0);
   const [returnToConfig, setReturnToConfig] = useState(false);
   const [context, setContext] = useState<LevelContext>(study?.context ?? { ...INITIAL_CONTEXT });
@@ -338,9 +344,9 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
   </Suspense>;
 
   return <div className={`lv-journey${embedded ? " lv-embedded" : ""}${stage === "configure" ? " lv-config-active" : ""}`} data-readable>
-    {hideHeader ? null : !embedded ? <LevelProjectHeader title={projectTitle ?? t("Nouveau projet")} onRename={renameProject} onChoice={() => go("choice")} onClassic={classic} /> :
+    {stage === "configure" ? <WorkspacePanelHeader title={t("Configuration")} languagePicker bare backLabel={t("Retour à mon besoin")} onBack={editNeed} onClose={onCloseConfiguration ?? editNeed} /> : hideHeader ? null : !embedded ? <LevelProjectHeader title={projectTitle ?? t("Nouveau projet")} onRename={renameProject} onChoice={() => go("choice")} onClassic={classic} /> :
       <div className="lv-topbar"><ProjectTitle title={projectTitle ?? t("Nouveau projet")} onRename={renameProject} /></div>}
-    {stage !== "choice" ? <div className="project-stepper-bar lv-stepper-bar project-stepper-sticky"><nav className={`project-stepper project-stepper-${currentIndex} lv-project-stepper`} aria-label={t("Étapes du projet de niveau")}>
+    {stage !== "choice" && stage !== "configure" ? <div className="project-stepper-bar lv-stepper-bar project-stepper-sticky"><nav className={`project-stepper project-stepper-${currentIndex} lv-project-stepper`} aria-label={t("Étapes du projet de niveau")}>
       <span className="project-stepper-thumb" aria-hidden="true" />
       {stages.map((s, i) => <button type="button" key={s.id} aria-label={`${i + 1}. ${s.label}`} aria-current={stage === s.id ? "step" : undefined}
         onClick={() => { if (s.id === "questions") { setQuestion(0); setReturnToConfig(false); } if (s.id === "configure") openConfigurator(); else go(s.id); }}
@@ -450,15 +456,27 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
       </section>
     </main> : null}
 
-    {visibleWarnings.length > 0 && ((stage === "configure" && signalAvailable) || stage === "review" || stage === "standex") ? <div className="lv-review-main lv-requirements">
+    {visibleWarnings.length > 0 && (stage === "review" || stage === "standex") ? <div className="lv-review-main lv-requirements">
       <LevelNotice title={t(correctionRequired ? "Points à préciser" : "À revoir avec Standex")} messages={visibleWarnings.map(message => t(message))}>
         {correctionRequired ? <Button variant="secondary" onClick={editNeed}>{t("Modifier le besoin")}</Button> : null}
         {(engineeringRequired || exposureReview) && stage !== "standex" ? <Button onClick={() => go("standex")}>{t("Revoir avec Standex")}</Button> : null}
       </LevelNotice>
     </div> : null}
-    {stage === "configure" ? <main className="lv-config-main">
+    {stage === "configure" ? <section className="immersive lv-config-workspace simulation-workspace">
+    {visibleWarnings.length > 0 && signalAvailable ? <div className="lv-review-main lv-requirements">
+      <LevelNotice title={t(correctionRequired ? "Points à préciser" : "À revoir avec Standex")} messages={visibleWarnings.map(message => t(message))}>
+        {correctionRequired ? <Button variant="secondary" onClick={editNeed}>{t("Modifier le besoin")}</Button> : null}
+        {(engineeringRequired || exposureReview) ? <Button onClick={() => go("standex")}>{t("Revoir avec Standex")}</Button> : null}
+      </LevelNotice>
+    </div> : null}
+    <main className="lv-config-main">
       <h1 className="sr-only" tabIndex={-1} ref={headingRef}>{t("Configuration")}</h1>
       <div className="lv-config-grid">
+        <div className="lv-config-actions simulation-actions">
+          <button type="button" className="simulation-button simulation-run" aria-pressed={playing} disabled={reduced || !signalAvailable} onClick={togglePlayback}>{playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}{t(playing ? "Pause" : "Lancer la simulation")}</button>
+          <button type="button" className="simulation-button lv-continue" onClick={() => go(specific ? "standex" : "review")}>{t(specific ? "Revoir avec Standex" : "Continuer vers le résultat")}</button>
+        </div>
+
         <aside ref={controlsRef} className="lv-controls panel-block" tabIndex={0} aria-label={t("Votre configuration")}>
           <h2 className="t-title-s">{t("Votre configuration")}</h2>
           {context.tankHeight === "" || context.detectionGoal === "unknown" ? <p className="t-caption text-muted-foreground">{t("Les informations encore inconnues utilisent une première proposition modifiable ci-dessous.")}</p> : null}
@@ -525,8 +543,6 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
         </aside>
         <section className="lv-visual-column" aria-label={t("Simulation du niveau de liquide")}>
           <div className="lv-visual surface">
-            <div className="lv-visual-title"><p className="t-label">{t("Dans votre cuve")}</p>
-              <Button disabled={reduced || !signalAvailable} onClick={togglePlayback}>{playing ? <Pause size={18} /> : <Play size={18} />}{t(playing ? "Pause" : "Lancer")}</Button></div>
             <div className="lv-canvas" role="group" aria-label={t("Cuve, liquide et flotteurs mobiles")}>{signalAvailable ? scene() :
               <div className="lv-empty">
                 <LevelNotice title={t(correctionRequired ? "Points à préciser" : "Une configuration à étudier")} messages={centralMessages.length ? centralMessages.map(message => t(message)) : [t("Votre besoin reste conservé. Décrivez les contraintes pour préparer l’étude avec Standex.")]}>
@@ -552,11 +568,10 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
           </div>
         </section>
         <div className="lv-result-column">
-          <Button size="lg" className="lv-continue w-full" onClick={() => go(specific ? "standex" : "review")}>{t(specific ? "Revoir avec Standex" : "Continuer vers le résultat")}</Button>
           <LevelMonitor configuration={config} family={family} level={shownLevel} available={signalAvailable} candidate={selected !== null} />
         </div>
       </div>
-    </main> : null}
+    </main></section> : null}
 
     {stage === "review" ? <main className="lv-review-main space-y-10">
       {customRequest ? <><h1 className="t-display-m" ref={headingRef} tabIndex={-1}>{t("Votre demande de personnalisation")}</h1><LevelReviewFacts dossier={reviewDossier} technical onCustomizationChange={customDescription=>changeConfig({customDescription})}/></> : <div className="result-grid">

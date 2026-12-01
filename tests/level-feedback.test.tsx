@@ -41,7 +41,7 @@ test("precision is a Standex review, no new obligatory question and no invitatio
   const {view}=await setup({purpose:"Suivre le niveau en continu avec une sortie 4–20 mA et une précision de ±5 mm",detectionGoal:"continuous",tankHeight:"1200"});
   expect(view.queryByText(/0,01 mm/)).toBeNull();
   expect(view.queryByRole("button",{name:"Modifier le besoin"})).toBeNull();
-  expect(view.getByRole("button",{name:"Lancer"}).hasAttribute("disabled")).toBe(false);
+  expect(view.getByRole("button",{name:"Lancer la simulation"}).hasAttribute("disabled")).toBe(false);
   const notice=view.getByRole("status",{name:"À revoir avec Standex"});
   await act(async()=>fireEvent.click(within(notice).getByRole("button",{name:"Revoir avec Standex"})));
   expect(view.getByRole("button",{name:"4. Avec Standex"}).getAttribute("aria-current")).toBe("step");
@@ -51,7 +51,7 @@ test("power load warning preserves a functional level illustration and the engin
   expect(assessLevelProject(context,seedConfiguration(context)).requirements.some(r=>r.id==="load")).toBe(true);
   const {view}=await setup(context);
   expect(view.getByText(/Séparez la puissance du moteur/)).toBeTruthy();
-  expect(view.getByRole("button",{name:"Lancer"}).hasAttribute("disabled")).toBe(false);
+  expect(view.getByRole("button",{name:"Lancer la simulation"}).hasAttribute("disabled")).toBe(false);
   expect(view.queryByText("Lecture en attente")).toBeNull();
 });
 test("five metre continuous request has central guidance, direct review, no clipped request",async()=>{
@@ -66,7 +66,7 @@ test("five metre continuous request has central guidance, direct review, no clip
 test("chemical lateral request retains two LS03 illustrations and no mounting finish chooser",async()=>{
   const {view}=await setup({purpose:"Deux seuils dans une cuve d’acide chlorhydrique à 30 %",fluid:"other",fluidName:"Acide chlorhydrique 30 %",temperatureMax:"60",tankHeight:"600",mountingAccess:"side",detectionGoal:"multiple",detectionCount:2,detectionHeights:["60","480"],tank:"pressurised",pressure:"10 bar relatifs",cableExposure:"wet",bodyExposure:"permanent"});
   expect(view.getByRole("heading",{name:"2 × LS03"})).toBeTruthy();
-  expect(view.getByRole("button",{name:"Lancer"}).hasAttribute("disabled")).toBe(false);
+  expect(view.getByRole("button",{name:"Lancer la simulation"}).hasAttribute("disabled")).toBe(false);
   expect(view.queryByLabelText("Finition de montage")).toBeNull();
   expect(within(view.getByRole("status",{name:"À revoir avec Standex"})).getByText(/Câble immergé/)).toBeTruthy();
 });
@@ -87,7 +87,7 @@ test("reset clears old custom state, points, pressure and answers",async()=>{
   expect(edits.at(-1)?.levelStudy?.context.pressure).toBeUndefined();
 });
 test("invalid multiple heights appear before the wave question",async()=>{
-  const {view,click}=await setup();await click("1. Mon besoin");
+  const {view,click}=await setup();await click("Retour à mon besoin");
   await click("Continuer");await click("Continuer");await click("Continuer");
   await act(async()=>fireEvent.change(view.getByLabelText("Niveau à détecter"),{target:{value:"multiple"}}));
   await change(view.getByRole("textbox",{name:"Point 1 (cm)"}),"20");

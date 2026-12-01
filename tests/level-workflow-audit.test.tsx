@@ -68,8 +68,8 @@ test("customization opens Standex directly, with optional editable constraints",
   expect(view.queryByRole("checkbox",{name:/fichier 3D/})).toBeNull();
   await change(view.getByLabelText("Adaptations souhaitées"),"Sortie latérale, câble étanche");
   await click("2. Configuration");expect((view.getByLabelText("Votre forme et vos contraintes") as HTMLTextAreaElement).value).toBe("Sortie latérale, câble étanche");
-  await click("4. Avec Standex");expect((view.getByLabelText("Adaptations souhaitées") as HTMLTextAreaElement).value).toBe("Sortie latérale, câble étanche");
-  await click("2. Configuration");await click("Revenir aux familles");await click("4. Avec Standex");
+  await click("Revoir avec Standex");expect((view.getByLabelText("Adaptations souhaitées") as HTMLTextAreaElement).value).toBe("Sortie latérale, câble étanche");
+  await click("2. Configuration");await click("Revenir aux familles");await click("Continuer vers le résultat");await click("4. Avec Standex");
   expect(view.queryByRole("heading",{name:"Votre demande de personnalisation"})).toBeNull();
   expect(view.getByRole("heading",{name:"Configuration technique"})).toBeTruthy();
 });

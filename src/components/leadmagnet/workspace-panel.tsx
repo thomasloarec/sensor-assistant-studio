@@ -42,6 +42,8 @@ export interface WorkspacePanelProps {
   bare?: boolean;
   /** Affiche le choix de langue dans les panneaux plein écran sans menu. */
   languagePicker?: boolean;
+  /** The child supplies the shared header while its own configuration is open. */
+  hideHeader?: boolean;
 }
 
 const FOCUSABLE =
@@ -68,6 +70,7 @@ export function WorkspacePanel({
   badge,
   bare = false,
   languagePicker = false,
+  hideHeader = false,
 }: WorkspacePanelProps) {
   useLocale();
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -158,6 +161,27 @@ export function WorkspacePanel({
             : "hidden"
         }
       >
+        {!hideHeader ? <WorkspacePanelHeader title={title} {...(description !== undefined ? {description} : {})} bare={bare} badge={badge} languagePicker={languagePicker} navigation={navigation} {...(backLabel !== undefined ? {backLabel} : {})} {...(onBack ? {onBack} : {})} onClose={() => changeRef.current(false)} /> : null}
+        <div
+          ref={bodyRef}
+          data-workshop-scroll=""
+          className={
+            bare
+              ? "workspace-panel-bare min-h-0 min-w-0 flex-1 overflow-hidden"
+              : "min-h-0 min-w-0 flex-1 scroll-smooth overflow-y-auto px-4 py-7 sm:px-6"
+          }
+        >
+          {children}
+        </div>
+      </div>
+    </div>, document.body
+  );
+}
+
+
+export function WorkspacePanelHeader({title, description, bare, badge, languagePicker, navigation, backLabel, onBack, onClose}: Pick<WorkspacePanelProps, "title" | "description" | "bare" | "badge" | "languagePicker" | "navigation" | "backLabel" | "onBack"> & {onClose: () => void}) {
+  useLocale();
+  return (
         <div className="workspace-panel-header shrink-0 material sticky top-0 z-10 min-h-14 items-center gap-3 border-b border-[var(--hairline)] px-4 sm:px-6">
           {onBack ? (
             <Button
@@ -190,23 +214,10 @@ export function WorkspacePanel({
             variant="ghost"
             className="min-h-11 text-base"
             aria-label={t("Fermer")}
-            onClick={() => changeRef.current(false)}
+            onClick={onClose}
           >
             <X className="h-4 w-4" /> <span className="hidden sm:inline">{t("Fermer")}</span>
           </Button>
         </div>
-        <div
-          ref={bodyRef}
-          data-workshop-scroll=""
-          className={
-            bare
-              ? "workspace-panel-bare min-h-0 min-w-0 flex-1 overflow-hidden"
-              : "min-h-0 min-w-0 flex-1 scroll-smooth overflow-y-auto px-4 py-7 sm:px-6"
-          }
-        >
-          {children}
-        </div>
-      </div>
-    </div>, document.body
   );
 }

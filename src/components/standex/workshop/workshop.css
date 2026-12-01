@@ -330,20 +330,7 @@
   gap: 10px;
   flex-shrink: 0;
 }
-.mw-button {
-  border: 1px solid var(--mw-blue);
-  background: var(--mw-blue);
-  color: var(--mw-on-accent);
-  border-radius: var(--r-sm);
-  padding: 10px 15px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font: var(--mw-t-body);
-  font-weight: 600;
-  min-height: 42px;
-}
+
 .mw-secondary {
   background: var(--mw-field);
   color: var(--mw-blue);
@@ -1587,9 +1574,7 @@
   --mw-border: var(--hairline);
   --mw-green: var(--success);
   --mw-bg: var(--background);
-  background:
-    radial-gradient(120% 90% at 70% 10%, oklch(0.3665 0.0662 254.28 / 0.7) 0%, transparent 60%),
-    linear-gradient(168deg, oklch(0.2261 0.0353 251.2), oklch(0.1911 0.0303 251.2));
+  background: var(--simulation-backdrop);
   color: var(--foreground);
 }
 .mw .mw-context-card,

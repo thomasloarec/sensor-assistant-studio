@@ -543,6 +543,8 @@ export function DesignSpace({
 
   const [showWorkshop, setShowWorkshop] = useState(false);
   const [levelPreviewOpen, setLevelPreviewOpen] = useState(false);
+  const [levelConfigOpen, setLevelConfigOpen] = useState(false);
+  const [restoredLevelConfigOpen, setRestoredLevelConfigOpen] = useState(false);
   /** État d'enregistrement du montage, affiché par la barre de l'atelier. */
   const [workshopSaveState, setWorkshopSaveState] = useState<"saved" | "saving" | "draft">("saved");
   /** Catalogue filtrable ouvert DIRECTEMENT depuis le sous-menu : il ne dépend
@@ -4960,7 +4962,7 @@ export function DesignSpace({
           étapes juste en dessous, sans chevauchement. */}
       {!activeReview ? <><header
         ref={projectHeaderRef}
-        className={`project-header material sticky top-0 z-30${visible ? "" : " hidden"}`}
+        className={`project-header material sticky top-0 z-30${visible && !restoredLevelConfigOpen ? "" : " hidden"}`}
       >
         <div className="project-header-row mx-auto grid max-w-[76rem] items-center gap-3 px-4">
           <div className="project-header-brand flex shrink-0 items-center gap-3 self-center">
@@ -5033,10 +5035,10 @@ export function DesignSpace({
         </nav>
       </div> : null}
       </> : null}
-      <main className={activeReview ? "space-y-5" : restoredLevel ? `lv-restored-workspace${visible ? "" : " hidden"}` : `mx-auto max-w-[76rem] px-4 py-6${visible ? "" : " hidden"}`}>
+      <main className={activeReview ? "space-y-5" : restoredLevel ? `lv-restored-workspace${restoredLevelConfigOpen ? " lv-restored-config" : ""}${visible ? "" : " hidden"}` : `mx-auto max-w-[76rem] px-4 py-6${visible ? "" : " hidden"}`}>
         {restoredLevel ? <Suspense fallback={<p className="t-body">{t("Chargement du parcours niveau…")}</p>}>
           <LevelJourney key={`${dossier.id}-${contextGenRef.current}`} embedded hideHeader active={visible}
-            initialDossier={dossier} editorRef={levelEditorRef} onDossierChange={acceptLevelEdits} reviewContent={revueSection} />
+            onConfigurationChange={setRestoredLevelConfigOpen} initialDossier={dossier} editorRef={levelEditorRef} onDossierChange={acceptLevelEdits} reviewContent={revueSection} />
         </Suspense> : activeReview ? revueSection : <>
         <Tabs value={tab} onValueChange={setTab}>
           {showAdvanced ? (
@@ -5098,9 +5100,9 @@ export function DesignSpace({
 
       {/* Panneaux contextuels : le projet reste derrière, la saisie est conservée. */}
       {!activeReview ? <WorkspacePanel open={levelPreviewOpen} onOpenChange={setLevelPreviewOpen} keepMounted fullscreen bare
-        title={t("Capteurs de niveau · aperçu")} languagePicker>
+        title={t("Capteurs de niveau · aperçu")} languagePicker hideHeader={levelConfigOpen}>
         <Suspense fallback={<p className="t-body p-8">{t("Chargement du parcours niveau…")}</p>}>
-          <LevelJourney embedded active={levelPreviewOpen} onClassic={() => setLevelPreviewOpen(false)} />
+          <LevelJourney embedded active={levelPreviewOpen} onConfigurationChange={setLevelConfigOpen} onCloseConfiguration={() => setLevelPreviewOpen(false)} onClassic={() => setLevelPreviewOpen(false)} />
         </Suspense>
       </WorkspacePanel> : null}
       {/* L'atelier occupe tout l'écran et reste monté en permanence : le retour
