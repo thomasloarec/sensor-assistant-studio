@@ -477,6 +477,35 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
           <button type="button" className="simulation-button lv-continue" onClick={() => go(specific ? "standex" : "review")}>{t(specific ? "Revoir avec Standex" : "Continuer vers le résultat")}</button>
         </div>
 
+        <section className="lv-visual-column" aria-label={t("Simulation du niveau de liquide")}>
+          <div className="lv-visual surface">
+            <div className="lv-canvas" role="group" aria-label={t("Cuve, liquide et flotteurs mobiles")}>{signalAvailable ? scene() :
+              <div className="lv-empty">
+                <LevelNotice title={t(correctionRequired ? "Points à préciser" : "Une configuration à étudier")} messages={centralMessages.length ? centralMessages.map(message => t(message)) : [t("Votre besoin reste conservé. Décrivez les contraintes pour préparer l’étude avec Standex.")]}>
+                  {correctionRequired ? <Button variant="secondary" onClick={editNeed}>{t("Modifier le besoin")}</Button> : null}
+                  {!correctionRequired ? <Button onClick={() => go("standex")}>{t("Revoir avec Standex")}</Button> : null}
+                  {guidance?.actions.filter(action => action !== "custom").map(action => <Button key={action} variant="secondary" onClick={() => remedy(action)}>{t(REMEDY_LABELS[action])}</Button>)}
+                </LevelNotice>
+              </div>}</div>
+            {signalAvailable ? <div className="lv-playback">
+              <div className="lv-between lv-playback-reading"><h2 className="t-title-s">{t("Faire varier le liquide")}</h2><output className="t-metric t-body lv-live-reading"><span><span className="lv-live-number">{formatAnimatedNumber(cmValue(Math.round(shownLevel)))}</span> cm</span><span aria-hidden="true">·</span><span><span className="lv-live-number">{formatAnimatedNumber(shownLevel / config.tankHeightMm * 100)}</span> %</span></output></div>
+              <input type="range" className="lv-range" aria-label={t("Hauteur du liquide")} aria-valuetext={formatLevel(shownLevel,config.tankHeightMm)} min={0} max={cmValue(levelMax)} value={cmValue(shownLevel)} step={.01} onChange={e => { setPlaying(false); setLevel(Math.min(levelMax,Number(dimensionFromCm(e.target.value)))); }} />
+              <div className="lv-play-actions"><Choice label={t("Sens de variation")} value={direction} onChange={d => { setPlaying(false); setDirection(d); }} options={[["up", t("Remplissage")], ["down", t("Vidange")]]} />
+                <details className="lv-preview-details lv-details"><summary>{t("À propos de l’aperçu")}</summary>
+                  <div className="lv-preview-notes">
+                    <p className="t-caption">{t("Vue en coupe · enveloppes reconstruites d’après les fiches")}</p>
+                    <p className="t-caption">{t(family === "LS05" ? "Gabarit illustré : tige Ø1,2 cm, flotteur Ø3,2 cm. La cuve se poursuit à droite." : "Vue partielle de la cuve, qui se poursuit à droite. Utilisez le zoom pour examiner le capteur.")}</p>
+                    {config.orientation === "vertical" && config.mounting !== "bottom" ? <p className="t-caption">{t("La démonstration s’arrête au plan de fixation du capteur, avant le raccordement du câble. Ce n’est pas une limite de remplissage de votre cuve.")}</p> : null}
+                    <p className="t-caption">{t("Le pourcentage décrit la hauteur depuis le fond de la cuve, pas le volume de liquide.")}</p>
+                  </div>
+                </details></div>
+              {reduced ? <p className="t-caption">{t("Mouvements réduits : utilisez le curseur pour changer le niveau.")}</p> : null}
+            </div> : null}
+          </div>
+        </section>
+        <div className="lv-result-column">
+          <LevelMonitor configuration={config} family={family} level={shownLevel} available={signalAvailable} candidate={selected !== null} />
+        </div>
         <aside ref={controlsRef} className="lv-controls panel-block" tabIndex={0} aria-label={t("Votre configuration")}>
           <h2 className="t-title-s">{t("Votre configuration")}</h2>
           {context.tankHeight === "" || context.detectionGoal === "unknown" ? <p className="t-caption text-muted-foreground">{t("Les informations encore inconnues utilisent une première proposition modifiable ci-dessous.")}</p> : null}
@@ -541,35 +570,6 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
           </section>
           </div>
         </aside>
-        <section className="lv-visual-column" aria-label={t("Simulation du niveau de liquide")}>
-          <div className="lv-visual surface">
-            <div className="lv-canvas" role="group" aria-label={t("Cuve, liquide et flotteurs mobiles")}>{signalAvailable ? scene() :
-              <div className="lv-empty">
-                <LevelNotice title={t(correctionRequired ? "Points à préciser" : "Une configuration à étudier")} messages={centralMessages.length ? centralMessages.map(message => t(message)) : [t("Votre besoin reste conservé. Décrivez les contraintes pour préparer l’étude avec Standex.")]}>
-                  {correctionRequired ? <Button variant="secondary" onClick={editNeed}>{t("Modifier le besoin")}</Button> : null}
-                  {!correctionRequired ? <Button onClick={() => go("standex")}>{t("Revoir avec Standex")}</Button> : null}
-                  {guidance?.actions.filter(action => action !== "custom").map(action => <Button key={action} variant="secondary" onClick={() => remedy(action)}>{t(REMEDY_LABELS[action])}</Button>)}
-                </LevelNotice>
-              </div>}</div>
-            {signalAvailable ? <div className="lv-playback">
-              <div className="lv-between"><h2 className="t-title-s">{t("Faire varier le liquide")}</h2><output className="t-metric t-body lv-live-reading"><span><span className="lv-live-number">{formatAnimatedNumber(cmValue(Math.round(shownLevel)))}</span> cm</span><span aria-hidden="true">·</span><span><span className="lv-live-number">{formatAnimatedNumber(shownLevel / config.tankHeightMm * 100)}</span> %</span></output></div>
-              <input type="range" className="lv-range" aria-label={t("Hauteur du liquide")} aria-valuetext={formatLevel(shownLevel,config.tankHeightMm)} min={0} max={cmValue(levelMax)} value={cmValue(shownLevel)} step={.01} onChange={e => { setPlaying(false); setLevel(Math.min(levelMax,Number(dimensionFromCm(e.target.value)))); }} />
-              <div className="lv-play-actions"><Choice label={t("Sens de variation")} value={direction} onChange={d => { setPlaying(false); setDirection(d); }} options={[["up", t("Remplissage")], ["down", t("Vidange")]]} />
-                <details className="lv-preview-details lv-details"><summary>{t("À propos de l’aperçu")}</summary>
-                  <div className="lv-preview-notes">
-                    <p className="t-caption">{t("Vue en coupe · enveloppes reconstruites d’après les fiches")}</p>
-                    <p className="t-caption">{t(family === "LS05" ? "Gabarit illustré : tige Ø1,2 cm, flotteur Ø3,2 cm. La cuve se poursuit à droite." : "Vue partielle de la cuve, qui se poursuit à droite. Utilisez le zoom pour examiner le capteur.")}</p>
-                    {config.orientation === "vertical" && config.mounting !== "bottom" ? <p className="t-caption">{t("La démonstration s’arrête au plan de fixation du capteur, avant le raccordement du câble. Ce n’est pas une limite de remplissage de votre cuve.")}</p> : null}
-                    <p className="t-caption">{t("Le pourcentage décrit la hauteur depuis le fond de la cuve, pas le volume de liquide.")}</p>
-                  </div>
-                </details></div>
-              {reduced ? <p className="t-caption">{t("Mouvements réduits : utilisez le curseur pour changer le niveau.")}</p> : null}
-            </div> : null}
-          </div>
-        </section>
-        <div className="lv-result-column">
-          <LevelMonitor configuration={config} family={family} level={shownLevel} available={signalAvailable} candidate={selected !== null} />
-        </div>
       </div>
     </main></section> : null}
 
