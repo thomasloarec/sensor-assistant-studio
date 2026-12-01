@@ -54,17 +54,12 @@ test("CFG001: manual level project name survives configuration and review naviga
   expect(view.getByRole("heading",{name:"TEST — Mon nom manuel",exact:true})).toBeTruthy();
 });
 
-test("customization lives in Une autre forme, appears only after text and goes directly to Standex",async()=>{
+test("customization opens Standex directly, with optional editable constraints",async()=>{
   const {view,click}=await journey();await click("3. Résultat");await click("2. Configuration");
   expect(view.queryByText("Pourquoi cette piste ?")).toBeNull();
   expect(view.queryByRole("button",{name:"Personnaliser avec Standex"})).toBeNull();
   await click("Prévoir une forme spécifique");
-  const notes=view.getByLabelText("Votre forme et vos contraintes");
-  await change(notes,"   ");expect(view.queryByRole("button",{name:"Personnaliser avec Standex"})).toBeNull();
-  await change(notes,"Corps coudé et sortie latérale pour accès étroit");
-  const cta=view.getByRole("button",{name:"Personnaliser avec Standex"});
-  expect(cta.closest("section")?.textContent).toContain("Une autre forme ?");
-  await click("Personnaliser avec Standex");
+  await change(await view.findByLabelText("Adaptations souhaitées"),"Corps coudé et sortie latérale pour accès étroit");
   const heading=await view.findByRole("heading",{name:"Votre demande de personnalisation"});
   const card=heading.closest("section")!;
   expect(card.textContent).toContain("Aucun modèle retenu");expect(card.textContent).not.toMatch(/LS0[1-5]/);
@@ -85,7 +80,7 @@ test("customization retains a previously chosen standard cable and only explicit
   await click("2. Configuration");
   const height=view.getByRole("textbox",{name:"Hauteur utile de la cuve (cm)"});
   await change(height,"25");await act(async()=>fireEvent.blur(height));
-  await click("Prévoir une forme spécifique");await change(view.getByLabelText("Votre forme et vos contraintes"),"Besoin de montage spécifique");await click("Personnaliser avec Standex");
+  await click("Prévoir une forme spécifique");await change(await view.findByLabelText("Adaptations souhaitées"),"Besoin de montage spécifique");
   const card=(await view.findByRole("heading",{name:"Votre demande de personnalisation"})).closest("section")!;
   expect(card.textContent).toContain("25 cm");expect(card.textContent).toContain("100 cm");expect(card.textContent).toContain("Standard");
   expect(card.textContent).not.toContain("Longueur souhaitée sous fixation");

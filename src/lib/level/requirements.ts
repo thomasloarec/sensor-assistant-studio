@@ -27,7 +27,7 @@ export const LEVEL_REQUIREMENT_MESSAGES = {
   viscosity: "Préciser la viscosité et la densité aux températures d’utilisation, les dépôts et le risque de collage. La flottabilité et le mouvement du flotteur restent à vérifier avec Standex.",
   freezing: "Confirmez que le milieu reste liquide aux températures déclarées : gel, chauffage, pression ou additif peuvent changer les conditions. Un flotteur immobilisé par la glace ne détecte plus le niveau.",
   load: "Le contact doit fournir un signal de commande. Séparez la puissance du moteur avec un relais, un contacteur ou une interface adaptés à la tension, au courant et aux transitoires ; Standex doit valider le circuit.",
-  precision: "Précisez la précision, la résolution et la sortie électrique attendues. Le dessin ne garantit ni 0,01 mm ni une sortie 4–20 mA ; la chaîne de mesure doit être étudiée avec Standex.",
+  precision: "Les performances et la sortie électrique demandées sont conservées pour la revue avec Standex. Cette illustration ne les valide pas ; les ingénieurs préciseront la chaîne de mesure avec vous.",
 } as const;
 export type LevelRequirementId = keyof typeof LEVEL_REQUIREMENT_MESSAGES;
 export function levelRequirements(context: LevelContext) {
@@ -55,7 +55,7 @@ export function levelRequirements(context: LevelContext) {
   if (/viscos|densit|miel|honey|collage|susceptible de coller/.test(text)) add("viscosity", false);
   if ((context.fluid === "water" && (finiteInput(context.temperatureMin) ?? 1) <= 0) || /(?:eau|water).{0,35}(?:gele|frozen|ice)/.test(text))
     add("freezing", /(?:eau|water).{0,35}(?:gele|frozen|ice)/.test(text) || (context.fluid === "water" && (finiteInput(context.temperatureMax) ?? 1) < 0 && !/glycol|antigel|antifreeze/.test(text)));
-  if (fit.issues.some(issue => issue.id === "direct_load_switching")) add("load");
+  if (fit.issues.some(issue => issue.id === "direct_load_switching")) add("load", false);
   if (/precision|accuracy|resolution|4\s*[-–]\s*20\s*ma/.test(text)) add("precision", false);
   return issues;
 }

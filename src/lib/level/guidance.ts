@@ -9,7 +9,7 @@ export const REMEDY_LABELS: Record<Remedy, string> = {
   centre_point: "Recentrer le point",
   reset_zone: "Repositionner le point et sa course",
   horizontal_array: "Un capteur horizontal par point",
-  liquid: "Revoir le liquide et les températures", custom: "Prévoir une forme spécifique",
+  liquid: "Revoir le liquide et les températures", custom: "Revoir avec Standex",
 };
 export function horizontalAlternative(context: LevelContext, c: LevelConfiguration) {
   if (c.custom || c.mode !== "points" || c.count < 2 || c.orientation !== "vertical"

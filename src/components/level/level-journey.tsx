@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
-import { Droplets, SlidersHorizontal, Play, Pause, Pencil, ChevronDown } from "lucide-react";
+import { Droplets, Play, Pause, Pencil, ChevronDown } from "lucide-react";
 import { LevelProjectHeader } from "./level-project-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,10 +7,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { NeedExamples } from "@/components/leadmagnet/need-examples";
 import { SceneLoading } from "./scene-loading";
 import { IntakeTank } from "./intake-tank";
+import { LevelNotice } from "./level-notice";
 import { LevelMonitor } from "./level-monitor";
 import { applyRemedy, configurationGuidance, horizontalAlternative, REMEDY_LABELS, type Remedy } from "@/lib/level/guidance";
 import { intakeErrors, intakeKey, seedConfiguration } from "@/lib/level/intake";
-import { cmValue, formatCm, dimensionFromCm, dimensionInCm, formatPercent, formatLevel, dimensionFromPercent } from "@/lib/level/dimensions";
+import { cmValue, formatCm, dimensionFromCm, dimensionInCm, formatPercent, formatLevel, dimensionFromPercent, formatAnimatedNumber } from "@/lib/level/dimensions";
 import { standardLengthsMm } from "@/lib/leadmagnet/cable-options";
 import { levelDossier } from "@/lib/level/dossier";
 import { levelAdjustmentsSchema, type LevelAdjustments } from "@/lib/level/custom-request";
@@ -23,7 +24,7 @@ import { draftFromHousing, terminationFromHousing } from "@/lib/leadmagnet/conne
 import { getLocale, t } from "@/lib/i18n/core";
 import { useLocale } from "@/lib/i18n/react";
 import { architectureFamily, configurationIssues, contextErrors, FAMILY_LABELS,
-  illustrativeReading, demonstrationMax, INITIAL_CONFIGURATION, INITIAL_CONTEXT, setPointCount, resizeTank, pointBounds, MAX_REACH_MM, MAX_TANK_HEIGHT_MM,
+  illustrativeReading, demonstrationMax, INITIAL_CONFIGURATION, INITIAL_CONTEXT, setPointCount, resizeTank, pointBounds, MAX_TANK_HEIGHT_MM,
   constrainPointLayout, minimumTankHeight, reachBounds, setReach, fitStemToPoints, setDetectionGoal, setMounting, setTravelPreference, isCompact, mountingDatum, proposedContactForm,
   type LevelConfiguration, type LevelContext } from "@/lib/level/configuration";
 import { CableConnectionPanel, type CableLengthChoice, type ConnectorChoice } from "@/components/leadmagnet/cable-connection-panel";
@@ -182,6 +183,11 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
   const specific = assessment.specific || issues.length > 0;
   const guidance = configurationGuidance(context, config, family);
   const horizontalOption = config.tankHeightMm >= 1000 && horizontalAlternative(context, config);
+  const correctionRequired = assessment.requirements.some(issue => ["empty", "scope", "solid", "goal", "access"].includes(issue.id));
+  const engineeringRequired = assessment.requirements.some(issue => !["empty", "scope", "solid", "goal", "access", "inferred"].includes(issue.id));
+  const exposureReview = context.tank === "pressurised" || context.cableExposure === "wet";
+  const visibleWarnings = [...assessment.requirements.map(issue => issue.message), ...(exposureReview ? selected?.reasons ?? [] : [])];
+  const centralMessages = [...assessment.requirements.map(issue => issue.message), ...(guidance ? [guidance.message] : []), ...(!selected ? assessment.warnings : [])];
   const currentIndex = stages.findIndex(s => s.id === stage);
   const recordEdits = (patch: LevelAdjustments) => setAdjustments(previous => ({...previous,...patch}));
   const changeConfig = (patch: Partial<LevelConfiguration>, explicit: Partial<LevelConfiguration> = patch) => {
@@ -230,6 +236,16 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
     editConfiguration: () => go("review"),
     editCustomization: customDescription => changeConfig({customDescription}),
   }));
+  const resetSearch = () => {
+    setPlaying(false); setContext({...INITIAL_CONTEXT});
+    setConfig({...INITIAL_CONFIGURATION, pointsMm:[...INITIAL_CONFIGURATION.pointsMm]});
+    setCustomRequest(false); setAdjustments({}); seededKey.current = null;
+    setLevel(50); setDirection("up"); setCableLength(""); setStandardLength("");
+    setLengthChoice("undecided"); setConnectorChoice("undecided"); setTermination(DEFAULT_TERMINATION);
+    setConnectorDraft({...EMPTY_CONNECTOR_DRAFT}); setConnectorError(null);
+    setQuestion(0); setReturnToConfig(false); setStage("questions");
+  };
+  const editNeed = () => { setReturnToConfig(false); setQuestion(0); go("questions"); };
   const classic = () => onClassic ? onClassic() : window.location.assign("/");
   const togglePlayback = () => {
     if (!playing && direction === "up" && level >= levelMax) setLevel(0);
@@ -274,6 +290,7 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
   const editApplication = () => { setReturnToConfig(true); setQuestion(1); go("questions"); };
   const remedy = (action: Remedy) => {
     if (action === "liquid") { editApplication(); return; }
+    if (action === "custom") { go("standex"); return; }
     setPlaying(false);
     const next = applyRemedy(config, action);
     setLevel(l => Math.min(next.tankHeightMm, l * next.tankHeightMm / config.tankHeightMm));
@@ -363,6 +380,7 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
     </main> : null}
 
     {stage === "questions" ? <main className="lv-question-main">
+      <Button variant="ghost" onClick={resetSearch}>{t("Réinitialiser ma recherche")}</Button>
       <section className="questionnaire-card" aria-labelledby="level-question-title">
         <div className="questionnaire-meta"><p className="questionnaire-count t-caption">{t("Question")} {question + 1} {t("sur")} 4</p>
           <p className="questionnaire-category t-label">{t(["L’application", "Le liquide", "La cuve", "La détection"][question]!)}</p></div>
@@ -390,6 +408,9 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
               <details className="lv-details"><summary>{t("Pression et immersion")}</summary><div className="lv-fields mt-4">
               <SelectField label={t("Cuve")} value={context.tank} onChange={v => changeContext({ tank: v as LevelContext["tank"] })}
                 options={[["unknown", t("À définir")], ["vented", t("À pression atmosphérique")], ["pressurised", t("Sous pression ou sous vide")]]} />
+              {context.tank === "pressurised" ? <Field label={t("Pression ou vide annoncé")} hint={t("Facultatif : indiquez la valeur et l’unité, par exemple 10 bar relatifs ou −0,5 bar relatif.")}>
+                <Input value={context.pressure ?? ""} placeholder={t("À définir")} onChange={event => changeContext({pressure:event.target.value})} />
+              </Field> : null}
               <SelectField label={t("Immersion du corps du capteur")} value={context.bodyExposure} onChange={v => changeContext({ bodyExposure: v as LevelContext["bodyExposure"] })}
                 options={[["unknown", t("À définir")], ["permanent", t("En permanence")], ["intermittent", t("Par intermittence")]]} />
               <SelectField label={t("Sortie de câble et câble")} value={context.cableExposure} onChange={v => changeContext({ cableExposure: v as LevelContext["cableExposure"] })}
@@ -408,11 +429,12 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
                   onChange={value => changeContext({detectionHeights:Array.from({length:context.detectionCount ?? 2},(_,index)=>index===i ? value : context.detectionHeights?.[index] ?? "")})} /></div>)}
               </> : null}
               {context.detectionGoal === "multiple" ? <p className="t-caption text-muted-foreground">{t(context.tankHeight.trim() ? "Le pourcentage décrit la hauteur depuis le fond de la cuve, pas le volume de liquide." : "Renseignez la hauteur de cuve pour utiliser les pourcentages.")}</p> : null}
+              {questionProblems.map(e => <p key={e} className="notice-danger t-body" role="alert">{t(e)}</p>)}
               <SelectField label={t("Le liquide peut-il faire des vaguelettes ?")} value={context.responsePriority} onChange={v => changeContext({ responsePriority: v as LevelContext["responsePriority"] })}
                 options={[["unknown", t("À définir")], ["limit", t("Non, le niveau reste plutôt stable")], ["movement", t("Oui, de petits mouvements sont à ignorer")]]} />
               <p className="t-caption text-muted-foreground">{t("Comme de l’eau qui clapote quand le réservoir bouge ou qu’une pompe démarre. Ces petits mouvements ne doivent pas provoquer d’alarme.")}</p>
             </>}
-            {question >= 2 ? questionProblems.map(e => <p key={e} className="notice-danger t-body" role="alert">{t(e)}</p>) : null}
+            {question === 2 ? questionProblems.map(e => <p key={e} className="notice-danger t-body" role="alert">{t(e)}</p>) : null}
           </div>
           <aside className="questionnaire-examples">
             {question === 3 && context.detectionGoal === "multiple" ? <IntakeTank context={context} onSelect={i => document.getElementById(`lv-intake-point-${i}`)?.querySelector("input")?.focus()} /> : null}
@@ -428,20 +450,18 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
       </section>
     </main> : null}
 
-    {assessment.requirements.length > 0 && (stage === "configure" || stage === "review" || stage === "standex") ? <section className="lv-review-main lv-requirements" aria-label={t("Points à préciser")}>
-      {assessment.requirements.length ? <div className="notice-warning" role="status"><ul className="lv-notes t-body">{assessment.requirements.map(issue => <li key={issue.id}>{t(issue.message)}</li>)}</ul>
-        <Button variant="secondary" onClick={() => {setQuestion(0);go("questions");}}>{t("Modifier le besoin")}</Button>
-      </div> : null}
-    </section> : null}
+    {visibleWarnings.length > 0 && ((stage === "configure" && signalAvailable) || stage === "review" || stage === "standex") ? <div className="lv-review-main lv-requirements">
+      <LevelNotice title={t(correctionRequired ? "Points à préciser" : "À revoir avec Standex")} messages={visibleWarnings.map(message => t(message))}>
+        {correctionRequired ? <Button variant="secondary" onClick={editNeed}>{t("Modifier le besoin")}</Button> : null}
+        {(engineeringRequired || exposureReview) && stage !== "standex" ? <Button onClick={() => go("standex")}>{t("Revoir avec Standex")}</Button> : null}
+      </LevelNotice>
+    </div> : null}
     {stage === "configure" ? <main className="lv-config-main">
       <h1 className="sr-only" tabIndex={-1} ref={headingRef}>{t("Configuration")}</h1>
       <div className="lv-config-grid">
         <aside ref={controlsRef} className="lv-controls panel-block" tabIndex={0} aria-label={t("Votre configuration")}>
           <h2 className="t-title-s">{t("Votre configuration")}</h2>
           {context.tankHeight === "" || context.detectionGoal === "unknown" ? <p className="t-caption text-muted-foreground">{t("Les informations encore inconnues utilisent une première proposition modifiable ci-dessous.")}</p> : null}
-          {guidance ? <div className="notice-warning lv-guidance" role="status"><p className="t-body">{t(guidance.message)}</p>
-            <div className="lv-remedies">{guidance.actions.map(action => <Button key={action} variant="secondary" onClick={() => remedy(action)}>{t(REMEDY_LABELS[action])}</Button>)}</div>
-          </div> : null}
           <Choice label={t("Mode de détection")} value={config.mode} onChange={mode => changeConfig(fitStemToPoints({ ...config, mode }),{mode})} options={[["points", t("Par points")], ["continuous", t("En continu")]]} />
           <Field group label={t("Orientation")}><Choice label={t("Orientation")} value={config.orientation} onChange={orientation => changeConfig({ orientation })}
             options={[["vertical", t("Verticale")], ["horizontal", t("Horizontale")]]} /></Field>
@@ -451,10 +471,8 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
             <SelectField label={t("Fixation dans la cuve")} value={config.mounting} onChange={v => changeConfig(setMounting(config, v as LevelConfiguration["mounting"]),{mounting:v as LevelConfiguration["mounting"]})}
               options={[["support", t("Capteur droit, hauteur de fixation libre")], ["top", t("Ouverture imposée en haut")], ["bottom", t("Insertion par le fond")]]} />
             <p className="t-caption text-muted-foreground">{config.mounting === "support" ? <>{t("Fixation proposée à")} {formatLevel(mountingDatum(config),config.tankHeightMm)}. {t("Le capteur reste droit. Déplacez le point pour ajuster sa position.")}</> : t(config.mounting === "bottom" ? "Le capteur est retourné. Cette construction et sa logique de contact sont à confirmer avec Standex." : "La fixation reste en haut ; la tige rejoint la zone à détecter.")}</p>
-          </> :
-            <SelectField label={t("Finition de montage")} value={config.connection} onChange={v => changeConfig({ connection: v as LevelConfiguration["connection"] })}
-              options={[["standard", t("Standard")], ["DK", "DK"], ["DL", "DL"], ["GZ", "GZ"]]} />}
-          <RangeField label={t("Hauteur utile de la cuve")} value={config.tankHeightMm} min={minimumTankHeight(config)} max={config.mode === "continuous" && config.orientation === "vertical" ? MAX_REACH_MM : MAX_TANK_HEIGHT_MM} step={1} onChange={height => {
+          </> : null}
+          <RangeField label={t("Hauteur utile de la cuve")} value={config.tankHeightMm} min={minimumTankHeight(config)} max={MAX_TANK_HEIGHT_MM} step={1} onChange={height => {
             setPlaying(false);
             setLevel(l => l * height / config.tankHeightMm); setConfig(c => constrainPointLayout(resizeTank(c, height))); recordEdits({tankHeightMm:height});
           }} />
@@ -493,7 +511,7 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
           {selected?.reasons.length ? <details className="lv-details panel-block"><summary>{t("Points à préciser")}</summary><ul className="lv-notes t-caption">{selected.reasons.map(x => <li key={x}>{t(x)}</li>)}</ul></details> : null}
           <section className="panel-block lv-custom"><h2 className="t-title-s">{t("Une autre forme ?")}</h2>
             <p className="t-body">{t("Les modèles présentés sont un point de départ. Standex peut étudier d’autres formes, dimensions et contraintes.")}</p>
-            <Button variant="outline" onClick={() => {setCustomRequest(false);changeConfig({ custom: customRequest ? false : !config.custom });}}>{t(customRequest || config.custom ? "Revenir aux familles" : "Prévoir une forme spécifique")}</Button>
+            <Button variant="outline" onClick={() => { if (customRequest || config.custom) { setCustomRequest(false); changeConfig({custom:false}); } else { requestCustomization(); } }}>{t(customRequest || config.custom ? "Revenir aux familles" : "Prévoir une forme spécifique")}</Button>
             {config.custom || customRequest ? <><Field label={t("Votre forme et vos contraintes")}><Textarea value={config.customDescription} onChange={e => changeConfig({ customDescription: e.target.value })} placeholder={t("Forme, accès, dimensions à respecter…")} /></Field>
               {config.customDescription.trim() ? <><Button onClick={requestCustomization}>{t("Personnaliser avec Standex")}</Button><p className="t-caption">{t("Passez à l’échange avec Standex sans retenir de modèle du catalogue.")}</p></> : null}
             </> : null}
@@ -509,11 +527,16 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
           <div className="lv-visual surface">
             <div className="lv-visual-title"><p className="t-label">{t("Dans votre cuve")}</p>
               <Button disabled={reduced || !signalAvailable} onClick={togglePlayback}>{playing ? <Pause size={18} /> : <Play size={18} />}{t(playing ? "Pause" : "Lancer")}</Button></div>
-            <div className="lv-canvas" role="group" aria-label={t("Cuve, liquide et flotteurs mobiles")}>{!config.custom && selected && issues.length === 0 ? scene() :
-              <div className="lv-empty"><SlidersHorizontal size={40} /><h2 className="t-title-m">{t(config.custom ? "Une forme adaptée à votre application" : "Une configuration à étudier")}</h2>
-                <p className="t-body">{t(!config.custom && guidance ? guidance.message : "Votre besoin reste conservé. Décrivez les contraintes pour préparer l’étude avec Standex.")}</p></div>}</div>
-            <div className="lv-playback">
-              <div className="lv-between"><h2 className="t-title-s">{t("Faire varier le liquide")}</h2><output className="t-metric t-body">{formatLevel(Math.round(shownLevel),config.tankHeightMm)}</output></div>
+            <div className="lv-canvas" role="group" aria-label={t("Cuve, liquide et flotteurs mobiles")}>{signalAvailable ? scene() :
+              <div className="lv-empty">
+                <LevelNotice title={t(correctionRequired ? "Points à préciser" : "Une configuration à étudier")} messages={centralMessages.length ? centralMessages.map(message => t(message)) : [t("Votre besoin reste conservé. Décrivez les contraintes pour préparer l’étude avec Standex.")]}>
+                  {correctionRequired ? <Button variant="secondary" onClick={editNeed}>{t("Modifier le besoin")}</Button> : null}
+                  {!correctionRequired ? <Button onClick={() => go("standex")}>{t("Revoir avec Standex")}</Button> : null}
+                  {guidance?.actions.filter(action => action !== "custom").map(action => <Button key={action} variant="secondary" onClick={() => remedy(action)}>{t(REMEDY_LABELS[action])}</Button>)}
+                </LevelNotice>
+              </div>}</div>
+            {signalAvailable ? <div className="lv-playback">
+              <div className="lv-between"><h2 className="t-title-s">{t("Faire varier le liquide")}</h2><output className="t-metric t-body lv-live-reading"><span><span className="lv-live-number">{formatAnimatedNumber(cmValue(Math.round(shownLevel)))}</span> cm</span><span aria-hidden="true">·</span><span><span className="lv-live-number">{formatAnimatedNumber(shownLevel / config.tankHeightMm * 100)}</span> %</span></output></div>
               <input type="range" className="lv-range" aria-label={t("Hauteur du liquide")} aria-valuetext={formatLevel(shownLevel,config.tankHeightMm)} min={0} max={cmValue(levelMax)} value={cmValue(shownLevel)} step={.01} onChange={e => { setPlaying(false); setLevel(Math.min(levelMax,Number(dimensionFromCm(e.target.value)))); }} />
               <div className="lv-play-actions"><Choice label={t("Sens de variation")} value={direction} onChange={d => { setPlaying(false); setDirection(d); }} options={[["up", t("Remplissage")], ["down", t("Vidange")]]} />
                 <details className="lv-preview-details lv-details"><summary>{t("À propos de l’aperçu")}</summary>
@@ -525,11 +548,11 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
                   </div>
                 </details></div>
               {reduced ? <p className="t-caption">{t("Mouvements réduits : utilisez le curseur pour changer le niveau.")}</p> : null}
-            </div>
+            </div> : null}
           </div>
         </section>
         <div className="lv-result-column">
-          <Button size="lg" className="lv-continue w-full" onClick={() => go("review")}>{t(specific ? "Préparer la demande" : "Revoir cette configuration")}</Button>
+          <Button size="lg" className="lv-continue w-full" onClick={() => go(specific ? "standex" : "review")}>{t(specific ? "Revoir avec Standex" : "Revoir cette configuration")}</Button>
           <LevelMonitor configuration={config} family={family} level={shownLevel} available={signalAvailable} candidate={selected !== null} />
         </div>
       </div>

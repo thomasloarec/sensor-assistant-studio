@@ -217,3 +217,28 @@
   .lv-project-stepper .project-stepper-thumb { display: none; }
   .lv-project-stepper > button[aria-current="step"] { background: var(--surface); box-shadow: var(--e-1); border-radius: var(--r-sm); }
 }
+
+/* Feedback, next steps and moving measurements share stable layouts. */
+.lv-journey :is(.notice-warning, .notice-danger, .notice-info) { padding: 1rem 1.25rem; border-radius: var(--r-md); }
+.lv-notice { width: 100%; display: grid; gap: 1rem; text-align: left; }
+.lv-notice-heading { display: flex; align-items: flex-start; gap: .75rem; }
+.lv-notice-heading svg { flex: none; margin-top: .2rem; }
+.lv-notice .lv-notes { margin: 0; padding-left: 1.25rem; }
+.lv-notice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.lv-requirements { width: 100%; padding-bottom: .75rem; }
+.lv-empty { overflow-y: auto; justify-content: flex-start; }
+.lv-empty .lv-notice { margin-block: auto; }
+.lv-live-reading { display: inline-flex; gap: .5ch; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lv-live-number { display: inline-block; min-width: 6ch; text-align: right; font-variant-numeric: tabular-nums; }
+.lv-live-reading .lv-live-number { width: 6ch; }
+.lv-monitor-value:has(.lv-live-number) { display: flex; align-items: baseline; gap: .5rem; white-space: nowrap; }
+.lv-monitor-value .lv-live-number { min-width: 5ch; text-align: left; }
+.lv-live-percent { min-width: 4ch; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lv-gauge-wrap { display: grid; grid-template-columns: minmax(0,1fr) 2rem; gap: .75rem; }
+.lv-gauge { width: 2rem; }
+.lv-gauge-scale span { white-space: nowrap; }
+.lv-gauge-wrap > .lv-live-percent { grid-column: 1 / -1; text-align: right; }
+@media (max-width: 767px) {
+  .lv-canvas:has(.lv-empty) { height: auto; min-height: 20rem; }
+  .lv-empty { padding: 1rem; }
+}

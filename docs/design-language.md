@@ -1550,3 +1550,17 @@ propre zone défilante limitée à 30 % de la hauteur, laissant le configurateur
 L'en-tête des panneaux conserve ses règles de disposition dans la couche de styles
 du composant : les utilitaires ne remplacent plus sa grille mobile ni la largeur
 de sa seconde rangée. Le titre se replie à côté du logo, sans débordement à 320 px.
+
+
+### Recette niveau — 1er décembre 2026
+Les erreurs de saisie restent près des champs, avant les vaguelettes. Les demandes
+sans aperçu ont un encart central avec titre, liste espacée et action explicite.
+Les réserves d'ingénierie ouvrent Avec Standex ; les contradictions proposent une
+correction du besoin. Une charge moteur ne masque pas l'illustration de détection.
+Les nombres animés utilisent chiffres tabulaires, décimales fixes et espaces réservés
+aux nombres et unités. La jauge garde ses unités sur une ligne. Aucun nouveau jeton.
+La finition latérale reste une décision d'ingénierie. Une pression libre avec unité
+est facultative et conservée dans la revue et les exports. Industrie inclut Autre.
+Le questionnaire permet de réinitialiser réponses, réglages et préférences techniques
+sans effacer les coordonnées du dossier. Les seuils LS03 correspondent à la position
+horizontale du flotteur, dans le rendu comme dans le signal illustratif.

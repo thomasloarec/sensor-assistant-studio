@@ -19,8 +19,9 @@ const output = {
   certainty: "clear",
   evidence: { key: "detection_goal", quote: "trappe de recharge automobile" },
 };
-test("21 Quickbase labels, Automotive spelling, explicit confirmation", () => {
-  expect(new Set(INDUSTRIES).size).toBe(21);
+test("21 Quickbase labels and an explicit Other choice, Automotive spelling, confirmation", () => {
+  expect(new Set(INDUSTRIES).size).toBe(22);
+  expect(hasConfirmedIndustry({industry:"Other",industryConfirmed:true})).toBe(true);
   expect(INDUSTRIES).toContain("Automotive");
   expect(hasConfirmedIndustry({ industry: "Automative", industryConfirmed: true })).toBe(false);
   expect(hasConfirmedIndustry({ industry: "Automotive", industryConfirmed: false })).toBe(false);

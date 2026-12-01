@@ -146,7 +146,8 @@ describe("Couverture des langues de l'interface", () => {
     // + 31 entries: nine questionnaire audit fixes, clarification and qualification copy.
     // + 18 entries: level requirements, edit action, compact step and honest booking fallback.
     // + 1 entry: readable submission feedback NDA heading.
-    expect(Object.keys(dictionary)).toHaveLength(4810);
+    // + 6 entries: level feedback, engineering review and optional pressure.
+    expect(Object.keys(dictionary)).toHaveLength(4816);
     const broken = Object.entries(dictionary).filter(
       ([, v]) => v.length !== 7 || v.some((x) => typeof x !== "string" || x.trim() === ""),
     );

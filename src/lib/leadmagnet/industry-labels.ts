@@ -23,7 +23,8 @@ const INDUSTRY_LABELS = {
   "Representatives": "Représentants",
   "Consumer Electronics & Toys": "Électronique grand public et jouets",
   "Telecommunications, IT": "Télécommunications et informatique",
-  "Transportation": "Transport"
+  "Transportation": "Transport",
+  "Other": "Autre"
 } satisfies Record<Industry, string>;
 
 export function industryDisplayName(value: string, tr: (source: string) => string = t): string {
