@@ -552,7 +552,7 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
           </div>
         </section>
         <div className="lv-result-column">
-          <Button size="lg" className="lv-continue w-full" onClick={() => go(specific ? "standex" : "review")}>{t(specific ? "Revoir avec Standex" : "Revoir cette configuration")}</Button>
+          <Button size="lg" className="lv-continue w-full" onClick={() => go(specific ? "standex" : "review")}>{t(specific ? "Revoir avec Standex" : "Continuer vers le résultat")}</Button>
           <LevelMonitor configuration={config} family={family} level={shownLevel} available={signalAvailable} candidate={selected !== null} />
         </div>
       </div>

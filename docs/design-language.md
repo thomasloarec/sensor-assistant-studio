@@ -1564,3 +1564,8 @@ est facultative et conservée dans la revue et les exports. Industrie inclut Aut
 Le questionnaire permet de réinitialiser réponses, réglages et préférences techniques
 sans effacer les coordonnées du dossier. Les seuils LS03 correspondent à la position
 horizontale du flotteur, dans le rendu comme dans le signal illustratif.
+
+### Action de progression niveau — 1er décembre 2026
+Le bouton principal de Configuration indique « Continuer vers le résultat » et
+ouvre l’étape Résultat. Les cas spécifiques conservent leur action vers Standex.
+Le style et la navigation restent inchangés ; le libellé est traduit dans les huit langues.
