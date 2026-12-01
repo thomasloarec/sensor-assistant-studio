@@ -1574,4 +1574,10 @@ Le style et la navigation restent inchangés ; le libellé est traduit dans les 
 
 L’étape Configuration reprend le cadre de l’atelier standard : en-tête `WorkspacePanelHeader` partagé (retour au besoin, langue et fermeture), sans menu projet ni barre d’étapes pendant la simulation. Les étapes restent accessibles en revenant au besoin ou en continuant vers le résultat. La section `.immersive` utilise le même jeton `--simulation-backdrop` que l’atelier standard ; seule la cuve garde la surface claire `--surface-product`. Les réglages, commandes et moniteur restent sombres.
 
-`simulation-controls.css` partage les dimensions et couleurs des boutons : continuation blanche, lancement en `--signal` avec contour blanc. Les messages, réglages et données métier restent inchangés. Sur mobile, les actions puis les réglages, la simulation et le moniteur défilent dans la section.
+`simulation-controls.css` partage les dimensions et couleurs des boutons : continuation blanche, lancement en `--signal` avec contour blanc. Les messages, réglages et données métier restent inchangés. Sur mobile, les actions, la simulation et le moniteur précèdent les réglages dans la section défilante.
+
+### Configuration niveau sur petits écrans — 1er décembre 2026
+
+Sur ordinateur de faible hauteur (760 px disponibles ou moins), les panneaux latéraux se resserrent et la commande du liquide occupe deux rangées : curseur avec lecture, puis sens de variation et aide. Le titre reste accessible aux lecteurs d’écran ; les libellés, tailles de texte et cibles de 44 px restent inchangés. Sous 520 px de hauteur, le cadre défile plutôt que de tronquer la cuve. Le grand écran conserve sa présentation.
+
+Sur mobile, la simulation et son moniteur précèdent les réglages longs. La cuve adapte sa hauteur à l’écran et les repères utilisent une colonne plus étroite pour préserver la largeur du dessin. L’ordre des éléments dans le document suit cet ordre mobile pour que la navigation au clavier reste cohérente. Aucun contrôle ni avertissement n’est supprimé.
