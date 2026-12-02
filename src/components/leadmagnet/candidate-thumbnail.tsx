@@ -5,17 +5,15 @@ import { t } from "@/lib/i18n/core";
 /** Vignette d'un candidat : rendu 3D réel, monté à la demande.
  *
  * Contraintes tenues ici :
- * - un contexte WebGL n'est créé QUE lorsque la vignette entre à l'écran ;
- * - le mode animé partage un contexte entre toutes les vignettes visibles ;
+ * - le mode animé partage un contexte et capture une première image réelle ;
  * - le mode historique plafonne ses contextes et affiche un repli en attente ;
- * - la 3D est démontée (et sa place rendue) dès que la vignette sort de vue ;
- * - seul le mode historique fige son rendu pour rendre sa place : les couples
- *   et la configuration restent animés, indépendamment du cache d'images ;
+ * - hors écran, le rendu capturé remplace l'animation sans revenir à une icône ;
+ * - les couples visibles restent animés, indépendamment du cache d'images ;
  * - aucune rotation automatique sous `prefers-reduced-motion: reduce` ;
  * - sans WebGL, le repli 2D dessine LA silhouette du capteur concerné : il ne
  *   substitue jamais une autre référence.
  */
-import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useState, type ReactNode } from "react";
 
 import {
   sensorById,
@@ -205,7 +203,7 @@ export function CandidateThumbnail({
    *  2D comme en 3D. */
   hostSensorId?: string;
   livePreview?: boolean;
-  /** Continuous 3D through one shared renderer, without freezing cached images. */
+  /** Continuous 3D while visible through one shared renderer; actual frame retained off screen. */
   animated?: boolean;
   cabled?: boolean;
   pair?: { magnetId: string; approach: string };
@@ -236,10 +234,8 @@ export function CandidateThumbnail({
     scaleBar ? "rule" : "norule",
     size,
   ].join("|");
-  const [snapshot, setSnapshot] = useState<string | null>(() => thumbnailSnapshot(snapshotKey));
-  useEffect(() => {
-    setSnapshot(thumbnailSnapshot(snapshotKey));
-  }, [snapshotKey]);
+  const [captured, setCaptured] = useState<{ key: string; image: string } | null>(null);
+  const snapshot = captured?.key === snapshotKey ? captured.image : thumbnailSnapshot(snapshotKey);
   // La 3D est demandée pour TOUTE vignette réellement visible : l'attribution
   // dépend de la visibilité, plus du survol. Une carte sans place disponible
   // garde son dessin coté et le dit.
@@ -249,18 +245,20 @@ export function CandidateThumbnail({
     !animated && livePreview && supported && !lost && snapshot === null,
   );
 
-  const live = animated ? livePreview && supported && !lost && inView : hasSlot;
-  const displayedSnapshot = animated ? null : snapshot;
+  // Render one real frame even below the fold, then pause off-screen cards on
+  // that frame. Scrolling must never turn a known 3D product into a flat icon.
+  const live = animated ? livePreview && supported && !lost && (inView || snapshot === null) : hasSlot;
+  const displayedSnapshot = livePreview ? snapshot : null;
   const reason = !livePreview
     ? t("Vue plane")
-    : !supported
-      ? t("3D non disponible sur cet appareil")
-      : lost
-        ? t("Aperçu 3D indisponible : dessin coté à la place")
-        : live
-          ? t("Aperçu 3D")
-          : displayedSnapshot
-            ? t("Aperçu 3D figé")
+    : live
+      ? t("Aperçu 3D")
+      : displayedSnapshot
+        ? t("Aperçu 3D figé")
+        : !supported
+          ? t("3D non disponible sur cet appareil")
+          : lost
+            ? t("Aperçu 3D indisponible : dessin coté à la place")
             : t("Dessin coté : aperçu 3D en attente d'une place");
   const roleLabel = legend === "magnet" ? t("Aimant") : legend === "sensor" ? t("Capteur") : null;
   return (
@@ -294,6 +292,7 @@ export function CandidateThumbnail({
             }
           >
             <ThumbnailScene
+              key={snapshotKey}
               sensorId={model.id}
               {...(hostSensorId ? { hostSensorId } : {})}
               cabled={cabled}
@@ -307,7 +306,7 @@ export function CandidateThumbnail({
               snapshotWhenSettled={!animated && (crowded || reduced)}
               onSnapshot={(dataUrl) => {
                 storeThumbnailSnapshot(snapshotKey, dataUrl);
-                setSnapshot(dataUrl);
+                setCaptured({ key: snapshotKey, image: dataUrl });
               }}
               onContextLost={() => setLost(true)}
             />

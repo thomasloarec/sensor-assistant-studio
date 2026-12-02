@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it } from "bun:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { CandidateThumbnail } from "../src/components/leadmagnet/candidate-thumbnail";
 import {
   MAX_LIVE_CONTEXTS,
   acquireThumbnailSlot,
@@ -20,6 +23,14 @@ beforeEach(() => {
 });
 
 describe("instantanés de vignettes", () => {
+  it("une carte animée hors écran garde son vrai rendu 3D, jamais l'image d'une autre référence", () => {
+    storeThumbnailSnapshot("MK15||||cable|fixed|norule|compact", IMAGE);
+    const render = (sensorId: string, livePreview = true) => renderToStaticMarkup(createElement(CandidateThumbnail, { sensorId, animated: true, livePreview }));
+    expect(render("MK15")).toContain('data-live="snapshot"');
+    expect(render("MK15")).toContain(IMAGE);
+    expect(render("MK16")).not.toContain(IMAGE);
+    expect(render("MK15", false)).not.toContain(IMAGE);
+  });
   it("indexe une image par la géométrie exacte dessinée", () => {
     storeThumbnailSnapshot("MK04||M04|D1|nocable|fit|rule|compact", IMAGE);
     expect(thumbnailSnapshot("MK04||M04|D1|nocable|fit|rule|compact")).toBe(IMAGE);

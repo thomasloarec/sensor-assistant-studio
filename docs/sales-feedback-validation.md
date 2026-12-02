@@ -54,7 +54,7 @@ aucun compte CRM ni enregistrement client réel n’a été modifié pendant la 
 Les observations ne modifient pas le calcul du champ. L’interface et le rapport
 indiquent que l’effet de ces éléments nécessite une vérification du montage réel.
 
-## Guides et recette
+## Guides et recette initiale — PR 57
 
 Les clés de première visite sont `standex.workshop-guide.sensor.v1`, `.level.v1`
 et `.model.v1` (préfixe partagé). Elles ne contiennent aucune donnée projet.
@@ -84,3 +84,42 @@ Validation finale : `bun test tests/` — 2 733 réussis, 1 ignoré (test Blende
 préexistant), aucun échec sur 208 fichiers. Contrôle TypeScript et build réussis.
 Les quatre contrôles de charte ne trouvent aucune nouvelle occurrence dans les
 lignes ajoutées ; les occurrences préexistantes hors changement restent inchangées.
+
+
+## Ajustements après démo — guides contextuels (v2)
+
+La PR 57 était déjà fusionnée dans main (19bf05be) au début de cette reprise.
+
+- Question 6 : surface grise sans cadre, case et texte centrés verticalement,
+  titres à l’intérieur des cartes de source. Collecte et export inchangés.
+- Couples : retour au titre à l’entrée de l’étape, puis focus sans nouveau
+  défilement. Les modifications de filtre ne réinitialisent pas la lecture.
+- HF3225-14.95X10X5 : les cartes conservent une image du vrai rendu 3D lorsque
+  leur animation est suspendue hors écran. Les cartes visibles restent animées
+  via le moteur partagé. Le dessin 2D reste le repli si aucun rendu 3D n’est possible.
+- Guides : bulle près de la cible réelle, une action à la fois, sans schéma ni
+  grille de huit numéros. Commandes utilisables pendant le guide. Parcours capteur
+  de 8 conseils, niveau de 6, modèle de 4. Détails de gestes repliables, clavier,
+  retour du focus, fermeture, saut et réouverture conservés. Version v2 des clés
+  de première visite, indépendante par parcours ; les anciens visiteurs découvrent
+  cette nouvelle présentation une fois.
+
+Recette locale des vrais composants avec les appels serveur neutralisés dans
+une page de test temporaire ; aucun accès client ou envoi réel. Questionnaire
+« Detect closure of the cartridge drawer in a medical diagnostic device. » :
+arrivée sur Three pairs for your project, trois cartes au début de la liste,
+quatre aimants en rendu 3D ou image de ce même rendu, y compris CUSTOM hors écran.
+Bloc magnétique inspecté avec une source ferromagnétique ; traduction Pump ajoutée.
+
+Capteur : 8 conseils parcourus à 390×844, première étape à 320×568, paysage
+667×375, tablette 768×1024, bureau 1280×720 et grand écran 1920×1080. Textes
+anglais et allemand inspectés. Bouton de mouvement utilisable pendant le guide.
+Démo fenêtre chargée : ouverture automatique du guide modèle, 4 conseils et
+réouverture contrôlés sur tablette et grand écran. Niveau : première ouverture
+sur ordinateur et 6 conseils parcourus à 390×844. Les bulles restent dans l’écran,
+avec un contenu défilant lorsque nécessaire. Ce contrôle utilise des dimensions
+de navigateur, pas des appareils physiques.
+
+Les tests de régression couvrent aussi l’ancrage aux vrais contrôles, leur
+utilisation pendant le guide, Échap et retour du focus, les états de première
+visite, l’arrivée sur les paires et la conservation des images 3D par géométrie.

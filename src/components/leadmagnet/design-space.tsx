@@ -633,6 +633,25 @@ export function DesignSpace({
   const [routingTarget, setRoutingTarget] = useState<RoutingTarget>({ kind: "base" });
   const [routingSlot, setRoutingSlot] = useState<RoutingSlot>("sensor");
   const [tab, setTab] = useState(reviewOnly ? "revue" : "besoin");
+  const pairsEntry = useRef<HTMLDivElement>(null);
+  const pairsNavigation = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (tab !== "montage" || !visible) return;
+    // A tab change must not retain the last question's scroll/anchor position.
+    const frame = requestAnimationFrame(() => {
+      const entry = pairsEntry.current;
+      if (entry) {
+        // The project header and step labels wrap on phones and in longer
+        // translations. Keep the introduction below their actual height.
+        const header = projectHeaderRef.current?.getBoundingClientRect().height ?? 0;
+        const navigation = pairsNavigation.current?.getBoundingClientRect().height ?? 0;
+        entry.style.scrollMarginTop = `${header + navigation + 16}px`;
+      }
+      entry?.scrollIntoView({ block: "start", behavior: "instant" });
+      entry?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [tab, visible]);
   /** Divulgation progressive : les onglets détaillés restent accessibles à la demande. */
   const [showAdvanced, setShowAdvanced] = useState(false);
   /** Mode guidé : une seule question à la fois, sans rien retirer du dossier. */
@@ -2792,7 +2811,7 @@ export function DesignSpace({
   };
 
   const pairsSection = (
-    <div className="space-y-4">
+    <div ref={pairsEntry} className="space-y-4" data-testid="pairs-entry">
       <p className="sr-only" role="status" aria-live="polite">
         {selectionAnnounce}
       </p>
@@ -2810,7 +2829,7 @@ export function DesignSpace({
       {fitBlocked ? null : (
       <div className="panel-block-lg">
         <p className="t-label">{t("D'après vos réponses")}</p>
-        <h2 className="t-display-m">{fit.explorationOnly ? t("Exploration du catalogue uniquement") : pairsTitle}</h2>
+        <h2 className="t-display-m" tabIndex={-1}>{fit.explorationOnly ? t("Exploration du catalogue uniquement") : pairsTitle}</h2>
         {fit.explorationOnly ? (
           <p className="notice-info t-body mt-2" data-testid="exploration-only">
             {t("Aucune recommandation : vous n'avez pas encore décrit ce que le capteur doit détecter. Ces couples correspondent seulement à vos choix mécaniques. Décrivez votre besoin, ou confiez la demande à Standex pour une étude sur mesure.")}
@@ -5011,7 +5030,7 @@ export function DesignSpace({
         </div>
       </header>
 
-      {!restoredLevel ? <div className={`project-stepper-bar project-stepper-sticky${visible ? "" : " hidden"}`}>
+      {!restoredLevel ? <div ref={pairsNavigation} className={`project-stepper-bar project-stepper-sticky${visible ? "" : " hidden"}`}>
         <nav
           aria-label="Progression"
           className={`project-stepper project-stepper-${stepIndex}`}

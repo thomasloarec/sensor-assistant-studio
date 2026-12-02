@@ -14,11 +14,13 @@ type View = {
   reduced: boolean;
   children: ReactNode;
   onLost: () => void;
+  onSnapshot?: ((dataUrl: string) => void) | undefined;
 };
 
 /** One WebGL context renders all visible products. Each canvas receives a fresh
  * frame of its own scene, so clipping/scrolling remain ordinary DOM behaviour. */
 function RenderView({ view }: { view: View }) {
+  const captured = useRef(false);
   useFrame(({ gl }) => {
     const { canvas, context, width, height, scene, camera } = view;
     gl.setSize(width, height, false);
@@ -33,6 +35,17 @@ function RenderView({ view }: { view: View }) {
     }
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.drawImage(source, 0, 0);
+    // Keep the actual 3D frame when visibility pauses this thumbnail. Capturing
+    // the receiving 2D canvas does not require preserveDrawingBuffer on WebGL.
+    if (!captured.current && view.onSnapshot && width > 1 && height > 1) {
+      captured.current = true;
+      try {
+        const dataUrl = canvas.toDataURL("image/png");
+        if (dataUrl.startsWith("data:image/") && dataUrl.length > 1024) {
+          queueMicrotask(() => view.onSnapshot?.(dataUrl));
+        }
+      } catch { /* The live preview remains usable if image capture is unavailable. */ }
+    }
   }, 1);
   return null;
 }
@@ -142,6 +155,7 @@ export function SharedThumbnailCanvas({
   far,
   reduced,
   onLost,
+  onSnapshot,
 }: {
   children: ReactNode;
   zoom: number;
@@ -149,6 +163,7 @@ export function SharedThumbnailCanvas({
   far: number;
   reduced: boolean;
   onLost: () => void;
+  onSnapshot?: ((dataUrl: string) => void) | undefined;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useMemo(
@@ -159,8 +174,8 @@ export function SharedThumbnailCanvas({
     }),
     [],
   );
-  const latest = useRef({ children, reduced, onLost, zoom, position, far });
-  latest.current = { children, reduced, onLost, zoom, position, far };
+  const latest = useRef({ children, reduced, onLost, onSnapshot, zoom, position, far });
+  latest.current = { children, reduced, onLost, onSnapshot, zoom, position, far };
   const refresh = useRef<() => void>(() => {});
   useEffect(() => {
     const node = canvas.current!;

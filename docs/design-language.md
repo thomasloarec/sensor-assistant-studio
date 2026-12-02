@@ -15,25 +15,40 @@ répétées sont possibles. Les champs se détachent sur une surface claire ; le
 choix et les textes longs se replient sans débordement. Ces observations
 accompagnent la revue, le PDF et les données du dossier sans modifier la physique.
 
-Les guides partagent un dialogue accessible au-dessus du panneau plein écran.
-Le contenu défile dans une zone propre ; titre, fermeture et navigation restent
-visibles sur petit écran et en paysage. Chaque étape a une icône, une explication
-et un schéma de repérage, masqué sur écran peu haut. Précédent, suivant, passage
-direct à une étape et fermeture sont accessibles au clavier, avec retour du
-focus au déclencheur. Échap ferme le guide sans fermer l’atelier qui le contient.
-Il n’y a pas d’animation imposée.
+Les guides emploient des bulles courtes ancrées à la commande réelle. Une seule
+consigne apparaît à la fois, sans plan de l’écran ni liste de huit étapes. La
+première action consiste à lancer le mouvement ; le circuit puis le curseur
+viennent ensuite. Un repère azure et le masque léger `--e-guide-focus` (18 % Abyss) désignent
+la cible, qui reste utilisable pendant
+le guide. La bulle choisit le côté disponible, suit le défilement et s’ajuste
+aux dimensions de l’écran ; son corps peut défiler si la hauteur est limitée.
 
-Le guide capteur (8 étapes), le guide niveau (5 étapes) et l’aide après chargement
-d’un modèle (4 étapes) ont des états de première visite indépendants, mémorisés
-sur ce navigateur, avec repli en mémoire si le stockage est indisponible. Ils
-ne s’ouvrent pas dans un atelier masqué. Ouvrir un guide met la lecture en pause.
-Les boutons Guide restent accessibles dans les commandes ; la barre reste
-visible pendant le défilement. Les gestes tactiles sont explicités et le guide
-niveau décrit sa vue en coupe fixe, pas les commandes de rotation du capteur.
-Couleurs, rayons, élévations et typographie emploient les jetons existants.
+Précédent, suivant, passer et fermer sont accessibles au clavier, avec retour
+du focus au bouton Guide. Échap ferme le guide sans fermer l’atelier qui le
+contient. Les menus repliés sont révélés si nécessaire, sans changer les réglages
+du montage. Les détails de zoom et de déplacement restent à la demande ; les
+consignes souris et tactiles suivent le type de pointeur. Aucune animation imposée.
 
-Référence d’accessibilité : W3C WAI, Dialog (Modal) Pattern,
-https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/.
+Le guide capteur (8 conseils), le guide niveau (6) et l’aide après chargement
+d’un modèle (4) ont des états de première visite indépendants, version v2,
+mémorisés sur ce navigateur, avec repli en mémoire si le stockage est indisponible.
+Ils ne s’ouvrent pas dans un atelier masqué. Ouvrir un guide met la lecture en
+pause ; l’utilisateur peut relancer l’essai pendant la lecture des conseils.
+Les boutons Guide restent accessibles dans les commandes. Le guide niveau
+décrit sa vue en coupe fixe, pas les commandes de rotation du capteur.
+
+Le bloc des sources magnétiques utilise une surface grise sans cadre extérieur.
+Sa case et son texte sont centrés verticalement ; les titres des sources sont
+placés à l’intérieur de leur surface claire, jamais à cheval sur son bord.
+
+L’arrivée dans Couples proposés revient sur le titre, en conservant la position
+pendant une modification des filtres. Les vignettes animées partagent leur moteur
+3D et conservent une image de leur vrai rendu hors écran ; le défilement ne les
+remplace plus par une silhouette plane. Le cache reste propre à chaque géométrie.
+
+Références : [NN/g — Onboarding Tutorials](https://www.nngroup.com/articles/onboarding-tutorials/)
+(aide contextuelle et apprentissage dans l’action), [W3C — No Keyboard Trap](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html).
+La notice de confidentialité conserve son dialogue modal distinct.
 
 ### Reprise d'un dossier niveau - 30 novembre 2026
 

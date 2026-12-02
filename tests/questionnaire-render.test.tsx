@@ -10,7 +10,7 @@ if (typeof document === "undefined" || typeof window === "undefined") {
   }
 }
 
-import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import * as React from "react";
 import {
   act,
@@ -183,6 +183,26 @@ afterEach(() => {
   setLocale("fr");
   setWebGLSupportForTests(null);
 });
+
+test("arriver sur les couples replace la page sur son introduction et y porte le focus", async () => {
+  const targets: HTMLElement[] = [];
+  const scroll = spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(function(this: HTMLElement) { targets.push(this); });
+  try {
+    const view = renderQuestionnaire(390);
+    await changeValue(view.getByLabelText("Votre réponse"), "Detect closure of the cartridge drawer in a medical diagnostic device.");
+    await goToQuestion(view, 6);
+    scroll.mockClear(); targets.length = 0;
+    await act(async () => fireEvent.click(view.getByRole("button", { name: "Voir les capteurs proposés" })));
+    const entry = await waitFor(() => view.getByTestId("pairs-entry"));
+    await waitFor(() => expect(document.activeElement === entry.querySelector("h2")).toBe(true));
+    expect(targets.includes(entry)).toBe(true);
+    expect(scroll.mock.calls).toContainEqual([{ block: "start", behavior: "instant" }]);
+    scroll.mockClear(); targets.length = 0;
+    await act(async () => fireEvent.click(view.getByRole("button", { name: /Voir tous les couples possibles/ })));
+    await act(async () => { await new Promise(resolve => requestAnimationFrame(resolve)); });
+    expect(targets.includes(entry)).toBe(false);
+  } finally { scroll.mockRestore(); }
+}, 30000);
 
 describe("popups de validation au clic sur Envoyer", () => {
   const stepButton = (view: RenderResult, re: RegExp) => view.getByRole("button", { name: re });

@@ -150,6 +150,7 @@ export default function CandidateThumbnailScene({
           far={dist * 12}
           reduced={reduced}
           onLost={onContextLost}
+          onSnapshot={onSnapshot}
         >
           {content}
         </SharedThumbnailCanvas>
