@@ -1638,6 +1638,7 @@ export default function MagneticWorkshop({
   </label>;
   const renderPlayButton = (inGuide = false) => (
     <button
+      data-tour="play"
       ref={inGuide ? undefined : playRef}
       className={inGuide ? "mw-button simulation-button simulation-run mw-run" : "mw-button simulation-button simulation-run mw-wide mw-run"}
       disabled={!machineReady || reduced}
@@ -2570,6 +2571,7 @@ export default function MagneticWorkshop({
             </details>
 
             <button
+              data-tour="result"
               className="mw-button"
               onClick={() => {
                 if(clientPedagogical){const product=exploring?originalConfig.current:config;if(!product)return;const result=clientPedagogicalResult(product,exploring?originalProgress.current:progress);usageResult(result.indicative?.state === "unavailable");onClientPedagogicalResult?.(result);if(exploring)endExploration();return;}
@@ -2852,6 +2854,7 @@ export default function MagneticWorkshop({
             </>}
             {pedagogical && <div className="mw-ped-timeline">{pedTimeline?.points.slice(0,-1).map((p,i)=><span key={p.t} style={{width:`${((pedTimeline.points[i+1]?.t??p.t)-p.t)*100}%`}} data-state={p.state} title={`${t(PLACEMENT_LABEL[p.state])} · ${p.t.toFixed(6)}–${pedTimeline.points[i+1]?.t.toFixed(6)}`}/>)}</div>}
             <input
+              data-tour="timeline"
               className="mw-scrubber"
               disabled={!machineReady}
               aria-label={t("Position dans le cycle")}

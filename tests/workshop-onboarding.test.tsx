@@ -1,15 +1,16 @@
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 if (typeof document === "undefined") GlobalRegistrator.register({ url: "https://example.invalid/" });
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, within, waitFor } from "@testing-library/react";
 import { useState } from "react";
 const { WorkshopOnboarding, WORKSHOP_TOURS, tourStorageKey } = await import("../src/components/leadmagnet/workshop-onboarding");
 const { MagneticEnvironmentFields } = await import("../src/components/leadmagnet/magnetic-environment-fields");
 const { ProjectPrivacyNotice } = await import("../src/components/leadmagnet/project-privacy-notice");
 import type { MagneticEnvironment } from "../src/lib/leadmagnet/magnetic-environment";
 import { t, setLocale, LANGUAGES } from "../src/lib/i18n/core";
+import { MAGNETIC_SOURCES } from "../src/lib/leadmagnet/magnetic-environment";
 afterEach(() => { cleanup(); setLocale("fr"); });
-const click = async (node: HTMLElement) => { await act(async () => fireEvent.click(node)); };
+const click = async (node: HTMLElement) => { await act(async () => { fireEvent.click(node); await new Promise(resolve => requestAnimationFrame(resolve)); }); };
 
 test("guide opens only when active, pauses playback, remembers being seen and can always reopen", async () => {
   setLocale("fr"); localStorage.removeItem(tourStorageKey("sensor")); localStorage.removeItem(tourStorageKey("model"));
@@ -17,12 +18,12 @@ test("guide opens only when active, pauses playback, remembers being seen and ca
   const view = render(<WorkshopOnboarding variant="sensor" active={false} onOpen={() => pauses++} />);
   expect(view.queryByRole("dialog")).toBeNull();
   view.rerender(<WorkshopOnboarding variant="sensor" active onOpen={() => pauses++} />);
-  expect(view.getByRole("dialog", { name: "Bien démarrer dans l’atelier 3D" })).toBeTruthy();
+  await waitFor(() => expect(view.getByRole("dialog", { name: "Lancer le mouvement" })).toBeTruthy());
   expect(pauses).toBe(1);
   await click(view.getByRole("button", { name: "Suivant", exact: true }));
-  expect(view.getByRole("heading", { name: "Choisir ce qui est visible" })).toBeTruthy();
+  expect(view.getByRole("heading", { name: "Lire le circuit électrique" })).toBeTruthy();
   await click(view.getByRole("button", { name: "Précédent", exact: true }));
-  expect(view.getByRole("heading", { name: "Explorer la vue 3D" })).toBeTruthy();
+  expect(view.getByRole("heading", { name: "Lancer le mouvement" })).toBeTruthy();
   await click(view.getByRole("button", { name: "Passer le guide" }));
   expect(view.queryByRole("dialog")).toBeNull();
   expect(localStorage.getItem(tourStorageKey("sensor"))).toBe("seen");
@@ -33,22 +34,23 @@ test("guide opens only when active, pauses playback, remembers being seen and ca
   expect(again.getByRole("dialog")).toBeTruthy();
   await click(again.getByRole("button", { name: "Fermer le guide" }));
   again.rerender(<WorkshopOnboarding variant="sensor" modelReady />);
-  expect(again.getByRole("dialog", { name: "Votre modèle en 4 étapes" })).toBeTruthy();
-  await click(again.getByRole("button", { name: "4. Essayer le montage" }));
+  await waitFor(() => expect(again.getByRole("dialog", { name: "Choisir la pièce mobile" })).toBeTruthy());
+  for (let i=0;i<3;i++) await click(again.getByRole("button", { name: "Suivant", exact: true }));
   await click(again.getByRole("button", { name: "À moi d’essayer" }));
   expect(again.queryByRole("dialog")).toBeNull();
   again.rerender(<WorkshopOnboarding variant="sensor" modelReady={false} />);
   again.rerender(<WorkshopOnboarding variant="sensor" modelReady />);
   expect(again.queryByRole("dialog")).toBeNull();
   await click(again.getByRole("button", { name: "Guide du modèle importé" }));
-  expect(again.getByRole("dialog", { name: "Votre modèle en 4 étapes" })).toBeTruthy();
+  expect(again.getByRole("dialog", { name: "Choisir la pièce mobile" })).toBeTruthy();
 });
 
 test("level guide has its own first-use flag and explains the actual cutaway controls", async () => {
   setLocale("fr"); localStorage.removeItem(tourStorageKey("level"));
   const view = render(<WorkshopOnboarding variant="level" />);
-  expect(view.getByRole("dialog", { name: "Bien démarrer avec le niveau" })).toBeTruthy();
-  expect(view.getByText(/Cette vue garde son orientation/)).toBeTruthy();
+  await waitFor(() => expect(view.getByRole("dialog", { name: "Faire varier le liquide" })).toBeTruthy());
+  for (let i=0;i<3;i++) await click(view.getByRole("button", { name: "Suivant", exact: true }));
+  expect(view.getByText(/La vue en coupe garde son orientation/)).toBeTruthy();
   expect(view.queryByRole("button", { name: "Guide du modèle importé" })).toBeNull();
   await click(view.getByRole("button", { name: "Fermer le guide" }));
   await click(view.getByRole("button", { name: "Guide du configurateur" }));
@@ -57,8 +59,38 @@ test("level guide has its own first-use flag and explains the actual cutaway con
 
 test("all guide steps and tactile instructions are available in every language", () => {
   for (const locale of LANGUAGES.filter(l => l.id !== "fr")) for (const steps of Object.values(WORKSHOP_TOURS)) for (const step of steps) {
-    for (const text of [step.title, step.body, step.touch].filter(Boolean) as string[]) expect(t(text, locale.id), `${locale.id}: ${text}`).not.toBe(text);
+    for (const text of [step.title, step.body].filter(Boolean) as string[]) expect(t(text, locale.id), `${locale.id}: ${text}`).not.toBe(text);
   }
+});
+
+test("tips follow real controls and allow trying the highlighted action", async () => {
+  setLocale("en"); localStorage.removeItem(tourStorageKey("sensor"));
+  let played = 0;
+  const view = render(<section className="mw">
+    <button data-tour="play" onClick={() => played++}>Play example</button>
+    <div className="mw-circuit-ped">Circuit example</div>
+    <WorkshopOnboarding variant="sensor" />
+  </section>);
+  const play = view.getByRole("button", { name: "Play example" });
+  const circuit = view.getByText("Circuit example");
+  const playRect = spyOn(play, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 100, 160, 44));
+  const circuitRect = spyOn(circuit, "getBoundingClientRect").mockReturnValue(new DOMRect(200, 200, 100, 120));
+  try {
+    await waitFor(() => expect(document.querySelector<HTMLElement>(".ss-coach-focus")?.style.left).toBe("100px"));
+    await click(play);
+    expect(played).toBe(1);
+    expect(view.getByRole("dialog", { name: "Start the movement" })).toBeTruthy();
+    await click(view.getByRole("button", { name: "Next", exact: true }));
+    await waitFor(() => expect(document.querySelector<HTMLElement>(".ss-coach-focus")?.style.left).toBe("200px"));
+    await act(async () => { fireEvent.keyDown(document.activeElement!, { key: "Escape" }); });
+    await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(view.getByRole("button", { name: "3D workshop guide" })));
+  } finally { playRect.mockRestore(); circuitRect.mockRestore(); }
+});
+
+test("magnetic source labels include the English pump translation", () => {
+  for (const label of Object.values(MAGNETIC_SOURCES)) expect(t(label, "en")).not.toBe(label);
+  expect(t(MAGNETIC_SOURCES.pump, "en")).toBe("Pump");
 });
 
 test("magnetic source editing preserves separate distances, invalid values never become zero, removing a duplicate keeps the correct input", async () => {
@@ -98,7 +130,7 @@ test("first-use memory also works when reading storage succeeds but writing is b
   const write = spyOn(localStorage, "setItem").mockImplementation(() => { throw new Error("Storage quota unavailable"); });
   try {
     const view = render(<WorkshopOnboarding variant="sensor" />);
-    expect(view.getByRole("dialog")).toBeTruthy();
+    await waitFor(() => expect(view.getByRole("dialog")).toBeTruthy());
     await click(view.getByRole("button", { name: "Passer le guide" }));
     expect(view.queryByRole("dialog")).toBeNull();
     view.unmount();

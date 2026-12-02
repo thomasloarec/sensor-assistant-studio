@@ -1,0 +1,105 @@
+.ss-coach-focus {
+  position: fixed;
+  z-index: 99;
+  pointer-events: none;
+  outline: 3px solid var(--signal);
+  outline-offset: 3px;
+  border-radius: var(--r-sm);
+  box-shadow: var(--e-guide-focus);
+}
+.ss-coach {
+  position: fixed;
+  z-index: 101;
+  width: min(21rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 1rem);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--r-lg);
+  box-shadow: var(--e-4);
+  overflow: hidden;
+}
+.ss-coach-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 28px;
+  padding-right: 2rem;
+}
+.ss-coach-close {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.ss-coach-body {
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  gap: 0.5rem;
+  overscroll-behavior: contain;
+}
+.ss-coach-body h2 {
+  color: var(--heading);
+  outline: none;
+}
+.ss-coach-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ss-coach-footer > div {
+  display: flex;
+  gap: 0.25rem;
+}
+.ss-coach-footer button {
+  min-width: 44px;
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+}
+.ss-coach-skip {
+  text-align: left;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.ss-coach-gestures summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  color: var(--heading);
+}
+.ss-coach button:focus-visible,
+.ss-coach summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.ss-coach-touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  .ss-coach-touch {
+    display: block;
+  }
+  .ss-coach-mouse {
+    display: none;
+  }
+}
+@media (max-height: 420px) {
+  .ss-coach {
+    gap: 0.5rem;
+    padding: 0.75rem;
+  }
+}

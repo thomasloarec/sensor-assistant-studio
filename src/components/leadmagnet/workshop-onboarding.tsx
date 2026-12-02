@@ -1,70 +1,202 @@
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, MousePointer2, SlidersHorizontal, Play, CircuitBoard, MoveHorizontal, Box, Check, Droplets } from "lucide-react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { ArrowLeft, BookOpen, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n/core";
 import { useLocale } from "@/lib/i18n/react";
-import { HelpDialog } from "./help-dialog";
+import { placeCoach, type CoachRect } from "./workshop-coach-position";
+import "./help-dialog.css";
+import "./workshop-onboarding.css";
 
 type Tour = "sensor" | "level" | "model";
-type Step = { title: string; body: string; touch?: string; icon: typeof BookOpen; zone: "scene" | "controls" | "actions" | "reading" | "timeline" };
-// i18n-canonical: guide copy is translated at render time.
+type Step = { title: string; body: string; target: string; camera?: "sensor" | "level" };
+// i18n-canonical: each contextual tip describes one action; translated at render time.
 export const WORKSHOP_TOURS: Record<Tour, readonly Step[]> = {
   sensor: [
-    { title: "Explorer la vue 3D", body: "Molette : zoomer ou dézoomer. Cliquez et glissez pour tourner. Ctrl + clic et glissement : déplacer la vue.", touch: "Sur écran tactile : un doigt pour tourner, deux doigts pour déplacer et pincer pour zoomer.", icon: MousePointer2, zone: "scene" },
-    { title: "Choisir ce qui est visible", body: "Ouvrez « Affichage » en haut à droite de la scène pour afficher les noms, les distances, le champ magnétique et les contacts.", icon: SlidersHorizontal, zone: "scene" },
-    { title: "Lancer le mouvement", body: "Le bouton bleu azur lance le mouvement de l’aimant. Cliquez à nouveau pour mettre en pause. « Vitesse » ajuste la vitesse de lecture.", icon: Play, zone: "actions" },
-    { title: "Lire le circuit électrique", body: "Le circuit à droite de la scène montre l’ouverture ou la fermeture du contact et le passage du courant. Il suit la position affichée ; c’est une illustration, pas une validation du montage réel.", icon: CircuitBoard, zone: "reading" },
-    { title: "Examiner une position précise", body: "Déplacez le curseur sous la scène pour parcourir le mouvement et observer le contact à une position précise.", icon: MoveHorizontal, zone: "timeline" },
-    { title: "Ajuster le capteur et l’aimant", body: "Les réglages à gauche permettent de choisir la disposition, le mouvement et la sensibilité disponible pour ce capteur. Sur petit écran, faites défiler pour retrouver ces réglages.", icon: SlidersHorizontal, zone: "controls" },
-    { title: "Essayer avec un objet réel", body: "Choisissez « Importer mon modèle 3D » ou « Essayer un modèle de démonstration » dans « Modèle et résultat ». Un second guide vous accompagne après le chargement.", icon: Box, zone: "actions" },
-    { title: "Valider ce choix et voir le résultat", body: "Quand vous avez terminé, ce bouton ouvre le résultat de votre essai. Vous pourrez revenir à l’atelier pour ajuster votre choix.", icon: Check, zone: "actions" },
+    {
+      title: "Lancer le mouvement",
+      body: "Cliquez sur le bouton bleu pour voir l’aimant se déplacer. Cliquez à nouveau pour faire une pause.",
+      target: '[data-tour="play"]',
+    },
+    {
+      title: "Lire le circuit électrique",
+      body: "Regardez le circuit : il montre quand le contact s’ouvre ou se ferme pendant le mouvement.",
+      target: ".mw-circuit-ped",
+    },
+    {
+      title: "Examiner une position précise",
+      body: "Glissez ce curseur pour arrêter l’aimant à l’endroit qui vous intéresse.",
+      target: '[data-tour="timeline"]',
+    },
+    {
+      title: "Explorer la vue 3D",
+      body: "Faites glisser la vue pour tourner autour du montage.",
+      target: ".mw-canvas",
+      camera: "sensor",
+    },
+    {
+      title: "Choisir ce qui est visible",
+      body: "Ouvrez Affichage pour montrer les noms, les distances, le champ magnétique ou les contacts.",
+      target: ".mw-display-menu > summary",
+    },
+    {
+      title: "Ajuster le capteur et l’aimant",
+      body: "Essayez une autre disposition, un autre mouvement ou une autre sensibilité dans ces réglages.",
+      target: ".mw-controls",
+    },
+    {
+      title: "Essayer avec un objet réel",
+      body: "Importez votre modèle 3D ou essayez une démo. Un guide court vous aidera à préparer le montage.",
+      target: ".mw-model-import, .mw-demo-shortcut",
+    },
+    {
+      title: "Valider ce choix et voir le résultat",
+      body: "Votre essai est prêt ? Ce bouton vous mène au résultat. Vous pourrez revenir le modifier.",
+      target: '[data-tour="result"]',
+    },
   ],
+  // i18n-canonical: model tips are translated at render time.
   model: [
-    { title: "Choisir la pièce mobile", body: "Dans le guide du modèle, sélectionnez la pièce ou les pièces qui doivent bouger ensemble. Les autres pièces restent fixes.", icon: Box, zone: "controls" },
-    { title: "Définir le mouvement", body: "Choisissez une translation ou une rotation, puis précisez la direction, la course ou l’axe. Confirmez le mouvement avant de lancer l’essai.", icon: MoveHorizontal, zone: "controls" },
-    { title: "Placer le capteur et l’aimant", body: "Dans « Installation », placez chaque composant sur son support et vérifiez son orientation. Le capteur et l’aimant suivent les pièces auxquelles ils sont attachés.", icon: SlidersHorizontal, zone: "controls" },
-    { title: "Essayer le montage", body: "Lancez le mouvement, observez le circuit et utilisez le curseur pour examiner les positions clés. Ajustez le montage avant de valider votre choix.", icon: Play, zone: "actions" },
+    {
+      title: "Choisir la pièce mobile",
+      body: "Ouvrez Pièces et sélectionnez les éléments qui doivent bouger ensemble.",
+      target: '[data-testid="guide-step-parts"], .mw-guide-step-select',
+    },
+    {
+      title: "Définir le mouvement",
+      body: "Dans Mouvement, choisissez une translation ou une rotation, puis confirmez ses réglages.",
+      target: '[data-testid="guide-step-motion"], .mw-guide-step-select',
+    },
+    {
+      title: "Placer le capteur et l’aimant",
+      body: "Ouvrez Installation pour placer le capteur et l’aimant sur leurs supports.",
+      target: '[data-testid="guide-step-install"], .mw-guide-step-select',
+    },
+    {
+      title: "Essayer le montage",
+      body: "Lancez l’essai et observez le circuit. Vous pouvez ajuster votre montage à tout moment.",
+      target: '[data-tour="play"], [data-testid="guide-step-test"], .mw-guide-step-select',
+    },
   ],
+  // i18n-canonical: level tips are translated at render time.
   level: [
-    { title: "Explorer la cuve", body: "Utilisez la molette pour zoomer et cliquez-glissez pour déplacer la vue en coupe. Cette vue garde son orientation pour faciliter la lecture des niveaux.", touch: "Sur écran tactile : pincez pour zoomer et déplacez deux doigts pour déplacer la vue.", icon: MousePointer2, zone: "scene" },
-    { title: "Régler votre configuration", body: "Choisissez le mode de détection, l’orientation, la fixation et les niveaux à détecter dans les réglages. Sur mobile, ils se trouvent sous la simulation.", icon: SlidersHorizontal, zone: "controls" },
-    { title: "Faire varier le liquide", body: "Le bouton bleu azur lance la simulation. Choisissez remplissage ou vidange, ou déplacez le curseur sous la cuve pour atteindre une hauteur précise.", icon: Droplets, zone: "timeline" },
-    { title: "Lire le niveau et les contacts", body: "Le moniteur accompagne la cuve et indique le niveau ou les seuils franchis. Ouvrez le détail des signaux électriques pour examiner les contacts. La lecture reste illustrative.", icon: CircuitBoard, zone: "reading" },
-    { title: "Continuer vers le résultat", body: "Quand la configuration vous convient, continuez vers le résultat pour revoir le produit, le câble et la connexion, puis préparer l’échange avec Standex.", icon: Check, zone: "actions" },
+    {
+      title: "Faire varier le liquide",
+      body: "Cliquez sur le bouton bleu pour voir le liquide monter ou descendre.",
+      target: ".simulation-run",
+    },
+    {
+      title: "Lire le niveau et les contacts",
+      body: "Le moniteur montre le niveau et l’état du contact pendant la simulation.",
+      target: ".lv-monitor",
+    },
+    {
+      title: "Examiner une position précise",
+      body: "Glissez ce curseur pour examiner une hauteur précise. Choisissez remplissage ou vidange juste dessous.",
+      target: ".lv-playback > input",
+    },
+    {
+      title: "Explorer la cuve",
+      body: "Zoomez pour examiner le capteur. La vue en coupe garde son orientation.",
+      target: ".lv-canvas",
+      camera: "level",
+    },
+    {
+      title: "Régler votre configuration",
+      body: "Réglez ici la fixation et les niveaux à détecter. Le montage s’adapte à vos choix.",
+      target: ".lv-controls",
+    },
+    {
+      title: "Continuer vers le résultat",
+      body: "Quand la configuration vous convient, continuez pour revoir votre choix et préparer l’échange avec Standex.",
+      target: ".lv-continue",
+    },
   ],
 };
 
 const seenInTab = new Set<string>();
-export const tourStorageKey = (tour: Tour) => `standex.workshop-guide.${tour}.v1`;
+export const tourStorageKey = (tour: Tour) => `standex.workshop-guide.${tour}.v2`;
 function seen(tour: Tour) {
   const key = tourStorageKey(tour);
-  try { return seenInTab.has(key) || localStorage.getItem(key) === "seen"; } catch { return seenInTab.has(key); }
+  try {
+    return seenInTab.has(key) || localStorage.getItem(key) === "seen";
+  } catch {
+    return seenInTab.has(key);
+  }
 }
 function markSeen(tour: Tour) {
   const key = tourStorageKey(tour);
-  try { localStorage.setItem(key, "seen"); } catch { seenInTab.add(key); /* Keep first-use memory when storage is unavailable. */ }
+  try {
+    localStorage.setItem(key, "seen");
+  } catch {
+    seenInTab.add(key);
+  }
 }
 
-export function WorkshopOnboarding({ variant, active = true, modelReady = false, onOpen }: {
-  variant: "sensor" | "level"; active?: boolean; modelReady?: boolean; onOpen?: () => void;
+function rectOf(node: HTMLElement): CoachRect {
+  const rect = node.getBoundingClientRect();
+  // Clip the highlight to scrollable ancestors, rather than drawing over the header.
+  let { left, top, right, bottom } = rect;
+  for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+    const css = getComputedStyle(parent);
+    if (/(auto|scroll|hidden|clip)/.test(css.overflow + css.overflowX + css.overflowY)) {
+      const p = parent.getBoundingClientRect();
+      left = Math.max(left, p.left);
+      right = Math.min(right, p.right);
+      top = Math.max(top, p.top);
+      bottom = Math.min(bottom, p.bottom);
+    }
+  }
+  return { left, top, right: Math.max(left, right), bottom: Math.max(top, bottom) };
+}
+
+export function WorkshopOnboarding({
+  variant,
+  active = true,
+  modelReady = false,
+  onOpen,
+}: {
+  variant: "sensor" | "level";
+  active?: boolean;
+  modelReady?: boolean;
+  onOpen?: () => void;
 }) {
   useLocale();
   const [tour, setTour] = useState<Tour>(variant);
   const [step, setStep] = useState(0);
   const [open, setOpen] = useState(false);
+  const access = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const modelTrigger = useRef<HTMLButtonElement>(null);
+  const bubble = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusedStep = useRef("");
   const returnToModel = useRef(false);
-  const pause = useRef(onOpen); pause.current = onOpen;
+  const [placement, setPlacement] = useState<ReturnType<typeof placeCoach> | null>(null);
+  const pause = useRef(onOpen);
+  pause.current = onOpen;
   const show = (next: Tour) => {
-    markSeen(next); setTour(next); setStep(0); setOpen(true); pause.current?.();
+    markSeen(next);
+    setTour(next);
+    setStep(0);
+    setPlacement(null);
+    setOpen(true);
+    pause.current?.();
   };
   useEffect(() => {
-    if (!active) { setOpen(false); return; }
+    if (!active) {
+      setOpen(false);
+      return;
+    }
     const offer = () => {
       if (document.visibilityState === "hidden" || open) return;
-      if (!seen(variant)) { returnToModel.current = false; show(variant); }
-      else if (variant === "sensor" && modelReady && !seen("model")) { returnToModel.current = true; show("model"); }
+      if (!seen(variant)) {
+        returnToModel.current = false;
+        show(variant);
+      } else if (variant === "sensor" && modelReady && !seen("model")) {
+        returnToModel.current = true;
+        show("model");
+      }
     };
     offer();
     document.addEventListener("visibilitychange", offer);
@@ -72,31 +204,240 @@ export function WorkshopOnboarding({ variant, active = true, modelReady = false,
   }, [active, variant, modelReady, open]);
   const steps = WORKSHOP_TOURS[tour];
   const current = steps[step]!;
-  const Icon = current.icon;
-  return <div className="ss-guide-access">
-    <button ref={trigger} type="button" className="ss-help-trigger" aria-haspopup="dialog" onClick={() => { returnToModel.current = false; show(variant); }}><BookOpen size={18} aria-hidden="true" />{t(variant === "sensor" ? "Guide de l’atelier 3D" : "Guide du configurateur")}</button>
-    {variant === "sensor" && modelReady ? <button ref={modelTrigger} type="button" className="ss-help-trigger" aria-haspopup="dialog" onClick={() => { returnToModel.current = true; show("model"); }}>{t("Guide du modèle importé")}</button> : null}
-    <HelpDialog open={open && active} onOpenChange={setOpen} returnFocus={returnToModel.current ? modelTrigger : trigger}
-      title={t(tour === "model" ? "Votre modèle en 4 étapes" : tour === "level" ? "Bien démarrer avec le niveau" : "Bien démarrer dans l’atelier 3D")}
-      description={t("Un guide rapide, à rouvrir à tout moment avec le bouton Guide.")} footer={<footer className="ss-guide-footer">
-        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t("Passer le guide")}</Button>
-        <div>{step > 0 ? <Button type="button" variant="secondary" onClick={() => setStep(s => s - 1)}>{t("Précédent")}</Button> : null}
-          <Button type="button" onClick={() => step === steps.length - 1 ? setOpen(false) : setStep(s => s + 1)}>{t(step === steps.length - 1 ? "À moi d’essayer" : "Suivant")}</Button></div>
-      </footer>}>
-      <nav className="ss-guide-progress" aria-label={t("Étapes du guide")}>
-        {steps.map((s, i) => <button key={s.title} type="button" aria-label={`${i + 1}. ${t(s.title)}`} aria-current={i === step ? "step" : undefined} onClick={() => setStep(i)}>{i + 1}</button>)}
-      </nav>
-      <div className="ss-guide-step" aria-live="polite" aria-atomic="true">
-        <div className="ss-guide-location"><Icon size={28} aria-hidden="true" /><h3 className="t-title-s">{t(current.title)}</h3></div>
-        <p className="t-body-l">{t(current.body)}</p>
-        {current.touch ? <p className="t-body notice-info">{t(current.touch)}</p> : null}
-        <div className="ss-guide-map" data-zone={current.zone} aria-hidden="true">
-          <div className="ss-map-actions">{t("Commandes")}</div><div className="ss-map-controls">{t("Réglages")}</div>
-          <div className="ss-map-scene">{t(tour === "level" ? "Cuve" : "Vue 3D")}</div><div className="ss-map-reading">{t(tour === "level" ? "Niveau" : "Circuit")}</div>
-          <div className="ss-map-timeline">{t("Curseur")}</div>
-        </div>
-      </div>
-
-    </HelpDialog>
-  </div>;
+  useEffect(() => {
+    if (!open) {
+      focusedStep.current = "";
+      return;
+    }
+    const key = `${tour}:${step}`;
+    if (placement && focusedStep.current !== key) {
+      heading.current?.focus({ preventScroll: true });
+      focusedStep.current = key;
+    }
+  }, [open, tour, step, placement]);
+  useEffect(() => {
+    if (!open || !active) return;
+    const root = access.current?.closest(".mw, .lv-config-workspace");
+    const chooseTarget = () => {
+      const candidates = [...(root?.querySelectorAll<HTMLElement>(current.target) ?? [])];
+      return (
+        candidates.find((node) => node.getClientRects().length > 0) ??
+        candidates[0] ??
+        trigger.current
+      );
+    };
+    let target = chooseTarget();
+    if (!target) return;
+    const revealTarget = () => {
+      target = chooseTarget();
+      if (!target) return;
+      // Reveal a collapsed command menu, but leave the menu being explained
+      // closed when its summary is the target itself.
+      for (
+        let parent = target.parentElement;
+        parent && parent !== root;
+        parent = parent.parentElement
+      ) {
+        if (
+          parent instanceof HTMLDetailsElement &&
+          parent.firstElementChild !== target &&
+          !parent.open
+        )
+          parent.open = true;
+      }
+      const r = rectOf(target);
+      if (r.bottom <= r.top || r.top < 56 || r.bottom > window.innerHeight - 32)
+        target.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "instant" });
+    };
+    revealTarget();
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const box = bubble.current?.getBoundingClientRect();
+        const viewport = window.visualViewport;
+        if (!target) return;
+        setPlacement(
+          placeCoach(
+            rectOf(target),
+            { width: box?.width || 320, height: box?.height || 220 },
+            {
+              width: viewport?.width ?? window.innerWidth,
+              height: viewport?.height ?? window.innerHeight,
+              left: viewport?.offsetLeft ?? 0,
+              top: viewport?.offsetTop ?? 0,
+            },
+          ),
+        );
+      });
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    const observeLayout = () => {
+      observer?.disconnect();
+      if (bubble.current) observer?.observe(bubble.current);
+      // Toolbar wrapping or a loading message can move a control without
+      // resizing that control. Track its layout ancestors as well.
+      for (let node: Element | null = target; node; node = node.parentElement) {
+        observer?.observe(node);
+        if (node === root) break;
+      }
+    };
+    observeLayout();
+    const resize = () => {
+      revealTarget();
+      observeLayout();
+      measure();
+    };
+    window.addEventListener("resize", resize);
+    document.addEventListener("scroll", measure, true);
+    window.visualViewport?.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("scroll", measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("scroll", measure, true);
+      window.visualViewport?.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("scroll", measure);
+    };
+  }, [open, active, current]);
+  const move = (next: number) => {
+    setStep(next);
+    setPlacement(null);
+  };
+  return (
+    <div ref={access} className="ss-guide-access">
+      <button
+        ref={trigger}
+        type="button"
+        className="ss-help-trigger"
+        aria-haspopup="dialog"
+        onClick={() => {
+          returnToModel.current = false;
+          show(variant);
+        }}
+      >
+        <BookOpen size={18} aria-hidden="true" />
+        {t(variant === "sensor" ? "Guide de l’atelier 3D" : "Guide du configurateur")}
+      </button>
+      {variant === "sensor" && modelReady ? (
+        <button
+          ref={modelTrigger}
+          type="button"
+          className="ss-help-trigger"
+          aria-haspopup="dialog"
+          onClick={() => {
+            returnToModel.current = true;
+            show("model");
+          }}
+        >
+          {t("Guide du modèle importé")}
+        </button>
+      ) : null}
+      <Dialog.Root modal={false} open={open && active} onOpenChange={setOpen}>
+        <Dialog.Portal>
+          {placement && (
+            <div
+              className="ss-coach-focus"
+              aria-hidden="true"
+              style={{
+                left: placement.target.left,
+                top: placement.target.top,
+                width: placement.target.right - placement.target.left,
+                height: placement.target.bottom - placement.target.top,
+              }}
+            />
+          )}
+          <Dialog.Content
+            ref={bubble}
+            className="ss-coach"
+            data-tour={tour}
+            data-step={step + 1}
+            data-side={placement?.side}
+            style={{
+              left: placement?.left ?? 8,
+              top: placement?.top ?? 8,
+              visibility: placement ? "visible" : "hidden",
+            }}
+            onOpenAutoFocus={(e) => {
+              e.preventDefault();
+              heading.current?.focus({ preventScroll: true });
+            }}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              (returnToModel.current ? modelTrigger : trigger).current?.focus({
+                preventScroll: true,
+              });
+            }}
+            onInteractOutside={(e) => e.preventDefault()}
+            onEscapeKeyDown={(e) => e.stopPropagation()}
+          >
+            <div className="ss-coach-heading">
+              <span className="t-caption t-metric" aria-label={`${step + 1} / ${steps.length}`}>
+                {step + 1} / {steps.length}
+              </span>
+              <Dialog.Close className="ss-coach-close" aria-label={t("Fermer le guide")}>
+                <X size={18} aria-hidden="true" />
+              </Dialog.Close>
+            </div>
+            <div className="ss-coach-body" aria-live="polite" aria-atomic="true">
+              <Dialog.Title ref={heading} tabIndex={-1} className="t-title-s">
+                {t(current.title)}
+              </Dialog.Title>
+              <Dialog.Description className="t-body">{t(current.body)}</Dialog.Description>
+              {current.camera ? (
+                <details key={current.camera} className="ss-coach-gestures">
+                  <summary className="t-caption">{t("Zoom et déplacement")}</summary>
+                  <p className="t-caption ss-coach-mouse">
+                    {t(
+                      current.camera === "sensor"
+                        ? "Molette : zoom. Ctrl + glisser : déplacer la vue."
+                        : "Molette : zoom. Glisser : déplacer la vue.",
+                    )}
+                  </p>
+                  <p className="t-caption ss-coach-touch">
+                    {t(
+                      current.camera === "sensor"
+                        ? "Un doigt : tourner. Deux doigts : déplacer ou pincer pour zoomer."
+                        : "Deux doigts : déplacer ou pincer pour zoomer.",
+                    )}
+                  </p>
+                </details>
+              ) : tour === "sensor" && step === 0 ? (
+                <p className="t-caption">{t("Vitesse règle la vitesse de lecture.")}</p>
+              ) : null}
+            </div>
+            <footer className="ss-coach-footer">
+              <button
+                type="button"
+                className="ss-coach-skip t-caption"
+                onClick={() => setOpen(false)}
+              >
+                {t("Passer le guide")}
+              </button>
+              <div>
+                {step > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    aria-label={t("Précédent")}
+                    onClick={() => move(step - 1)}
+                  >
+                    <ArrowLeft size={18} aria-hidden="true" />
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  onClick={() => (step === steps.length - 1 ? setOpen(false) : move(step + 1))}
+                >
+                  {t(step === steps.length - 1 ? "À moi d’essayer" : "Suivant")}
+                </Button>
+              </div>
+            </footer>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </div>
+  );
 }
