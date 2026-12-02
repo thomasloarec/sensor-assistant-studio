@@ -1,5 +1,40 @@
 # Langage de design Standex DETECT
 
+### Retours Sales : confidentialité, environnement et guides — 2 décembre 2026
+
+Sous l’envoi à Standex, une pilule avec bouclier explique que le partage exige
+l’accord du client. Son lien ouvre les protections vérifiables : consentement
+lié au contenu, choix séparé des fichiers 3D, destinataires et blocage NDA.
+Aucune certification ni localisation d’hébergement n’est inventée. La copie
+et les points de validation Standex sont suivis dans `sales-feedback-validation.md`.
+
+La question Environnement conserve sa réponse libre et reçoit une déclaration
+facultative de sources magnétiques. Chaque source porte un type, une distance
+minimale en mm (zéro = contact, absence = inconnue) et des précisions. Les sources
+répétées sont possibles. Les champs se détachent sur une surface claire ; les
+choix et les textes longs se replient sans débordement. Ces observations
+accompagnent la revue, le PDF et les données du dossier sans modifier la physique.
+
+Les guides partagent un dialogue accessible au-dessus du panneau plein écran.
+Le contenu défile dans une zone propre ; titre, fermeture et navigation restent
+visibles sur petit écran et en paysage. Chaque étape a une icône, une explication
+et un schéma de repérage, masqué sur écran peu haut. Précédent, suivant, passage
+direct à une étape et fermeture sont accessibles au clavier, avec retour du
+focus au déclencheur. Échap ferme le guide sans fermer l’atelier qui le contient.
+Il n’y a pas d’animation imposée.
+
+Le guide capteur (8 étapes), le guide niveau (5 étapes) et l’aide après chargement
+d’un modèle (4 étapes) ont des états de première visite indépendants, mémorisés
+sur ce navigateur, avec repli en mémoire si le stockage est indisponible. Ils
+ne s’ouvrent pas dans un atelier masqué. Ouvrir un guide met la lecture en pause.
+Les boutons Guide restent accessibles dans les commandes ; la barre reste
+visible pendant le défilement. Les gestes tactiles sont explicités et le guide
+niveau décrit sa vue en coupe fixe, pas les commandes de rotation du capteur.
+Couleurs, rayons, élévations et typographie emploient les jetons existants.
+
+Référence d’accessibilité : W3C WAI, Dialog (Modal) Pattern,
+https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/.
+
 ### Reprise d'un dossier niveau - 30 novembre 2026
 
 Un dossier niveau rouvert depuis Mon espace ou un export retrouve ses quatre

@@ -24,6 +24,7 @@ import {
 import type { ClientDossierDto } from "./dossier";
 import { levelProjectFacts, levelTechnicalFacts } from "../level/dossier";
 import { t } from "../i18n/core";
+import { magneticEnvironmentLines } from "./magnetic-environment";
 
 export interface Segment {
   id: string;
@@ -60,6 +61,10 @@ function fields(dto: ClientDossierDto): Field[] {
     list.push({ id: "level.customDescription", get: d => d.levelStudy?.configuration.customDescription,
       set: (d, v) => { if (d.levelStudy) d.levelStudy.configuration.customDescription = v; } });
   }
+  if (dto.magneticEnvironment?.present) dto.magneticEnvironment.sources.forEach((_, i) => {
+    list.push({ id: `magnetic.${i}.description`, get: d => d.magneticEnvironment?.sources[i]?.description,
+      set: (d, v) => { const source = d.magneticEnvironment?.sources[i]; if (source) source.description = v; } });
+  });
   dto.requirements.forEach((_, i) => {
     list.push(
       {
@@ -405,6 +410,8 @@ export function englishReportBody(dto: ClientDossierDto, meta: { revision: numbe
     "## Requirements",
     ...(dto.levelStudy ? levelProjectFacts(dto.levelStudy, text => t(text, "en")).map(([label,value]) => `- ${label}: ${value}`)
       : dto.requirements.map((r) => req(r) + (r.note ? `\n  Note: ${r.note}` : ""))),
+    "",
+    ...magneticEnvironmentLines(dto.magneticEnvironment, text => t(text, "en")).map(text => `- ${text}`),
     "",
     "## Free constraints",
     dto.freeConstraints || "—",

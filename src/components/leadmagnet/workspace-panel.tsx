@@ -94,7 +94,7 @@ export function WorkspacePanel({
     window.scrollTo({ top: 0 });
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !e.defaultPrevented && !(e.target instanceof Element && e.target.closest('[role="dialog"]'))) {
         e.stopPropagation();
         changeRef.current(false);
       }

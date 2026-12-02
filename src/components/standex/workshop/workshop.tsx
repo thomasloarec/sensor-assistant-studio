@@ -1,3 +1,4 @@
+import { WorkshopOnboarding } from "@/components/leadmagnet/workshop-onboarding";
 import { trackUsage } from "@/lib/usage/client";
 import type { UsageEvent, UsageProps } from "@/lib/usage/model";
 import { ClientPlacementStatus, ClientZoneLegend, clientPlacementTitle } from "./client-guidance";
@@ -2529,6 +2530,7 @@ export default function MagneticWorkshop({
       </details>}
         </aside>
         <section className="mw-main" aria-label={t("Simulation du montage")}>
+          {clientPedagogical && <WorkshopOnboarding variant="sensor" active={usageVisible} modelReady={Boolean(machine && machineAsset && machineAssetId === machine.assetKey + "|" + machine.unitScale)} onOpen={() => setPlaying(false)} />}
           <details className="mw-primary-menu" open={primaryMenuOpen} onToggle={(e) => setPrimaryMenuOpen(e.currentTarget.open)}>
             <summary>{t("Modèle et résultat")}</summary>
           <div className="mw-primary-actions">

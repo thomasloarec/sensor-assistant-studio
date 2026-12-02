@@ -1,3 +1,4 @@
+import { WorkshopOnboarding } from "@/components/leadmagnet/workshop-onboarding";
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Droplets, Play, Pause, Pencil, ChevronDown } from "lucide-react";
 import { WorkspacePanelHeader } from "@/components/leadmagnet/workspace-panel";
@@ -473,6 +474,7 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
       <h1 className="sr-only" tabIndex={-1} ref={headingRef}>{t("Configuration")}</h1>
       <div className="lv-config-grid">
         <div className="lv-config-actions simulation-actions">
+          <WorkshopOnboarding variant="level" active={active} onOpen={() => setPlaying(false)} />
           <button type="button" className="simulation-button simulation-run" aria-pressed={playing} disabled={reduced || !signalAvailable} onClick={togglePlayback}>{playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}{t(playing ? "Pause" : "Lancer la simulation")}</button>
           <button type="button" className="simulation-button lv-continue" onClick={() => go(specific ? "standex" : "review")}>{t(specific ? "Revoir avec Standex" : "Continuer vers le résultat")}</button>
         </div>

@@ -1,4 +1,6 @@
 import { LevelReviewFacts } from "../level/level-review-facts";
+import { MagneticEnvironmentFields } from "./magnetic-environment-fields";
+import { ProjectPrivacyNotice } from "./project-privacy-notice";
 import type { LevelJourneyEditor } from "../level/level-journey";
 import { mergeLevelEdits } from "@/lib/level/resume";
 import { dossierForReport } from "@/lib/leadmagnet/report-revision";
@@ -2154,6 +2156,7 @@ export function DesignSpace({
                   </div>
                 ) : null}
 
+                {question.key === "environment" ? <MagneticEnvironmentFields value={dossier.magneticEnvironment} onChange={magneticEnvironment => setDossier(d => ({ ...d, magneticEnvironment, updatedAt: new Date().toISOString() }))} /> : null}
                 {guidedStructured ? (
                   guidedStructured
                 ) : null}
@@ -4001,6 +4004,7 @@ export function DesignSpace({
               onOpenNda={focusNdaSection}
               onRefreshNda={() => void refreshNdaStatus()}
             />
+            <ProjectPrivacyNotice />
             {pendingSaved ? <SubmissionFeedback message={t("Projet en attente de vérification de votre email.")}>
               <div className="flex flex-col items-stretch gap-3">
                 <Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal py-3 t-body" disabled={busy} onClick={async () => {

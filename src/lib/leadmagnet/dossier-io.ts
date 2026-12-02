@@ -15,6 +15,7 @@ import { isKnownSensorId } from "@/lib/standex/sensor-catalog";
 import { DEFAULT_TERMINATION } from "./connectors";
 import { parseGuidedMounting } from "../standex/mounting/contract";
 import { parseStudioStudy } from "../standex/studio-dossier";
+import { magneticEnvironmentSchema } from "./magnetic-environment";
 import { recordClientTrace } from '../standex/client-pedagogical';
 
 export const EXPORT_FORMAT = "standex-design-dossier";
@@ -192,6 +193,7 @@ const knownSensorId = z
   .catch(null)
   .transform((v) => (v !== null && isKnownSensorId(v) ? v : null));
 const dossierSchema = z.object({
+  magneticEnvironment: magneticEnvironmentSchema.nullable().optional(),
   levelStudy: levelStudySchema.nullable().optional().catch(null),
   studioV2: z.unknown().optional(),
   guidedMounting: z.unknown().optional(),
@@ -333,6 +335,7 @@ export function parseDossierExport(raw: unknown, now = new Date().toISOString())
 
   const dossier: DesignDossier = {
     ...base,
+    ...(data.magneticEnvironment ? { magneticEnvironment: data.magneticEnvironment } : {}),
     ...(data.levelStudy ? { levelStudy: data.levelStudy } : {}),
     ...(data.studioV2 ? { studioV2: parseStudioStudy(data.studioV2), designFreeze: null } : {}),
     // Le résultat calculé d'un fichier importé n'est jamais repris tel quel :

@@ -93,6 +93,7 @@ export interface Attachment {
 export type StorageMode = "memory" | "local-device";
 
 export interface DesignDossier {
+  magneticEnvironment?: import("./magnetic-environment").MagneticEnvironment | null;
   /** Level study raw choices; no product qualification or submission authority. */
   levelStudy?: import("../level/dossier").LevelStudy | null;
   /** Local technical study travels inside the existing revision DTO. No signature authority. */
@@ -343,6 +344,7 @@ export function toClientDto(d: DesignDossier): ClientDossierDto {
   const safe=trace&&current.workshop?recordClientTrace(current,current.workshop):{...current,clientPedagogical:null};
   const clone = { ...safe, guidedMounting: currentMounting(safe) };
   if (clone.designFreeze && clone.designFreeze.contextKey !== freezeContextKey(clone.workshop, clone.studioV2)) clone.designFreeze = null;
+  if (clone.magneticEnvironment && !clone.magneticEnvironment.present) clone.magneticEnvironment = { present: false, sources: [] };
   delete (clone as Partial<DesignDossier>).internalNotes;
   return clone as ClientDossierDto;
 }
