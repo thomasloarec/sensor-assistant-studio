@@ -1,9 +1,11 @@
 import type { DesignDossier } from "./dossier";
+import { magneticEnvironmentLines } from "./magnetic-environment";
 
 /** Show the exact written answer and explicit structured choices together.
  * A selected mounting or typed dimension must not be shown as unanswered. */
 export function requirementAnswer(d: DesignDossier, key: string, tr = (s: string) => s): string {
   const lines = [d.requirements.find((r) => r.key === key)?.value.trim() ?? ""];
+  if (key === "environment") lines.push(...magneticEnvironmentLines(d.magneticEnvironment, tr));
   if (key === "mounting" && d.mounting.kind !== "undecided") {
     // i18n-canonical: labels translated at render/export only.
     const names = {

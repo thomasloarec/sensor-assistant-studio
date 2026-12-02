@@ -22,6 +22,7 @@ function Preview() {
     <WorkspacePanel open fullscreen bare languagePicker title={t('Atelier 3D')} onOpenChange={(open)=>{if(!open)close();}}
       badge={<span className="t-caption">{t("Aperçu local · les sauvegardes de cette démonstration restent dans ce navigateur.")}</span>}>
       <MagneticWorkshop
+        usageVisible
         clientPedagogical
         embedded
         initialConfig={fresh ? {...DEFAULT_WORKSHOP,sensorId:"MK04",magnetModel:"M04"} : stored()}
