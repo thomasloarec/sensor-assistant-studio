@@ -123,3 +123,14 @@ de navigateur, pas des appareils physiques.
 Les tests de régression couvrent aussi l’ancrage aux vrais contrôles, leur
 utilisation pendant le guide, Échap et retour du focus, les états de première
 visite, l’arrivée sur les paires et la conservation des images 3D par géométrie.
+
+L’arrivée sur les paires est aussi inspectée à 320×568 sur un aperçu frais :
+le décalage utilise les hauteurs réelles du bandeau et de la navigation, donc
+le titre reste entièrement visible sous les étapes. À 1366×768, la bulle
+Affichage désigne le bouton sans ouvrir automatiquement son menu.
+
+Validation finale de cette révision : 2 739 tests réussis, aucun échec,
+1 test Blender préexistant ignoré, sur 209 fichiers (`bun test tests/ --timeout 30000`).
+Contrôle TypeScript et build réussis. Les quatre contrôles de charte ne trouvent
+aucune nouvelle occurrence ; les occurrences préexistantes hors changement
+restent inchangées. Aucun workflow ni statut CI n’était configuré sur la PR.
