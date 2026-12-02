@@ -133,4 +133,5 @@ Validation finale de cette révision : 2 739 tests réussis, aucun échec,
 1 test Blender préexistant ignoré, sur 209 fichiers (`bun test tests/ --timeout 30000`).
 Contrôle TypeScript et build réussis. Les quatre contrôles de charte ne trouvent
 aucune nouvelle occurrence ; les occurrences préexistantes hors changement
-restent inchangées. Aucun workflow ni statut CI n’était configuré sur la PR.
+restent inchangées. Aucun workflow ni statut CI n’était remonté pour le commit
+de code au moment du contrôle.
