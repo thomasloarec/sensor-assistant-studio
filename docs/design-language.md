@@ -1,5 +1,25 @@
 # Langage de design Standex DETECT
 
+### Navigation commune aux deux parcours — 8 décembre 2026
+
+Commencer ouvre toujours le choix du type. Fermer (ou Échap) depuis ce choix,
+le questionnaire niveau, son résultat ou son configurateur revient à l’accueil.
+Le parcours reste monté et Reprendre mon projet retrouve son écran et ses réponses ;
+un nouveau Commencer retourne au choix sans effacer les brouillons. Seul le choix
+explicite Position ouvre ses questions, depuis la première question. Retour à mon
+besoin reste dans le parcours niveau. Les mêmes règles s’appliquent au
+configurateur d’un dossier niveau rouvert.
+
+Nouveau projet depuis le compte ouvre un choix vierge. Ouvrir un autre dossier
+ou reprendre un fichier ferme le parcours suspendu pour afficher le bon dossier.
+Passer d’un dossier niveau rouvert à Position crée un dossier de position, avec
+la garde existante des modifications non enregistrées.
+
+Les panneaux secondaires se ferment avant leur parcours parent avec Échap.
+Le verrou de défilement dure jusqu’à la fermeture du dernier panneau ; une boîte
+de dialogue conserve la priorité clavier. La reprise du parcours niveau ne déplace
+pas le focus dans le questionnaire position situé derrière. Aucun nouvel élément visuel.
+
 Le lien textuel « Types de capteurs » apparaît uniquement dans le questionnaire
 niveau : il permet de revenir au choix. Il est absent du choix lui-même, où il
 renvoyait vers l’écran déjà ouvert et réservait une rangée inutile. Le titre du

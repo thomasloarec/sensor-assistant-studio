@@ -49,6 +49,11 @@ export interface WorkspacePanelProps {
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
 
+// Secondary panels (e.g. Documents in a level review) must close before their
+// parent journey. Share the scroll lock until the last open panel closes.
+const openPanels: HTMLElement[] = [];
+let bodyOverflowBeforePanels = "";
+
 function focusableIn(root: HTMLElement | null): HTMLElement[] {
   if (!root) return [];
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
@@ -87,14 +92,18 @@ export function WorkspacePanel({
     if (!open) return;
     restoreTo.current = (document.activeElement as HTMLElement | null) ?? null;
     panelRef.current?.focus({ preventScroll: true });
-    const previousOverflow = document.body.style.overflow;
+    const element = panelRef.current;
+    if (!element) return;
+    if (!openPanels.length) bodyOverflowBeforePanels = document.body.style.overflow;
+    openPanels.push(element);
     document.body.style.overflow = "hidden";
     // Un panneau s'ouvre TOUJOURS en haut : la fenêtre et le corps du panneau
     // sont remis à zéro, sinon on arrive au pied de l'écran précédent.
     window.scrollTo({ top: 0 });
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented && !(e.target instanceof Element && e.target.closest('[role="dialog"]'))) {
+      if (openPanels.at(-1) === element && e.key === "Escape" && !e.defaultPrevented && !(e.target instanceof Element && e.target.closest('[role="dialog"],[role="alertdialog"]'))) {
+        e.preventDefault();
         e.stopPropagation();
         changeRef.current(false);
       }
@@ -102,9 +111,11 @@ export function WorkspacePanel({
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previousOverflow;
+      const index = openPanels.indexOf(element);
+      if (index >= 0) openPanels.splice(index, 1);
+      if (!openPanels.length) document.body.style.overflow = bodyOverflowBeforePanels;
       const back = restoreTo.current;
-      if (back && document.contains(back)) back.focus();
+      if (back && document.contains(back) && (back.offsetParent !== null || back.getClientRects().length > 0)) back.focus();
     };
   }, [open]);
 
@@ -112,7 +123,7 @@ export function WorkspacePanel({
    * Les contenus portalisés (Radix Select, menus) gèrent eux-mêmes leur focus
    * et leurs évènements ne remontent pas ici : ils ne sont pas perturbés. */
   const onKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "Tab") return;
+    if (e.key !== "Tab" || openPanels.at(-1) !== panelRef.current) return;
     const nodes = focusableIn(panelRef.current);
     if (nodes.length === 0) {
       e.preventDefault();
