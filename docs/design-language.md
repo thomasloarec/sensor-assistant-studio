@@ -1667,3 +1667,17 @@ faits du rapport reprennent cette réserve. Surfaces, typographie et focus exist
 Référence de vocabulaire : [Standex, Side Mount Liquid Level Sensors](https://standexdetect.com/products/sensors/liquid-level-sensors-and-floats/side-mount-liquid-level-sensors/)
 (filetage et insertion dans un joint). « Push-in » décrit ici une préférence de
 montage, pas une référence produit ni une validation d’étanchéité.
+
+### Clarté du configurateur niveau — 8 décembre 2026
+
+La dernière question ne monte le cadre latéral que pour le schéma multipoint.
+Sans contenu latéral, le champ occupe la grille sans séparateur vide.
+L’alerte au-dessus de la simulation est ouverte initialement, puis repliable vers
+une ligne avec son titre et un bouton de réouverture. Toute modification du message
+la rouvre. Les réserves bloquantes au centre, le résultat et la revue restent développés.
+Le moniteur sépare « Référence proposée » de « État simulé du capteur ». L’état
+nomme le niveau haut/bas détecté ou non détecté et suit le même calcul que le circuit.
+Le seuil tient sur une ligne ; description produit et forme de contact passent
+dans « Détails du capteur ». Le statut texte et son point coloré évitent de dépendre
+de la couleur seule. Les boutons conservent 44 px, focus et aria-expanded ; aucun
+jeton ni animation supplémentaire.

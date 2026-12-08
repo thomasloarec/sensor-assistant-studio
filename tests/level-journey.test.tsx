@@ -142,9 +142,9 @@ test("intake seeds a top-mounted low level with a local float range; subsequent 
   expect(monitor.getByText("Forme A")).toBeTruthy();
   await click("Niveau haut"); expect(monitor.getByText("Forme B")).toBeTruthy();
   await changeInput(view.getByRole("slider", { name: "Hauteur du liquide", exact: true }), "17.2");
-  expect(monitor.getByText("Signal inactif")).toBeTruthy();
+  expect(monitor.getByText("Niveau haut non détecté")).toBeTruthy();
   await changeInput(view.getByRole("slider", { name: "Hauteur du liquide", exact: true }), "17.3");
-  expect(monitor.getByText("Signal actif")).toBeTruthy();
+  expect(monitor.getByText("Niveau haut détecté")).toBeTruthy();
 });
 
 test("operator monitor follows resizes and explicit repairs across point, horizontal and continuous modes", async () => {
@@ -221,7 +221,7 @@ test("decimal centimetres survive intake, configuration, cable review and Stande
   expect(Number(level.max)).toBe(191.2);
   await changeInput(level,'200');
   expect(Number(level.value)).toBe(191.2);
-  expect(view.getByText('Signal actif')).toBeTruthy();
+  expect(view.getByText('Niveau haut détecté')).toBeTruthy();
   await click('Continuer vers le résultat');
   await click('Sur mesure');
   await changeInput(view.getByRole('textbox',{name:'Longueur sur mesure (cm)'}),'20,5');
