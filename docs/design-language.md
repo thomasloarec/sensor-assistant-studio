@@ -1,5 +1,16 @@
 # Langage de design Standex DETECT
 
+### Entrée par type de détection — 8 décembre 2026
+
+Le bouton Commencer de l’accueil ouvre désormais « Que souhaitez-vous détecter ? »
+dans le panneau plein écran existant. Position et mouvement rejoint le parcours
+de proximité ; Niveau de liquide ouvre ses questions. L’entrée « Capteurs de niveau
+· aperçu » est retirée du menu et le panneau porte le titre neutre « Types de capteurs ».
+Un nouveau clic sur Commencer réaffiche ce choix sans effacer les réponses niveau.
+Reprendre mon projet, Mon espace, les liens de dossiers et la démonstration
+magnétique conservent leur navigation. Aucun nouveau style ni jeton.
+Cette entrée remplace le raccordement provisoire décrit au 25 novembre ci-dessous.
+
 ### Retours Sales : confidentialité, environnement et guides — 2 décembre 2026
 
 Sous l’envoi à Standex, une pilule avec bouclier explique que le partage exige

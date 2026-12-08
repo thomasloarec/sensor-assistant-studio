@@ -411,6 +411,8 @@ export interface DesignSpaceProps {
   visible?: boolean;
   /** Compteur incrémenté par l'accueil quand l'utilisateur demande « Mon espace ». */
   accountRequest?: number;
+  /** Explicit Start action; other workspace entry points keep their current route. */
+  detectionChoiceRequest?: number;
   /** Appelé quand un projet est réellement ouvert, créé ou repris ici. */
   onWorkspaceOpen?: () => void;
   /** Projet demandé par un lien « /?dossier=… » : ouvert seulement s'il
@@ -425,6 +427,7 @@ export function DesignSpace({
   chrome = "page",
   visible = true,
   accountRequest = 0,
+  detectionChoiceRequest = 0,
   onWorkspaceOpen,
   onGoHome,
   requestedDossierId = null,
@@ -545,6 +548,9 @@ export function DesignSpace({
 
   const [showWorkshop, setShowWorkshop] = useState(false);
   const [levelPreviewOpen, setLevelPreviewOpen] = useState(false);
+  useEffect(() => {
+    if (detectionChoiceRequest > 0) setLevelPreviewOpen(true);
+  }, [detectionChoiceRequest]);
   const [levelConfigOpen, setLevelConfigOpen] = useState(false);
   const [restoredLevelConfigOpen, setRestoredLevelConfigOpen] = useState(false);
   /** État d'enregistrement du montage, affiché par la barre de l'atelier. */
@@ -4923,10 +4929,6 @@ export function DesignSpace({
             {importMessage ? <span>{importMessage}</span> : null}
           </p>
           <hr className="studio-navigation-rule" />
-          <button type="button" onClick={(e) => {
-            e.currentTarget.closest("details")?.removeAttribute("open");
-            setLevelPreviewOpen(true);
-          }}>{t("Capteurs de niveau · aperçu")}</button>
           {(
             [
               [
@@ -5123,9 +5125,9 @@ export function DesignSpace({
 
       {/* Panneaux contextuels : le projet reste derrière, la saisie est conservée. */}
       {!activeReview ? <WorkspacePanel open={levelPreviewOpen} onOpenChange={setLevelPreviewOpen} keepMounted fullscreen bare
-        title={t("Capteurs de niveau · aperçu")} languagePicker hideHeader={levelConfigOpen}>
+        title={t("Types de capteurs")} languagePicker hideHeader={levelConfigOpen}>
         <Suspense fallback={<p className="t-body p-8">{t("Chargement du parcours niveau…")}</p>}>
-          <LevelJourney embedded active={levelPreviewOpen} onConfigurationChange={setLevelConfigOpen} onCloseConfiguration={() => setLevelPreviewOpen(false)} onClassic={() => setLevelPreviewOpen(false)} />
+          <LevelJourney embedded active={levelPreviewOpen} choiceRequest={detectionChoiceRequest} onConfigurationChange={setLevelConfigOpen} onCloseConfiguration={() => setLevelPreviewOpen(false)} onClassic={() => setLevelPreviewOpen(false)} />
         </Suspense>
       </WorkspacePanel> : null}
       {/* L'atelier occupe tout l'écran et reste monté en permanence : le retour

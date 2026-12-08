@@ -128,6 +128,8 @@ export interface LevelJourneyProps {
   embedded?: boolean;
   active?: boolean;
   onClassic?: () => void;
+  /** Return to the type choice without discarding the level draft. */
+  choiceRequest?: number;
   /** Mount a new keyed journey when reopening another snapshot. The host keeps
    * the existing review mounted, including server identity, NDA and business. */
   initialDossier?: DesignDossier;
@@ -138,7 +140,7 @@ export interface LevelJourneyProps {
   onConfigurationChange?: (open: boolean) => void;
   onCloseConfiguration?: () => void;
 }
-export default function LevelJourney({ embedded = false, active = true, onClassic, initialDossier, reviewContent, onDossierChange, editorRef, hideHeader = false, onConfigurationChange, onCloseConfiguration }: LevelJourneyProps) {
+export default function LevelJourney({ embedded = false, active = true, onClassic, choiceRequest = 0, initialDossier, reviewContent, onDossierChange, editorRef, hideHeader = false, onConfigurationChange, onCloseConfiguration }: LevelJourneyProps) {
   useLocale();
   const [restored] = useState(() => initialDossier?.levelStudy ? structuredClone(initialDossier) : undefined);
   const study = restored?.levelStudy;
@@ -146,6 +148,9 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
   const stages: { id: Stage; label: string }[] = [{ id: "questions", label: t("Mon besoin") }, { id: "configure", label: t("Configuration") },
     { id: "review", label: t("Résultat") }, { id: "standex", label: t("Avec Standex") }];
   const [stage, setStage] = useState<Stage>(study ? "standex" : "choice");
+  useEffect(() => {
+    if (choiceRequest > 0) setStage("choice");
+  }, [choiceRequest]);
   useEffect(() => { onConfigurationChange?.(stage === "configure"); }, [stage, onConfigurationChange]);
   useEffect(() => () => onConfigurationChange?.(false), [onConfigurationChange]);
   const [question, setQuestion] = useState(0);

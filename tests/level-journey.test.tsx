@@ -7,6 +7,24 @@ import LevelJourney, { RangeField } from "../src/components/level/level-journey"
 
 afterEach(() => { cleanup(); setLocale("fr"); });
 
+test("Start returns to the sensor choice without erasing level answers; position keeps its existing callback", async () => {
+  setLocale("fr");
+  let classicCalls = 0;
+  const props = { active: false, onClassic: () => { classicCalls++; } };
+  const view = render(<LevelJourney {...props} choiceRequest={1} />);
+  await act(async () => fireEvent.click(view.getByRole("button", { name: "Configurer un capteur de niveau" })));
+  const purpose = view.getByRole("textbox");
+  await changeInput(purpose, "Surveiller ma cuve");
+  view.rerender(<LevelJourney {...props} choiceRequest={1} />);
+  expect(view.queryByRole("heading", { name: "Que souhaitez-vous détecter ?" })).toBeNull();
+  view.rerender(<LevelJourney {...props} choiceRequest={2} />);
+  expect(view.getByRole("heading", { name: "Que souhaitez-vous détecter ?" })).toBeTruthy();
+  await act(async () => fireEvent.click(view.getByRole("button", { name: "Configurer un capteur de position" })));
+  expect(classicCalls).toBe(1);
+  await act(async () => fireEvent.click(view.getByRole("button", { name: "Configurer un capteur de niveau" })));
+  expect((view.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Surveiller ma cuve");
+});
+
 test("multiple level intake prepares five points in cm and percent and preserves the original endpoint objectives",async()=>{
   setLocale("fr");
   const view=render(<LevelJourney active={false}/>);
