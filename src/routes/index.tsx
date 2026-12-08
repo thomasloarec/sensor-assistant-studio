@@ -10,14 +10,13 @@ import { HOME_ANIMATION, HOME_ANIMATION_SMALL } from "@/lib/home-animation";
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import type { CSSProperties } from "react";
-import { ArrowRight, ChevronDown, UserRound } from "lucide-react";
+import { ArrowRight, UserRound } from "lucide-react";
 import { BrandLogo } from "@/components/standex/brand-logo";
 import { usePublishedHeaderHeight } from "@/components/standex/app-header";
 import { Button } from "@/components/ui/button";
 import { HomeAnimation } from "@/components/leadmagnet/home-animation";
 import { DesignSpace, PrivateDesignError } from "@/components/leadmagnet/design-space";
-import { useReveal } from "@/hooks/use-reveal";
+import "./home.css";
 import { LanguagePicker, useLocale } from "@/lib/i18n/react";
 import { CUSTOMER_EMAIL_ACCESS } from "@/lib/leadmagnet/customer-access";
 
@@ -92,7 +91,7 @@ function HomeRoute() {
   return (
     <div data-readable className="min-h-screen bg-background text-foreground">
       <main className={started ? "hidden" : undefined}>
-        <div className="immersive hero-field overflow-hidden">
+        <section className="immersive hero-field home-landing overflow-hidden" aria-labelledby="home-title">
           <header
             ref={headerRef}
             className="material sticky top-0 z-30 shadow-[inset_0_-1px_0_var(--hairline)]"
@@ -125,29 +124,23 @@ function HomeRoute() {
             </div>
           </header>
 
-          {/* Hauteur NATURELLE du contenu : le héros ne réserve plus la moitié
-              basse de l'écran, si bien que « Comment ça se passe » est visible
-              sans grand vide au premier coup d'œil. */}
-          <div className="relative mx-auto flex max-w-7xl items-center px-4 py-12 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
+          <div className="home-content relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <span className="hero-glow right-[6%] top-[10%] size-[520px] max-w-[70vw]" />
-            <div className="grid w-full gap-14 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-10">
-              <div
-                className="home-hero-copy anim-stagger relative z-10"
-                style={{ "--stagger": "70ms" } as CSSProperties}
-              >
+            <div className="home-overview">
+              <div className="home-hero-copy relative z-10">
                 <p className="t-label flex items-center gap-3">
                   <span className="standex-bar h-[14px] w-[6px] shrink-0" aria-hidden="true" />
                   {t("Détection magnétique")}
                 </p>
-                <h1 className="t-display-xl mt-5 max-w-[20ch] text-balance">
+                <h1 id="home-title" className="t-display-l mt-4 max-w-[20ch] text-balance">
                   {t("Trouvez le capteur adapté à votre projet.")}
                 </h1>
-                <p className="t-body-l mt-7 max-w-[34rem] text-muted-foreground">
-                  {t("Répondez à 6 questions pour explorer les capteurs proposés, puis les tester dans l’atelier 3D.")}
+                <p className="home-description t-body-l mt-5 max-w-[34rem]">
+                  {t("Répondez à quelques questions pour explorer les capteurs proposés, puis les tester dans l’atelier 3D.")}
                 </p>
                 {/* UN SEUL bouton primaire : le retour sur un projet existant est
                     un lien, pas une seconde action de même poids. */}
-                <div className="mt-10 flex flex-wrap items-center gap-6">
+                <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
                   <Button size="lg" className="group" onClick={() => {
                     openWorkspace();
                     setDetectionChoiceRequest(n => n + 1);
@@ -165,7 +158,7 @@ function HomeRoute() {
                     {t("J'ai déjà un projet")}
                   </button>
                 </div>
-                <p className="t-caption mt-7 max-w-[34rem]">
+                <p className="home-description t-caption mt-4 max-w-[34rem]">
                   {t("Rien à installer, aucun formulaire pour commencer.")}
                 </p>
               </div>
@@ -173,25 +166,17 @@ function HomeRoute() {
               <section
                 id="aimant"
                 aria-label={t("Comprendre le principe de détection")}
-                className="relative z-10 overflow-hidden rounded-[var(--r-2xl)] bg-[var(--surface)] shadow-[var(--e-4)]"
+                className="home-film relative z-10 overflow-hidden rounded-[var(--r-2xl)] bg-[var(--surface)] shadow-[var(--e-4)]"
               >
                 <HomeAnimation active={!started} />
               </section>
             </div>
-          </div>
-
-        </div>
-
-        <section aria-label={t("Comment ça se passe")} className="bg-background py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <hr className="standex-rule mb-12" />
-            <h2 className="t-display-m">{t("Comment ça se passe")}</h2>
-            <ol className="mt-10 grid gap-6 sm:grid-cols-3">
+            <ol aria-label={t("Comment ça se passe")} className="home-process">
               {[
                 {
                   n: "01",
                   t: t("Décrivez"),
-                  d: t("Six questions simples, dans vos mots."),
+                  d: t("Quelques questions simples, dans vos mots."),
                 },
                 {
                   n: "02",
@@ -204,8 +189,8 @@ function HomeRoute() {
                   d: t("Standex relit votre projet et confirme avec des échantillons."),
                 },
 
-              ].map((step, index) => (
-                <ProcessStep key={step.t} step={step} index={index} />
+              ].map((step) => (
+                <ProcessStep key={step.t} step={step} />
               ))}
             </ol>
           </div>
@@ -232,23 +217,21 @@ function HomeRoute() {
 
 function ProcessStep({
   step,
-  index,
 }: {
   step: { n: string; t: string; d: string };
-  index: number;
 }) {
-  const ref = useReveal<HTMLLIElement>();
-
   return (
-    <li ref={ref} className={`surface-interactive reveal reveal-delay-${index + 1} p-8`}>
+    <li className="home-process-step">
       <span
         aria-hidden="true"
-        className="t-metric block text-[2.5rem] leading-none text-[var(--standex-blue-25)]"
+        className="home-step-number t-title-s t-metric"
       >
         {step.n}
       </span>
-      <h3 className="t-title-m mt-8">{step.t}</h3>
-      <p className="t-body mt-3 text-muted-foreground">{step.d}</p>
+      <div>
+        <h2 className="t-title-s">{step.t}</h2>
+        <p className="home-description t-body-l mt-1">{step.d}</p>
+      </div>
     </li>
   );
 }
