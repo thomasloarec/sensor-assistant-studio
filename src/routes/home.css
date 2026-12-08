@@ -1,0 +1,18 @@
+.home-landing { min-height: 100svh; display: flex; flex-direction: column; }
+.home-content { width: 100%; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 2rem; padding-block: 2rem; }
+.home-overview { display: grid; align-items: center; gap: 2rem; }
+.home-film { width: 100%; max-width: 34rem; justify-self: center; }
+/* Read the immersive token directly: the global Tailwind alias can inherit
+   the light-page colour when resolved above this section. */
+.home-landing .home-description { color: var(--foreground); }
+.home-process { display: grid; gap: 1.5rem; padding: 1.5rem; border-radius: var(--r-xl); background: var(--surface); }
+.home-process-step { display: flex; align-items: flex-start; gap: 1rem; }
+.home-step-number { flex-shrink: 0; color: var(--standex-blue-25); }
+@media (min-width: 768px) {
+  .home-process { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .home-content { gap: clamp(1.5rem, 4svh, 3rem); padding-block: clamp(1.5rem, 4svh, 3rem); }
+  .home-overview { grid-template-columns: 1.08fr .92fr; gap: 2.5rem; }
+  .home-film { max-width: clamp(18rem, calc((100svh - 19rem) * 4 / 3), 34rem); justify-self: end; }
+}

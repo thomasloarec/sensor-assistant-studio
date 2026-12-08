@@ -1,5 +1,19 @@
 # Langage de design Standex DETECT
 
+### Accueil compact et continu — 8 décembre 2026
+
+Le héros et les trois étapes partagent une section immersive couvrant au moins
+la hauteur visible, sans section blanche ni apparition au défilement. Les étapes
+sont une liste ordonnée sur une surface teintée, avec des numéros discrets et du
+texte courant de 18 px. Le titre utilise l’échelle display-l ; les marges et la
+largeur de l’animation s’adaptent à la hauteur sur ordinateur, sans hauteur fixe
+ni contenu coupé. Sous 1024 px, le texte précède le film ; sous 768 px les étapes
+s’empilent. Le défilement reste naturel sur mobile et avec du texte agrandi.
+Les descriptions lisent directement le jeton immersif --foreground pour éviter
+la résolution d’un alias de couleur du thème clair. Les huit langues annoncent
+quelques questions, sans imposer le nombre du parcours proximité au parcours niveau.
+La navigation, le contenu de l’animation et ses contrôles restent identiques.
+
 ### Animation d’accueil et sortie de l’aperçu — 8 décembre 2026
 
 La mention « Aperçu du parcours niveau » est retirée du choix et du questionnaire.

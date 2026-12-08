@@ -25599,14 +25599,14 @@
     "Reimposta la ricerca",
     "検索をリセット"
   ],
-  "Répondez à 6 questions pour explorer les capteurs proposés, puis les tester dans l’atelier 3D.": [
-    "Answer 6 questions to explore the suggested sensors, then test them in the 3D workshop.",
-    "回答 6 个问题，探索推荐的传感器，然后在 3D 工作室中进行测试。",
-    "Beantworten Sie 6 Fragen, um vorgeschlagene Sensoren zu entdecken und anschließend im 3D-Atelier zu testen.",
-    "Responda a 6 preguntas para explorar los sensores propuestos y probarlos después en el taller 3D.",
-    "Ответьте на 6 вопросов, чтобы изучить предложенные датчики, а затем проверить их в 3D-мастерской.",
-    "Risponda a 6 domande per esplorare i sensori proposti e poi provarli nell'atelier 3D.",
-    "6つの質問に答えて提案センサーを確認し、3Dワークショップで試してください。"
+  "Répondez à quelques questions pour explorer les capteurs proposés, puis les tester dans l’atelier 3D.": [
+    "Answer a few questions to explore the suggested sensors, then test them in the 3D workshop.",
+    "回答几个问题，探索推荐的传感器，然后在 3D 工作台中进行测试。",
+    "Beantworten Sie einige Fragen, um die vorgeschlagenen Sensoren zu entdecken und anschließend in der 3D-Werkstatt zu testen.",
+    "Responda unas preguntas para explorar los sensores propuestos y probarlos en el taller 3D.",
+    "Ответьте на несколько вопросов, чтобы изучить предложенные датчики и проверить их в 3D-мастерской.",
+    "Rispondi ad alcune domande per scoprire i sensori proposti e provarli nel laboratorio 3D.",
+    "いくつかの質問に答えて提案されたセンサーを確認し、3Dワークショップで試してください。"
   ],
   "Répondez à au moins une question pour voir des capteurs proposés.": [
     "Answer at least one question to see suggested sensors.",
@@ -26526,14 +26526,14 @@
     "Sei sezioni",
     "6 つの断面"
   ],
-  "Six questions simples, dans vos mots.": [
-    "Six simple questions, in your own words.",
-    "六个简单问题，用您自己的话回答。",
-    "Sechs einfache Fragen, in Ihren Worten.",
-    "Seis preguntas sencillas, con sus palabras.",
-    "Шесть простых вопросов — вашими словами.",
-    "Sei domande semplici, con le sue parole.",
-    "6 つの簡単な質問に、ご自身の言葉で。"
+  "Quelques questions simples, dans vos mots.": [
+    "A few simple questions, in your own words.",
+    "用自己的话回答几个简单的问题。",
+    "Einige einfache Fragen, in Ihren eigenen Worten.",
+    "Unas preguntas sencillas, con sus propias palabras.",
+    "Несколько простых вопросов — ответьте своими словами.",
+    "Alcune semplici domande, con parole tue.",
+    "いくつかの簡単な質問に、ご自分の言葉でお答えください。"
   ],
   "Société": [
     "Company",
