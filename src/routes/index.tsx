@@ -59,6 +59,7 @@ function HomeRoute() {
   /** L'espace projet reste monté : une fois ouvert, revenir à l'accueil ne
    * perd rien et « Reprendre mon projet » réaffiche le même brouillon. */
   const [opened, setOpened] = useState(false);
+  const [detectionChoiceRequest, setDetectionChoiceRequest] = useState(0);
   const openWorkspace = () => {
     setOpened(true);
     setStarted(true);
@@ -140,7 +141,10 @@ function HomeRoute() {
                 {/* UN SEUL bouton primaire : le retour sur un projet existant est
                     un lien, pas une seconde action de même poids. */}
                 <div className="mt-10 flex flex-wrap items-center gap-6">
-                  <Button size="lg" className="group" onClick={openWorkspace}>
+                  <Button size="lg" className="group" onClick={() => {
+                    openWorkspace();
+                    setDetectionChoiceRequest(n => n + 1);
+                  }}>
                     {t("Commencer")}
                     <ArrowRight className="transition-transform duration-[var(--d-fast)] group-hover:translate-x-[3px]" />
                   </Button>
@@ -208,6 +212,7 @@ function HomeRoute() {
           chrome="embedded"
           visible={started}
           accountRequest={accountRequest}
+          detectionChoiceRequest={detectionChoiceRequest}
           onWorkspaceOpen={openWorkspace}
           onGoHome={() => setStarted(false)}
           requestedDossierId={requestedDossierId || null}

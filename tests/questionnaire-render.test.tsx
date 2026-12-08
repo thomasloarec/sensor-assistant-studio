@@ -184,6 +184,24 @@ afterEach(() => {
   setWebGLSupportForTests(null);
 });
 
+test("Start opens the type choice; position returns to the preserved proximity project and preview leaves the menu", async () => {
+  setWebGLSupportForTests(false);
+  const screen = (request: number) => <RouterContextProvider router={router}><DesignSpace visible detectionChoiceRequest={request} /></RouterContextProvider>;
+  const view = render(screen(0));
+  await changeValue(view.getByLabelText("Votre réponse"), "Repérer une porte ouverte");
+  expect(view.queryByRole("heading", { name: "Que souhaitez-vous détecter ?" })).toBeNull();
+  view.rerender(screen(1));
+  expect(await view.findByRole("heading", { name: "Que souhaitez-vous détecter ?" }, { timeout: 10000 })).toBeTruthy();
+  await act(async () => fireEvent.click(view.getByRole("button", { name: "Configurer un capteur de position" })));
+  expect((view.getByLabelText("Votre réponse") as HTMLTextAreaElement).value).toBe("Repérer une porte ouverte");
+  const menu = view.container.querySelector(".studio-navigation");
+  expect(menu).not.toBeNull();
+  expect(menu!.textContent).not.toContain("Capteurs de niveau · aperçu");
+  view.rerender(screen(2));
+  await act(async () => fireEvent.click(await view.findByRole("button", { name: "Configurer un capteur de niveau" })));
+  expect(await view.findByRole("heading", { level: 1, name: "Dans quel équipement, et pour quoi faire ?" })).toBeTruthy();
+});
+
 test("arriver sur les couples replace la page sur son introduction et y porte le focus", async () => {
   const targets: HTMLElement[] = [];
   const scroll = spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(function(this: HTMLElement) { targets.push(this); });
