@@ -12,12 +12,11 @@ export function LevelMonitor({ configuration: c, family, level, available, candi
   const percent = Math.round(reading.steppedMm / c.tankHeightMm * 100);
 
   return <aside className="lv-monitor panel-block" aria-label={t("Moniteur de niveau")}>
-    <header><p className="t-label">{t(candidate ? "Piste à étudier" : "Demande spécifique")}</p>
+    <header><p className="t-caption text-muted-foreground">{t(candidate ? "Référence proposée" : "Demande spécifique")}</p>
       <h2 className="t-display-m">{c.custom ? t("Sur mesure") : candidate ? (c.orientation === "horizontal" && c.count > 1 ? c.count + " × " : "") + family : t("Avec Standex")}</h2>
-      {candidate ? <p className="t-body">{t(FAMILY_LABELS[family])}</p> : null}
-      <p className="t-label">{t("Moniteur de niveau")}</p>
-      <h2 className="t-title-m">{t(c.mode === "continuous" ? "Mesure continue" : c.count === 1 ? "Signal de détection" : "Niveaux détectés")}</h2>
     </header>
+    <div className="lv-monitor-reading">
+    {available ? <p className="t-caption text-muted-foreground">{t("État simulé du capteur")}</p> : null}
     {!available ? <div className="lv-monitor-pending"><span className="t-display-m">—</span>
       {!c.custom ? <p className="t-title-s">{t("Lecture en attente")}</p> : null}
       <p className="t-body">{t(c.custom ? "Votre besoin reste conservé. Décrivez les contraintes pour préparer l’étude avec Standex." : "Consultez le message au centre pour poursuivre votre projet.")}</p></div>
@@ -31,13 +30,11 @@ export function LevelMonitor({ configuration: c, family, level, available, candi
         </div>
         <p className="t-caption">{t("Lecture illustrée par pas de 0,5 cm, sans garantie d’exactitude.")}</p>
       </> : c.count === 1 ? <>
-        <p className="t-title-l lv-monitor-value">{t(reading.active ? "Signal actif" : "Signal inactif")}</p>
+        <output className="lv-sensor-state t-title-m" data-active={reading.active} aria-live="polite" aria-atomic="true"><span className="lv-state-dot" aria-hidden="true" />
+          {t(c.closedWhen === "low" ? reading.active ? "Niveau bas détecté" : "Niveau bas non détecté" : reading.active ? "Niveau haut détecté" : "Niveau haut non détecté")}
+        </output>
         <ContactCircuit contact={reading.active ? "closed" : "open"} />
-        <div className="lv-single-level"><span className="t-caption">{t(c.closedWhen === "high" ? "Détection du niveau haut" : "Détection du niveau bas")}</span>
-          <span className="t-title-l t-metric">{formatCm(c.pointsMm[0]!)} cm</span><span className="t-body t-metric">{formatPercent(c.pointsMm[0]!,c.tankHeightMm)} %</span>
-          <span className="t-body">{t(reading.active ? "Niveau demandé détecté" : "Niveau demandé non détecté")}</span></div>
-        <div className="lv-field t-caption"><span className="font-semibold">{family} · {t("Forme de contact proposée")}</span>
-          <span>{form ? `${t("Forme")} ${form}` : t("À confirmer avec Standex")}</span></div>
+        <p className="lv-threshold-summary t-caption"><span>{t("Seuil de détection")}</span><strong className="t-body t-metric">{formatCm(c.pointsMm[0]!)} cm · {formatPercent(c.pointsMm[0]!,c.tankHeightMm)} %</strong></p>
       </> : <>
         <output className="lv-monitor-value t-title-l">{t(reading.pointStates[0]?.active ? "Niveau bas détecté" : reading.pointStates.at(-1)?.active ? "Niveau haut détecté" : "Entre les repères")}
           {!reading.pointStates[0]?.active && !reading.pointStates.at(-1)?.active ? <span className="t-body lv-interval">P{reading.zone} – P{reading.zone+1}</span> : null}</output>
@@ -59,6 +56,13 @@ export function LevelMonitor({ configuration: c, family, level, available, candi
         </details>
         <p className="t-caption">{t(c.orientation === "horizontal" ? "Un capteur horizontal par point, avec des sorties distinctes à raccorder." : "Codage par résistances à définir avec Standex.")}</p>
       </>}
+    </div>
+    {candidate ? <details className="lv-details"><summary>{t("Détails du capteur")}</summary>
+      <div className="lv-field t-caption"><p>{t(FAMILY_LABELS[family])}</p>
+        {available && c.mode === "points" && c.count === 1 ? <><span className="font-semibold">{t("Forme de contact proposée")}</span>
+          <span>{form ? `${t("Forme")} ${form}` : t("À confirmer avec Standex")}</span></> : null}
+      </div>
+    </details> : null}
     <footer className="t-caption">{t("Illustration du besoin")} · {t("Seuils à confirmer par Standex")}</footer>
   </aside>;
 }

@@ -329,3 +329,22 @@
   .lv-config-workspace .lv-playback-reading output { margin-left: auto; }
   .lv-config-workspace .lv-play-actions { gap: .25rem; }
 }
+
+/* Keep the product reference separate from the sensor's simulated state. */
+.lv-question-main .questionnaire-grid:not(:has(> .questionnaire-examples)) { grid-template-columns: minmax(0,1fr); }
+.lv-monitor-reading { display: grid; gap: .75rem; }
+.lv-sensor-state { display: flex; align-items: center; gap: .65rem; padding: .75rem; border-radius: var(--r-md); background: var(--surface-sunken); color: var(--foreground); }
+.lv-state-dot { flex: none; width: .65rem; height: .65rem; border-radius: var(--r-pill); background: var(--muted-foreground); }
+.lv-sensor-state[data-active="true"] { background: var(--success-soft); color: var(--success); }
+.lv-sensor-state[data-active="true"] .lv-state-dot { background: var(--success); }
+.lv-threshold-summary { display: grid; gap: .25rem; }
+.lv-monitor .lv-details > .lv-field { margin-top: .75rem; }
+.lv-notice-heading { align-items: center; }
+.lv-notice-heading h2 { flex: 1; min-width: 0; }
+.lv-notice-heading > svg { margin-top: 0; }
+.lv-notice-toggle { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .5rem .75rem; border-radius: var(--r-sm); color: inherit; background: var(--surface-sunken); flex: none; }
+.lv-notice-toggle:hover { background: var(--surface-tint); }
+.lv-notice-toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.lv-notice-content:not([hidden]) { display: grid; gap: 1rem; }
+.lv-journey .lv-notice[data-collapsed="true"] { padding-block: .25rem; }
+@media (max-width: 479px) { .lv-notice-heading { flex-wrap: wrap; } .lv-notice-toggle { margin-left: auto; } }

@@ -446,10 +446,10 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
             </>}
             {question === 2 ? questionProblems.map(e => <p key={e} className="notice-danger t-body" role="alert">{t(e)}</p>) : null}
           </div>
-          <aside className="questionnaire-examples">
+          {question < 3 || context.detectionGoal === "multiple" ? <aside className="questionnaire-examples">
             {question === 3 && context.detectionGoal === "multiple" ? <IntakeTank context={context} onSelect={i => document.getElementById(`lv-intake-point-${i}`)?.querySelector("input")?.focus()} /> : null}
             {question < 3 ? <NeedExamples key={question} questionKey={["level_application", "level_liquid", "level_installation"][question]!} /> : null}
-          </aside>
+          </aside> : null}
         </div>
         <div className="questionnaire-navigation lv-question-nav">
           <Button variant="ghost" onClick={() => question > 0 ? setQuestion(q => q - 1) : go("choice")}>{t("Précédent")}</Button>
@@ -468,7 +468,7 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
     </div> : null}
     {stage === "configure" ? <section className="immersive lv-config-workspace simulation-workspace">
     {visibleWarnings.length > 0 && signalAvailable ? <div className="lv-review-main lv-requirements">
-      <LevelNotice title={t(correctionRequired ? "Points à préciser" : "À revoir avec Standex")} messages={visibleWarnings.map(message => t(message))}>
+      <LevelNotice collapsible title={t(correctionRequired ? "Points à préciser" : "À revoir avec Standex")} messages={visibleWarnings.map(message => t(message))}>
         {correctionRequired ? <Button variant="secondary" onClick={editNeed}>{t("Modifier le besoin")}</Button> : null}
         {(engineeringRequired || exposureReview) ? <Button onClick={() => go("standex")}>{t("Revoir avec Standex")}</Button> : null}
       </LevelNotice>

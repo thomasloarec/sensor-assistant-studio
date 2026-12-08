@@ -39029,5 +39029,95 @@
     "Другое",
     "Altro",
     "その他"
+  ],
+  "Replier": [
+    "Collapse",
+    "收起",
+    "Einklappen",
+    "Contraer",
+    "Свернуть",
+    "Comprimi",
+    "折りたたむ"
+  ],
+  "Afficher": [
+    "Show",
+    "显示",
+    "Anzeigen",
+    "Mostrar",
+    "Показать",
+    "Mostra",
+    "表示"
+  ],
+  "Référence proposée": [
+    "Suggested sensor model",
+    "建议的传感器型号",
+    "Vorgeschlagenes Sensormodell",
+    "Modelo de sensor propuesto",
+    "Предлагаемая модель датчика",
+    "Modello di sensore proposto",
+    "提案するセンサーモデル"
+  ],
+  "État simulé du capteur": [
+    "Simulated sensor state",
+    "传感器模拟状态",
+    "Simulierter Sensorzustand",
+    "Estado simulado del sensor",
+    "Состояние датчика в симуляции",
+    "Stato simulato del sensore",
+    "センサーのシミュレーション状態"
+  ],
+  "Détails du capteur": [
+    "Sensor details",
+    "传感器详情",
+    "Sensordetails",
+    "Detalles del sensor",
+    "Сведения о датчике",
+    "Dettagli del sensore",
+    "センサーの詳細"
+  ],
+  "Niveau bas non détecté": [
+    "Low level not detected",
+    "未检测到低液位",
+    "Niedriger Füllstand nicht erkannt",
+    "Nivel bajo no detectado",
+    "Низкий уровень не обнаружен",
+    "Livello basso non rilevato",
+    "低液位は検出されていません"
+  ],
+  "Niveau haut non détecté": [
+    "High level not detected",
+    "未检测到高液位",
+    "Hoher Füllstand nicht erkannt",
+    "Nivel alto no detectado",
+    "Высокий уровень не обнаружен",
+    "Livello alto non rilevato",
+    "高液位は検出されていません"
+  ],
+  "Replier l’alerte": [
+    "Collapse alert",
+    "收起提醒",
+    "Hinweis einklappen",
+    "Contraer aviso",
+    "Свернуть предупреждение",
+    "Comprimi avviso",
+    "注意事項を折りたたむ"
+  ],
+  "Afficher l’alerte": [
+    "Show alert",
+    "显示提醒",
+    "Hinweis anzeigen",
+    "Mostrar aviso",
+    "Показать предупреждение",
+    "Mostra avviso",
+    "注意事項を表示"
+  ],
+  "Seuil de détection": [
+    "Detection threshold",
+    "检测阈值",
+    "Erkennungsschwelle",
+    "Umbral de detección",
+    "Порог обнаружения",
+    "Soglia di rilevamento",
+    "検出しきい値"
   ]
 }
