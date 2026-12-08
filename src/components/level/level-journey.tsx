@@ -367,7 +367,6 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
     </nav></div> : null}
     {stage === "choice" || stage === "questions" ? <div className="lv-topbar">
       <button type="button" className="text-link t-caption" onClick={() => go("choice")}>{t("Types de capteurs")}</button>
-      <span className="lv-preview t-caption">{t("Aperçu du parcours niveau")}</span>
     </div> : null}
 
     {stage === "choice" ? <main className="lv-intro">

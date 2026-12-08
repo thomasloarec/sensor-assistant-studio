@@ -1,6 +1,7 @@
 import { UsageChoice } from "@/components/leadmagnet/usage-choice";
 import { t } from "@/lib/i18n/core";
 import { SENSOR_CHOICE_IMAGES } from "@/lib/level/choice-images";
+import { HOME_ANIMATION, HOME_ANIMATION_SMALL } from "@/lib/home-animation";
 /** Accueil client : découverte interactive, puis espace projet unifié à la même URL.
  *
  * L'espace projet est le composant DesignSpace existant (même dossier, mêmes
@@ -14,7 +15,7 @@ import { ArrowRight, ChevronDown, UserRound } from "lucide-react";
 import { BrandLogo } from "@/components/standex/brand-logo";
 import { usePublishedHeaderHeight } from "@/components/standex/app-header";
 import { Button } from "@/components/ui/button";
-import { MagnetPlay } from "@/components/leadmagnet/magnet-play";
+import { HomeAnimation } from "@/components/leadmagnet/home-animation";
 import { DesignSpace, PrivateDesignError } from "@/components/leadmagnet/design-space";
 import { useReveal } from "@/hooks/use-reveal";
 import { LanguagePicker, useLocale } from "@/lib/i18n/react";
@@ -29,7 +30,11 @@ export const Route = createFileRoute("/")({
     return UUID_RE.test(raw) ? { dossier: raw } : {};
   },
   head: () => ({
-    links: Object.values(SENSOR_CHOICE_IMAGES).map(href => ({ rel: "preload", as: "image", type: "image/webp", href })),
+    links: [
+      ...Object.values(SENSOR_CHOICE_IMAGES).map(href => ({ rel: "preload", as: "image", type: "image/webp", href })),
+      { rel: "preload", as: "image", type: "image/webp", media: HOME_ANIMATION_SMALL, href: HOME_ANIMATION.smallPoster },
+      { rel: "preload", as: "image", type: "image/webp", media: "(min-width: 768px)", href: HOME_ANIMATION.largePoster },
+    ],
     meta: [
       { title: t("Sensor Studio — faire détecter votre idée · Standex DETECT") },
       {
@@ -168,9 +173,9 @@ function HomeRoute() {
               <section
                 id="aimant"
                 aria-label={t("Comprendre le principe de détection")}
-                className="anim-scale-in relative z-10 overflow-hidden rounded-[var(--r-2xl)] bg-[var(--surface)] shadow-[var(--e-4)] backdrop-blur-2xl lg:[animation-delay:260ms]"
+                className="relative z-10 overflow-hidden rounded-[var(--r-2xl)] bg-[var(--surface)] shadow-[var(--e-4)]"
               >
-                <MagnetPlay onStart={openWorkspace} />
+                <HomeAnimation active={!started} />
               </section>
             </div>
           </div>
