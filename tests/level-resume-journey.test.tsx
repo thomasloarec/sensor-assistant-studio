@@ -110,3 +110,25 @@ for(const custom of [false,true]) test(`cold account reopen routes ${custom?"cus
   await act(async()=>fireEvent.click(within(view.container.querySelector("header")!).getByRole("button",{name:"Mon espace",hidden:true})));
   expect(accountCallbacks(view.container).serverDossierId).toBe("server-level");
 });
+
+test("account reopen replaces a suspended level journey; choosing Position from a restored level opens the position questions", async () => {
+  const {DesignSpace}=await import("../src/components/leadmagnet/design-space");
+  setLocale("fr"); const source=fixture(false);
+  const props={chrome:"embedded" as const,detectionChoiceRequest:1,onGoHome:()=>{}};
+  const view=render(<DesignSpace {...props} visible />);
+  await view.findByRole("heading",{name:"Que souhaitez-vous détecter ?"});
+  await act(async()=>fireEvent.click(view.getByRole("button",{name:"Configurer un capteur de niveau"})));
+  await change(view.getByLabelText("Votre application"),"Ancien brouillon suspendu");
+  view.rerender(<DesignSpace {...props} visible={false} accountRequest={1}/>);
+  const account=accountCallbacks(view.container);
+  await act(async()=>{expect(account.onSelectDossier({id:"server-level",revision:2,title:source.title,snapshot:toClientDto(source)}).ok).toBe(true);});
+  view.rerender(<DesignSpace {...props} visible accountRequest={1}/>);
+  expect(view.queryByRole("region",{name:"Types de capteurs"})).toBeNull();
+  expect(await view.findByRole("navigation",{name:"Étapes du projet de niveau"})).toBeTruthy();
+  await act(async()=>fireEvent.click(view.getByRole("button",{name:"1. Mon besoin"})));
+  expect(view.getByLabelText("Votre application")).toHaveProperty("value",source.levelStudy!.context.purpose);
+  await act(async()=>fireEvent.click(view.getByRole("button",{name:"Types de capteurs",exact:true})));
+  await act(async()=>fireEvent.click(view.getByRole("button",{name:"Configurer un capteur de position"})));
+  expect(view.queryByRole("navigation",{name:"Étapes du projet de niveau"})).toBeNull();
+  expect(view.getByRole("navigation",{name:"Progression"})).toBeTruthy();
+});

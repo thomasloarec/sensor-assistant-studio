@@ -548,9 +548,13 @@ export function DesignSpace({
 
   const [showWorkshop, setShowWorkshop] = useState(false);
   const [levelPreviewOpen, setLevelPreviewOpen] = useState(false);
-  useEffect(() => {
-    if (detectionChoiceRequest > 0) setLevelPreviewOpen(true);
-  }, [detectionChoiceRequest]);
+  const [levelChoiceRequest, setLevelChoiceRequest] = useState(0);
+  // Closing a journey returns home; selecting Position is a separate action.
+  // Keep the selected journey in memory so Resume restores the same screen.
+  const closeLevelJourney = () => {
+    if (onGoHome) onGoHome();
+    else window.location.assign("/");
+  };
   const [levelConfigOpen, setLevelConfigOpen] = useState(false);
   const [restoredLevelConfigOpen, setRestoredLevelConfigOpen] = useState(false);
   /** État d'enregistrement du montage, affiché par la barre de l'atelier. */
@@ -592,6 +596,16 @@ export function DesignSpace({
   const [panel, setPanel] = useState<
     null | "atelier" | "candidats" | "cablage" | "documents" | "espace"
   >(null);
+  const openSensorChoice = useCallback(() => {
+    setPanel(null);
+    setCatalogOpen(false);
+    setShowWorkshop(false);
+    setLevelChoiceRequest(n => n + 1);
+    setLevelPreviewOpen(true);
+  }, []);
+  useEffect(() => {
+    if (detectionChoiceRequest > 0) openSensorChoice();
+  }, [detectionChoiceRequest, openSensorChoice]);
   /** Une fois l'atelier ouvert, il reste monté (masqué) : un réglage 3D non
    * enregistré n'est jamais perdu en fermant le panneau. */
   const [workshopMounted, setWorkshopMounted] = useState(false);
@@ -1342,6 +1356,10 @@ export function DesignSpace({
    */
   const resetServerContext = useCallback(
     (dossierId: string | null, revision: number) => {
+      // An account/import action opens its own project, not the previously
+      // suspended level journey over it.
+      setLevelPreviewOpen(false);
+      setLevelConfigOpen(false);
       pendingIdentityRef.current = null;
       setPendingSaved(null);
       contextGenRef.current += 1;
@@ -1807,11 +1825,11 @@ export function DesignSpace({
   /* Focus automatique dans le champ à chaque question, sur desktop seulement
    * (pointeur fin, ≥ 768 px) : sur mobile, ouvrir le clavier serait intrusif. */
   useEffect(() => {
-    if (!visible || showAdvanced || activeReview || restoredLevel) return;
+    if (!visible || levelPreviewOpen || panel || catalogOpen || showAdvanced || activeReview || restoredLevel) return;
     if (!window.matchMedia("(min-width: 768px) and (pointer: fine)").matches) return;
     const field = document.getElementById(`guide-${question.key}`);
     if (field instanceof HTMLTextAreaElement) field.focus({ preventScroll: true });
-  }, [visible, showAdvanced, question.key, activeReview, restoredLevel]);
+  }, [visible, levelPreviewOpen, panel, catalogOpen, showAdvanced, question.key, activeReview, restoredLevel]);
 
   const questionOutcome =
     focusIdx < 4
@@ -2043,6 +2061,22 @@ export function DesignSpace({
     setConnectorDraft(EMPTY_CONNECTOR_DRAFT); setConnectorError(null);
     setFiltersOff([]); setExplore({}); setShowAllPairs(false); setFocusIdx(0);
     setPanel(null); setTab("besoin");
+  };
+  const startFreshProject = () => {
+    if (busyRef.current || !guardReplace(t("démarrer un nouveau projet"))) return false;
+    const fresh = createDossier(undefined, getLocale());
+    setDossier(fresh); adoptBaseline(fresh); loadWorkshop(null); resetServerContext(null, 0);
+    setConnectorDraft(EMPTY_CONNECTOR_DRAFT); setConnectorError(null);
+    setFiltersOff([]); setExplore({}); setShowAllPairs(false); setFocusIdx(0);
+    setPanel(null); setTab("besoin");
+    return true;
+  };
+  const choosePosition = () => {
+    // A reopened level dossier cannot be used as a position dossier.
+    if (restoredLevel && !startFreshProject()) return;
+    setLevelPreviewOpen(false);
+    setTab("besoin");
+    setFocusIdx(0);
   };
   const besoinSection = (
     <div className="space-y-5">
@@ -4690,16 +4724,8 @@ export function DesignSpace({
           variant="ghost"
           className="min-h-11 text-base"
           onClick={() => {
-            if (busyRef.current) return;
-            if (!guardReplace(t("démarrer un nouveau projet"))) return;
-            const fresh = createDossier(undefined, getLocale());
-            setDossier(fresh);
-            adoptBaseline(fresh);
-            setConnectorDraft(EMPTY_CONNECTOR_DRAFT);
-            setConnectorError(null);
-            loadWorkshop(null);
-            resetServerContext(null, 0);
-            setPanel(null);
+            if (!startFreshProject()) return;
+            openSensorChoice();
             onWorkspaceOpen?.();
             setSubmitMessage(t("Nouveau projet ouvert en mémoire de cet onglet."));
           }}
@@ -5063,7 +5089,7 @@ export function DesignSpace({
       <main className={activeReview ? "space-y-5" : restoredLevel ? `lv-restored-workspace${restoredLevelConfigOpen ? " lv-restored-config" : ""}${visible ? "" : " hidden"}` : `mx-auto max-w-[76rem] px-4 py-6${visible ? "" : " hidden"}`}>
         {restoredLevel ? <Suspense fallback={<p className="t-body">{t("Chargement du parcours niveau…")}</p>}>
           <LevelJourney key={`${dossier.id}-${contextGenRef.current}`} embedded hideHeader active={visible}
-            onConfigurationChange={setRestoredLevelConfigOpen} initialDossier={dossier} editorRef={levelEditorRef} onDossierChange={acceptLevelEdits} reviewContent={revueSection} />
+            onConfigurationChange={setRestoredLevelConfigOpen} onCloseConfiguration={closeLevelJourney} onClassic={choosePosition} initialDossier={dossier} editorRef={levelEditorRef} onDossierChange={acceptLevelEdits} reviewContent={revueSection} />
         </Suspense> : activeReview ? revueSection : <>
         <Tabs value={tab} onValueChange={setTab}>
           {showAdvanced ? (
@@ -5124,10 +5150,10 @@ export function DesignSpace({
       </main>
 
       {/* Panneaux contextuels : le projet reste derrière, la saisie est conservée. */}
-      {!activeReview ? <WorkspacePanel open={levelPreviewOpen} onOpenChange={setLevelPreviewOpen} keepMounted fullscreen bare
+      {!activeReview ? <WorkspacePanel open={visible && levelPreviewOpen} onOpenChange={open => { if (!open) closeLevelJourney(); }} keepMounted fullscreen bare
         title={t("Types de capteurs")} languagePicker hideHeader={levelConfigOpen}>
         <Suspense fallback={<p className="t-body p-8">{t("Chargement du parcours niveau…")}</p>}>
-          <LevelJourney embedded active={levelPreviewOpen} choiceRequest={detectionChoiceRequest} onConfigurationChange={setLevelConfigOpen} onCloseConfiguration={() => setLevelPreviewOpen(false)} onClassic={() => setLevelPreviewOpen(false)} />
+          <LevelJourney key={`${dossier.id}-${contextGenRef.current}`} embedded active={visible && levelPreviewOpen} choiceRequest={levelChoiceRequest} onConfigurationChange={setLevelConfigOpen} onCloseConfiguration={closeLevelJourney} onClassic={choosePosition} />
         </Suspense>
       </WorkspacePanel> : null}
       {/* L'atelier occupe tout l'écran et reste monté en permanence : le retour
