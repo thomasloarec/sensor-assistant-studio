@@ -1,5 +1,10 @@
 # Langage de design Standex DETECT
 
+Le lien textuel « Types de capteurs » apparaît uniquement dans le questionnaire
+niveau : il permet de revenir au choix. Il est absent du choix lui-même, où il
+renvoyait vers l’écran déjà ouvert et réservait une rangée inutile. Le titre du
+panneau et les autres commandes de navigation restent présents.
+
 ### Accueil compact et continu — 8 décembre 2026
 
 Le héros et les trois étapes partagent une section immersive couvrant au moins
