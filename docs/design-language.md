@@ -5,7 +5,13 @@
 Le héros et les trois étapes partagent une section immersive couvrant au moins
 la hauteur visible, sans section blanche ni apparition au défilement. Les étapes
 sont une liste ordonnée sur une surface teintée, avec des numéros discrets et du
-texte courant de 18 px. Le titre utilise l’échelle display-l ; les marges et la
+texte courant de 18 px. Le titre utilise l’échelle display-xl (jusqu’à 72 px)
+sur ordinateur dès 800 px de hauteur disponible, et display-l sur les écrans
+plus courts et mobiles. L’espace entre la scène et les étapes est de 40 px sur
+mobile et de 7 % de la hauteur visible sur ordinateur (32 à 80 px), afin de
+répartir davantage l’espace libre entre les deux blocs. Sous 800 px de hauteur
+sur ordinateur, les marges extérieures passent à 16 px pour préserver cet espace
+sans repousser les étapes hors écran. Les marges et la
 largeur de l’animation s’adaptent à la hauteur sur ordinateur, sans hauteur fixe
 ni contenu coupé. Sous 1024 px, le texte précède le film ; sous 768 px les étapes
 s’empilent. Le défilement reste naturel sur mobile et avec du texte agrandi.

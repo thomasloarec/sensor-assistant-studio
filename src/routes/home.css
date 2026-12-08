@@ -1,5 +1,5 @@
 .home-landing { min-height: 100svh; display: flex; flex-direction: column; }
-.home-content { width: 100%; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 2rem; padding-block: 2rem; }
+.home-content { width: 100%; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 2.5rem; padding-block: 2rem; }
 .home-overview { display: grid; align-items: center; gap: 2rem; }
 .home-film { width: 100%; max-width: 34rem; justify-self: center; }
 /* Read the immersive token directly: the global Tailwind alias can inherit
@@ -12,7 +12,13 @@
   .home-process { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 1024px) {
-  .home-content { gap: clamp(1.5rem, 4svh, 3rem); padding-block: clamp(1.5rem, 4svh, 3rem); }
+  .home-content { gap: clamp(2rem, 7svh, 5rem); padding-block: clamp(1.5rem, 4svh, 3rem); }
   .home-overview { grid-template-columns: 1.08fr .92fr; gap: 2.5rem; }
   .home-film { max-width: clamp(18rem, calc((100svh - 19rem) * 4 / 3), 34rem); justify-self: end; }
+}
+@media (min-width: 1024px) and (min-height: 800px) {
+  .home-hero-copy h1 { font: var(--t-display-xl); }
+}
+@media (min-width: 1024px) and (max-height: 799px) {
+  .home-content { padding-block: 1rem; }
 }
