@@ -15,6 +15,7 @@
 .lv-choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2.5rem; }
 .lv-type-card { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-xl); background: var(--surface); box-shadow: var(--e-2); }
 .lv-type-picture { height: 20rem; flex: none; background: var(--surface-product, var(--surface-sunken)); pointer-events: none; }
+.lv-type-picture > img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .lv-type-copy { display: grid; grid-template-rows: auto auto 1fr auto; flex: 1; gap: 1rem; padding: 2rem; }
 .lv-type-copy button { justify-self: start; margin-top: .5rem; }
 .lv-scene-stage, .lv-scene-canvas { position: relative; width: 100%; height: 100%; }
