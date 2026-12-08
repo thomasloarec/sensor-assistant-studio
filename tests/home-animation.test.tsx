@@ -4,7 +4,7 @@ import { afterEach, expect, spyOn, test } from "bun:test";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { HomeAnimation } from "../src/components/leadmagnet/home-animation";
 import { HOME_ANIMATION } from "../src/lib/home-animation";
-import { setLocale } from "../src/lib/i18n/core";
+import { LANGUAGES, setLocale } from "../src/lib/i18n/core";
 
 const restores: (() => void)[] = [];
 afterEach(() => { cleanup(); restores.splice(0).forEach(restore => restore()); setLocale("fr"); });
@@ -31,10 +31,18 @@ test("the poster is immediate; only the selected small video loads, and play/pau
   expect(video.dataset.ready).toBe("false");
   await act(async () => { fireEvent.loadedData(video); fireEvent.play(video); });
   expect(video.dataset.ready).toBe("true");
-  await act(async () => fireEvent.click(view.getByRole("button", { name: "Mettre en pause" })));
+  for (const locale of LANGUAGES) {
+    await act(async () => setLocale(locale.id));
+    expect(view.getByRole("button", { name: "Pause" }).lang).toBe("en");
+  }
+  await act(async () => fireEvent.click(view.getByRole("button", { name: "Pause" })));
   expect(controls.pause).toHaveBeenCalled();
   await act(async () => fireEvent.pause(video));
-  await act(async () => fireEvent.click(view.getByRole("button", { name: "Lire" })));
+  for (const locale of LANGUAGES) {
+    await act(async () => setLocale(locale.id));
+    expect(view.getByRole("button", { name: "Play" }).getAttribute("translate")).toBe("no");
+  }
+  await act(async () => fireEvent.click(view.getByRole("button", { name: "Play" })));
   expect(controls.play).toHaveBeenCalled();
   controls.pause.mockClear();
   view.rerender(<HomeAnimation active={false} />);

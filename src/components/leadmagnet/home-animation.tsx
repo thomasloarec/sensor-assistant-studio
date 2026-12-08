@@ -51,7 +51,7 @@ export function HomeAnimation({ active = true }: { active?: boolean }) {
       src={source} width={1280} height={960} muted loop playsInline preload="auto" aria-hidden="true"
       onLoadedData={() => setReady(true)} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
       onError={() => { setFailed(true); setPlaying(false); }} /> : null}
-    {source && !reduced && !failed ? <button type="button" className="home-animation-toggle t-caption"
+    {source && !reduced && !failed ? <button type="button" className="home-animation-toggle t-caption" lang="en" translate="no"
       onClick={() => {
         if (playing) setPaused(true);
         else {
@@ -61,7 +61,8 @@ export function HomeAnimation({ active = true }: { active?: boolean }) {
         }
       }}>
       {playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
-      {t(playing ? "Mettre en pause" : "Lire")}
+      {/* These short controls intentionally stay in English in every locale. */}
+      {t(playing ? "Pause" : "Play", "en")}
     </button> : null}
   </div>;
 }

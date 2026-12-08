@@ -67,7 +67,9 @@ ne relance pas le film et ne télécharge pas la deuxième version. Le poster We
 adapté à l’écran est préchargé, prioritaire et présent avant le premier frame.
 Le bloc réserve son ratio, conserve toute l’image sans recadrage et n’a plus
 d’animation d’entrée retardée. Les inscriptions anglaises du GIF fourni sont conservées.
-Le bouton lecture/pause garde 44 px, le focus et les jetons existants. La lecture
+Le bouton affiche toujours « Play » ou « Pause », dans les huit langues. Son
+libellé est explicitement anglais et exclu de la traduction automatique du navigateur.
+Il garde 44 px, le focus et les jetons existants. La lecture
 s’arrête lorsque l’accueil ou l’onglet est masqué. Sous réduction des mouvements,
 seul le poster est affiché et aucune vidéo n’est chargée. Une erreur de lecture
 conserve également le poster. La description accessible suit les huit langues.
