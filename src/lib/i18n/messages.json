@@ -39111,6 +39111,15 @@
     "Mostra avviso",
     "注意事項を表示"
   ],
+  "Animation montrant la détection de proximité puis la détection du niveau d’un liquide.": [
+    "Animation showing proximity detection followed by liquid level detection.",
+    "展示接近检测及液位检测的动画。",
+    "Animation zur Näherungserkennung und anschließenden Füllstanderkennung.",
+    "Animación de detección de proximidad seguida de detección del nivel de un líquido.",
+    "Анимация обнаружения приближения и последующего определения уровня жидкости.",
+    "Animazione del rilevamento di prossimità seguito dal rilevamento del livello di un liquido.",
+    "近接検出と液面検出の仕組みを示すアニメーション。"
+  ],
   "Seuil de détection": [
     "Detection threshold",
     "检测阈值",

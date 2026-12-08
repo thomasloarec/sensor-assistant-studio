@@ -318,7 +318,7 @@ describe("Rendered discovery interactions", () => {
     let calls = 0; const v = render(<MagnetPlay onStart={() => calls++} />);
     fireEvent.click(v.getByRole("button", { name: "Trouver un capteur pour mon application" })); expect(calls).toBe(1);
     const home = readFileSync("src/routes/index.tsx", "utf8");
-    expect(home).toContain("<MagnetPlay onStart={openWorkspace} />");
+    expect(home).toContain("<HomeAnimation active={!started} />");
     expect(home).toContain("<DesignSpace"); expect(home).not.toContain("{started && <DesignSpace");
   });
   for (const locale of LANGUAGES) test(`${locale.id}: all controls and instructions translate without changing state`, () => {

@@ -1,0 +1,7 @@
+.home-animation { position: relative; aspect-ratio: 4 / 3; }
+.home-animation picture, .home-animation img { display: block; width: 100%; height: 100%; }
+.home-animation img, .home-animation-video { object-fit: contain; }
+.home-animation-video { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.home-animation-video[data-ready="true"] { opacity: 1; }
+.home-animation-toggle { position: absolute; top: .75rem; right: .75rem; display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: .5rem .75rem; border-radius: var(--r-pill); background: var(--surface); color: var(--foreground); box-shadow: var(--e-2); }
+.home-animation-toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }

@@ -1,5 +1,22 @@
 # Langage de design Standex DETECT
 
+### Animation d’accueil et sortie de l’aperçu — 8 décembre 2026
+
+La mention « Aperçu du parcours niveau » est retirée du choix et du questionnaire.
+Les réserves utiles à la simulation restent présentes.
+L’accueil remplace MagnetPlay par l’animation fournie (proximité puis niveau,
+12 secondes, ratio 4:3), encodée en MP4 H.264 silencieux avec démarrage progressif.
+Les fichiers 640/1280 sont choisis selon la largeur initiale ; un redimensionnement
+ne relance pas le film et ne télécharge pas la deuxième version. Le poster WebP
+adapté à l’écran est préchargé, prioritaire et présent avant le premier frame.
+Le bloc réserve son ratio, conserve toute l’image sans recadrage et n’a plus
+d’animation d’entrée retardée. Les inscriptions anglaises du GIF fourni sont conservées.
+Le bouton lecture/pause garde 44 px, le focus et les jetons existants. La lecture
+s’arrête lorsque l’accueil ou l’onglet est masqué. Sous réduction des mouvements,
+seul le poster est affiché et aucune vidéo n’est chargée. Une erreur de lecture
+conserve également le poster. La description accessible suit les huit langues.
+Aucun changement du bouton Start ou des parcours projet.
+
 ### Visuels immédiats du choix de capteur — 8 décembre 2026
 
 Les deux vignettes fixes de « Que souhaitez-vous détecter ? » sont des exports

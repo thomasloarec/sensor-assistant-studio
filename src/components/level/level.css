@@ -9,7 +9,6 @@
 .lv-step-short { display: none; }
 .lv-project-stepper { width: 100%; max-width: 76rem; margin-inline: auto; }
 .lv-embedded .project-stepper-sticky { top: 0; }
-.lv-preview { display: inline-flex; padding: .45rem .8rem; border-radius: var(--r-pill); background: var(--surface-tint); color: var(--primary); }
 .lv-intro { max-width: 72rem; margin: auto; padding: 2rem 2rem 5rem; }
 .lv-intro h1 { margin: .75rem 0 1rem; }
 .lv-choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2.5rem; }
