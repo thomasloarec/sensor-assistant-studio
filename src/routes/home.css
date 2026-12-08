@@ -12,9 +12,9 @@
   .home-process { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 1024px) {
-  .home-content { gap: clamp(2rem, 7svh, 5rem); padding-block: clamp(1.5rem, 4svh, 3rem); }
-  .home-overview { grid-template-columns: 1.08fr .92fr; gap: 2.5rem; }
-  .home-film { max-width: clamp(18rem, calc((100svh - 19rem) * 4 / 3), 34rem); justify-self: end; }
+  .home-content { width: min(88%, 76rem); max-width: none; padding-inline: 0; gap: clamp(2rem, 7svh, 5rem); padding-block: clamp(1.5rem, 4svh, 3rem); }
+  .home-overview { grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: clamp(2rem, 4vw, 3.5rem); }
+  .home-film { max-width: clamp(18rem, calc((100svh - 19rem) * 4 / 3), 34rem); justify-self: start; }
 }
 @media (min-width: 1024px) and (min-height: 800px) {
   .home-hero-copy h1 { font: var(--t-display-xl); }

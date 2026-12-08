@@ -25,6 +25,17 @@ niveau : il permet de revenir au choix. Il est absent du choix lui-même, où il
 renvoyait vers l’écran déjà ouvert et réservait une rangée inutile. Le titre du
 panneau et les autres commandes de navigation restent présents.
 
+### Accueil centré sur portable — 8 décembre 2026
+
+Dès 1024 px, le texte, le film et le bandeau des étapes partagent une largeur
+centrée de 88 % de la fenêtre, plafonnée à 76 rem. Les marges latérales sont
+ainsi plus généreuses sur portable, sans élargir le contenu sur grand écran.
+Le film se place au début de sa colonne : lorsque la hauteur disponible réduit
+sa taille, il reste proche du texte au lieu de glisser vers le bord droit.
+L’écart entre les colonnes évolue de 32 à 56 px. Les tailles du titre et des
+boutons, les espacements verticaux et la disposition empilée sous 1024 px sont
+conservés.
+
 ### Accueil compact et continu — 8 décembre 2026
 
 Le héros et les trois étapes partagent une section immersive couvrant au moins
