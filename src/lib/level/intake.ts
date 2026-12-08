@@ -40,7 +40,8 @@ export function intakeErrors(context: LevelContext) {
 export function seedConfiguration(context: LevelContext): LevelConfiguration {
   const height = finiteInput(context.tankHeight) ?? 100;
   const goal = (context.detectionGoal === "unknown" ? statedLevelGoal(context) : context.detectionGoal) === "low" ? "low" : "high";
-  const long = context.responsePriority === "movement";
+  // New proposals use LS01. Legacy LS02 configurations remain readable.
+  const long = false;
   const mounting = context.mountingAccess === "top" ? "top" : context.mountingAccess === "bottom" ? "bottom" : "support";
   let c: LevelConfiguration = { ...INITIAL_CONFIGURATION, pointsMm: [...INITIAL_CONFIGURATION.pointsMm],
     tankHeightMm: height, mountingHeightMm: height, mounting, closedWhen: goal,

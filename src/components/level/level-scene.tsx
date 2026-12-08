@@ -11,10 +11,10 @@ import { formatCm, formatPercent, formatLevel } from "@/lib/level/dimensions";
 import { FLOAT_HEIGHT_MM, floatCentres, horizontalFloatPosition, horizontalMountHeight, verticalMechanics, type Family, type LevelConfiguration } from "@/lib/level/configuration";
 import { SceneLoading, SceneUnavailable } from "./scene-loading";
 import { SceneFrameReady } from "./scene-frame-ready";
-import { LS05_ENVELOPE, markerLayout, sceneFrame, tankDimensions, verticalSensorX, type ProjectedMarker } from "@/lib/level/presentation";
+import { LS05_ENVELOPE, hasIllustratedBracket, markerLayout, sceneFrame, tankDimensions, verticalSensorX, type ProjectedMarker } from "@/lib/level/presentation";
 
 // Physical material colours are confined to the reconstructed scene, as in the existing workshop.
-const MAT = { pp: "#ebece3", pa: "#262b30", steel: "#adb6bd", tank: "#70838f", seal: "#22282c", water: "#75bdd8", oil: "#b7954a" };
+const MAT = { pp: "#ebece3", pa: "#262b30", steel: "#adb6bd", tank: "#70838f", seal: "#22282c", water: "#1683b5", oil: "#d88716" };
 function StudioLight() {
   const { gl, scene } = useThree();
   useEffect(() => {
@@ -143,7 +143,7 @@ function VerticalSensor({ config, family, level, material }: {
   const stops = mechanics.floats.flatMap(range => [range.lowerMm - FLOAT_HEIGHT_MM / 2 - .75, range.upperMm + FLOAT_HEIGHT_MM / 2 + .75])
     .sort((a, b) => a - b).filter((y, i, all) => i === 0 || y - all[i - 1]! > 2);
   return <group name={`level-sensor-${family}`} position={[verticalSensorX(config),0,0]}>
-    {config.mounting === "support" && datum < config.tankHeightMm - 1 ? <group name="adjustable-mount-support">
+    {hasIllustratedBracket(config) ? <group name="adjustable-mount-support">
       <mesh position={[-13.5, datum - .5, 0]} receiveShadow><boxGeometry args={[43, 1.5, 16]} />
         <meshStandardMaterial color={MAT.steel} metalness={.7} roughness={.3} /></mesh>
       <mesh position={[-34, datum + 6, 0]}><boxGeometry args={[1.5, 14, 16]} />
@@ -218,7 +218,7 @@ function FadingTankPanel({ width, height, depth, y, z = 0, water = false, oil = 
   },[width,height,depth]);
   useEffect(()=>()=>geometry.dispose(),[geometry]);
   return <mesh geometry={geometry} position={[0,y,z]} renderOrder={water?3:0}>
-    <meshStandardMaterial color={water ? oil ? MAT.oil : MAT.water : MAT.tank} vertexColors transparent opacity={water ? .20 : 1} metalness={water?0:.15} roughness={water ? .2 : .75} depthWrite={false} side={water ? FrontSide : DoubleSide} />
+    <meshStandardMaterial color={water ? oil ? MAT.oil : MAT.water : MAT.tank} vertexColors transparent opacity={water ? .48 : 1} metalness={water?0:.15} roughness={water ? .2 : .75} depthWrite={false} side={water ? FrontSide : DoubleSide} />
   </mesh>;
 }
 function Tank({ height, level, oil }: { height: number; level: number; oil: boolean }) {
@@ -228,6 +228,7 @@ function Tank({ height, level, oil }: { height: number; level: number; oil: bool
     <FadingTankPanel width={width} height={height} depth={2} y={height/2} z={-depth/2} />
     <mesh position={[-width/2,height/2,0]}><boxGeometry args={[2,height,depth]} /><meshStandardMaterial color={MAT.tank} metalness={.15} roughness={.75} transparent opacity={.85} depthWrite={false} /></mesh>
     <FadingTankPanel width={width-2} height={Math.max(.1,level)} depth={depth-2} y={Math.max(.1,level)/2} water oil={oil} />
+    {level > 0 ? <Line points={[[-width/2+1,level,depth/2], [width/2-2,level,depth/2]]} color={oil ? "#9b4e08" : "#075985"} lineWidth={2.5} renderOrder={4} depthTest={false} /> : null}
     {Array.from({ length: 11 }, (_, i) => <Line key={i} points={[[-width/2+5,i*height/10,-depth/2+2],[-width/2+(i%5===0?12:8),i*height/10,-depth/2+2]]} color="#4a5861" lineWidth={1} />)}
   </group>;
 }

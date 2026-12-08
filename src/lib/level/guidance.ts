@@ -1,4 +1,4 @@
-import { assessConfiguration, configurationIssues, contextErrors, distributePoints, fitStemToPoints,
+import { TUBULAR_LIMIT_NOTICE, architectureFamily, isCompact, assessConfiguration, configurationIssues, contextErrors, distributePoints, fitStemToPoints,
   horizontalPointBounds, mountingDatum, MAX_REACH_MM, MAX_TANK_HEIGHT_MM, resizeTank, setPointCount, type LevelConfiguration, type LevelContext, type Family } from "./configuration";
 
 export type Remedy = "one_point" | "vertical" | "horizontal_array" | "fit_stem" | "distribute" | "more_space" | "shorten" | "centre_point" | "liquid" | "custom" | "reset_zone";
@@ -33,8 +33,10 @@ export function configurationGuidance(context: LevelContext, c: LevelConfigurati
     return { message: "Ces niveaux peuvent être détectés séparément par des capteurs horizontaux. Prévoir un accès latéral à chaque hauteur.",
       actions: (canFit ? ["horizontal_array", "fit_stem", "custom"] : ["horizontal_array", "custom"]) as Remedy[] };
   }
+  if (c.orientation === "vertical" && c.mode === "points" && !isCompact(family ?? architectureFamily(c)) && c.tankHeightMm > MAX_REACH_MM)
+    return { message: TUBULAR_LIMIT_NOTICE, actions: ["custom"] as Remedy[] };
   if (c.mode === "continuous" && c.tankHeightMm > MAX_REACH_MM)
-    return { message: "Le suivi de toute cette hauteur dépasse les 200 cm de tige présentés. Préparer une étude spécifique, ou choisir une détection par points.", actions: ["custom"] as Remedy[] };
+    return { message: "Le suivi de toute cette hauteur dépasse les 150 cm de tige présentés. Préparer une étude spécifique, ou choisir une détection par points.", actions: ["custom"] as Remedy[] };
   if (c.reachMm > (c.mounting === "bottom" ? c.tankHeightMm : mountingDatum(c)) && c.orientation === "vertical")
     return { message: issues[0]!, actions: ["shorten", "custom"] as Remedy[] };
   if (c.reachMm > MAX_REACH_MM && c.orientation === "vertical")
@@ -47,7 +49,7 @@ export function configurationGuidance(context: LevelContext, c: LevelConfigurati
       ? "fit_stem" : c.count === 1 ? "reset_zone" : "more_space";
     const action: Remedy = disordered ? "distribute" : unreachable || c.count === 1 ? repair : "more_space";
     const corrected = applyRemedy(c, action);
-    // Do not offer a resize loop when the 2 m catalogue limit prevents recovery.
+    // Do not offer a resize loop when the 1.5 m Studio limit prevents recovery.
     const useful = JSON.stringify(corrected) !== JSON.stringify(c) && configurationIssues(corrected, assessConfiguration(context, corrected).selected?.family).length === 0;
     return { message: issues[0]!, actions: useful ? [action, "custom"] as Remedy[] : ["custom"] as Remedy[] };
   }

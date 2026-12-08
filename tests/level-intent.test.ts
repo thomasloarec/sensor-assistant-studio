@@ -86,7 +86,8 @@ describe("level intent, mounting and a shared float/signal model", () => {
         const c=seedConfiguration(context);
         if(access === "top" && goal === "low" && height === 10000) {
           expect(c.pointsMm).toEqual([2000]); expect(configurationIssues(c).length).toBeGreaterThan(0);
-        } else expect(configurationIssues(c)).toEqual([]);
+        } else if (access === "top" && goal === "low" && height > 1500) expect(configurationIssues(c).join(" ")).toContain("150 cm");
+        else expect(configurationIssues(c)).toEqual([]);
         for(const detectionHeight of ["0",String(height),"12.5"])
           expect(seedConfiguration({...context,detectionHeight})).toEqual(c);
       }

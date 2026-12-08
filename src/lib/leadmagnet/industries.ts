@@ -34,5 +34,8 @@ export interface IndustryResponsibility {
   country: string;
   industry: Industry;
   owner: string | null;
+  owners?: string[];
   version: number;
 }
+export const industryOwners = (responsibility: IndustryResponsibility | undefined) =>
+  responsibility?.owners ?? (responsibility?.owner ? [responsibility.owner] : []);

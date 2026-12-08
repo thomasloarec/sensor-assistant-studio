@@ -38,7 +38,7 @@ describe('interactive stem constraints', () => {
         expect(configurationIssues(c)).toEqual([]);
         expect(c.pointsMm).toHaveLength(count);
       }
-      c=constrainPointLayout(resizeTank(c,1900));expect(configurationIssues(c)).toEqual([]);
+      c=constrainPointLayout(resizeTank(c,1500));expect(configurationIssues(c)).toEqual([]);
     }
   });
 });

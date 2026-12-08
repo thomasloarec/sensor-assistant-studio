@@ -9,6 +9,10 @@ export function tankDimensions(height: number) {
   return { width: Math.max(110, Math.min(240, height * .7)), depth: 60 };
 }
 export function verticalSensorX(c: LevelConfiguration) { return c.mounting === "support" ? -tankDimensions(c.tankHeightMm).width / 2 + 35 : 0; }
+export const BRACKET_NOTICE = "Le support de fixation latéral est illustré à titre d’exemple et n’est pas fourni par Standex. Prévoir un support adapté à votre installation.";
+export function hasIllustratedBracket(c: LevelConfiguration) {
+  return c.orientation === "vertical" && c.mounting === "support" && c.mountingHeightMm < c.tankHeightMm - 1;
+}
 export interface ProjectedMarker { index: number; x: number; y: number; visible: boolean }
 /** Pack screen-space labels without changing their real measured heights.
  * If all labels cannot fit, the dedicated side rail scrolls instead of overlapping. */
