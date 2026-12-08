@@ -1,3 +1,4 @@
+import { BRACKET_NOTICE, hasIllustratedBracket } from "@/lib/level/presentation";
 import { WorkshopOnboarding } from "@/components/leadmagnet/workshop-onboarding";
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Droplets, Play, Pause, Pencil, ChevronDown } from "lucide-react";
@@ -28,7 +29,7 @@ import { getLocale, t } from "@/lib/i18n/core";
 import { useLocale } from "@/lib/i18n/react";
 import { architectureFamily, configurationIssues, contextErrors, FAMILY_LABELS,
   illustrativeReading, demonstrationMax, INITIAL_CONFIGURATION, INITIAL_CONTEXT, setPointCount, resizeTank, pointBounds, MAX_TANK_HEIGHT_MM,
-  constrainPointLayout, minimumTankHeight, reachBounds, setReach, fitStemToPoints, setDetectionGoal, setMounting, setTravelPreference, isCompact, mountingDatum, proposedContactForm,
+  constrainPointLayout, minimumTankHeight, reachBounds, setReach, fitStemToPoints, setDetectionGoal, setMounting, isCompact, mountingDatum, proposedContactForm,
   type LevelConfiguration, type LevelContext } from "@/lib/level/configuration";
 import { CableConnectionPanel, type CableLengthChoice, type ConnectorChoice } from "@/components/leadmagnet/cable-connection-panel";
 import { ConnectorPreferenceFields } from "@/components/leadmagnet/connector-preference-fields";
@@ -400,8 +401,11 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
               placeholder={t("Décrivez la machine, la cuve ou le réservoir, et l’action attendue.")}
               onChange={e => changeContext({ purpose: e.target.value })} /></Field> : question === 1 ? <>
               <SelectField label={t("Liquide")} value={context.fluid} options={fluids} onChange={v => changeContext({ fluid: v as LevelContext["fluid"] })} />
-              {context.fluid !== "unknown" ? <Field label={context.fluid === "water" ? t("Type d’eau et éventuels additifs") : t("Nom ou référence du liquide")}>
+              {context.fluid !== "unknown" ? <Field label={context.fluid === "water" ? t("Type d’eau et éventuels additifs") : t("Nom ou référence du liquide")} hint={t("Facultatif")}>
                 <Input value={context.fluidName} placeholder={context.fluid === "water" ? t("Eau du réseau, condensats, eau glycolée…") : t("Référence, composition…")} onChange={e => changeContext({ fluidName: e.target.value })} />
+              </Field> : null}
+              {["oil", "other"].includes(context.fluid) ? <Field label={t("Densité du liquide")} hint={t("Facultatif : indiquez la valeur, l’unité et, si connue, la température de référence.")}>
+                <Input value={context.fluidDensity ?? ""} onChange={e => changeContext({ fluidDensity: e.target.value })} />
               </Field> : null}
               <div className="lv-two-fields"><Field label={t("Température minimale (°C)")}><Input type="number" value={context.temperatureMin} placeholder={t("À définir")} onChange={e => changeContext({ temperatureMin: e.target.value })} /></Field>
                 <Field label={t("Température maximale (°C)")}><Input type="number" value={context.temperatureMax} placeholder={t("À définir")} onChange={e => changeContext({ temperatureMax: e.target.value })} /></Field></div>
@@ -409,6 +413,8 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
             </> : question === 2 ? <>
               <SelectField label={t("Accès pour installer le capteur")} value={context.mountingAccess} onChange={v => changeContext({ mountingAccess: v as LevelContext["mountingAccess"] })}
                 options={[["unknown", t("À définir")], ["free", t("Position de fixation libre")], ["top", t("Ouverture imposée en haut")], ["side", t("Accès par une paroi latérale")], ["bottom", t("Insertion par le fond")]]} />
+              <SelectField label={t("Type de fixation du capteur")} value={context.mountingMethod ?? "unknown"} onChange={v => changeContext({ mountingMethod: v as LevelContext["mountingMethod"] })}
+                options={[["unknown", t("À définir")], ["push_in", t("Par insertion (push-in)")], ["threaded", t("Filetée")], ["flanged", t("Par bride")], ["other", t("Autre")]]} />
               <Field label={t("Hauteur utile de la cuve (cm)")} hint={t("Du fond au niveau maximal du liquide. Les décimales sont acceptées, par exemple : 20,5 cm.")}><DimensionInput value={context.tankHeight} onChange={tankHeight => changeContext({ tankHeight })} /></Field>
               <Field label={t("Contraintes à connaître")} hint={t("Facultatif")}><Textarea rows={3} value={context.constraints} onChange={e => changeContext({ constraints: e.target.value })}
                 placeholder={t("Accès uniquement par le haut, nettoyage, liquide agité, espace étroit…")} /></Field>
@@ -437,15 +443,12 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
               </> : null}
               {context.detectionGoal === "multiple" ? <p className="t-caption text-muted-foreground">{t(context.tankHeight.trim() ? "Le pourcentage décrit la hauteur depuis le fond de la cuve, pas le volume de liquide." : "Renseignez la hauteur de cuve pour utiliser les pourcentages.")}</p> : null}
               {questionProblems.map(e => <p key={e} className="notice-danger t-body" role="alert">{t(e)}</p>)}
-              <SelectField label={t("Le liquide peut-il faire des vaguelettes ?")} value={context.responsePriority} onChange={v => changeContext({ responsePriority: v as LevelContext["responsePriority"] })}
-                options={[["unknown", t("À définir")], ["limit", t("Non, le niveau reste plutôt stable")], ["movement", t("Oui, de petits mouvements sont à ignorer")]]} />
-              <p className="t-caption text-muted-foreground">{t("Comme de l’eau qui clapote quand le réservoir bouge ou qu’une pompe démarre. Ces petits mouvements ne doivent pas provoquer d’alarme.")}</p>
             </>}
             {question === 2 ? questionProblems.map(e => <p key={e} className="notice-danger t-body" role="alert">{t(e)}</p>) : null}
           </div>
           <aside className="questionnaire-examples">
             {question === 3 && context.detectionGoal === "multiple" ? <IntakeTank context={context} onSelect={i => document.getElementById(`lv-intake-point-${i}`)?.querySelector("input")?.focus()} /> : null}
-            <NeedExamples key={question} questionKey={["level_application", "level_liquid", "level_installation", "level_detection"][question]!} />
+            {question < 3 ? <NeedExamples key={question} questionKey={["level_application", "level_liquid", "level_installation"][question]!} /> : null}
           </aside>
         </div>
         <div className="questionnaire-navigation lv-question-nav">
@@ -489,6 +492,7 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
                   {guidance?.actions.filter(action => action !== "custom").map(action => <Button key={action} variant="secondary" onClick={() => remedy(action)}>{t(REMEDY_LABELS[action])}</Button>)}
                 </LevelNotice>
               </div>}</div>
+            {signalAvailable && hasIllustratedBracket(config) ? <p className="notice-info t-caption m-3" role="note">{t(BRACKET_NOTICE)}</p> : null}
             {signalAvailable ? <div className="lv-playback">
               <div className="lv-between lv-playback-reading"><h2 className="t-title-s">{t("Faire varier le liquide")}</h2><output className="t-metric t-body lv-live-reading"><span><span className="lv-live-number">{formatAnimatedNumber(cmValue(Math.round(shownLevel)))}</span> cm</span><span aria-hidden="true">·</span><span><span className="lv-live-number">{formatAnimatedNumber(shownLevel / config.tankHeightMm * 100)}</span> %</span></output></div>
               <input type="range" className="lv-range" aria-label={t("Hauteur du liquide")} aria-valuetext={formatLevel(shownLevel,config.tankHeightMm)} min={0} max={cmValue(levelMax)} value={cmValue(shownLevel)} step={.01} onChange={e => { setPlaying(false); setLevel(Math.min(levelMax,Number(dimensionFromCm(e.target.value)))); }} />
@@ -527,15 +531,14 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
           }} />
           <p className="t-caption text-muted-foreground">{t("Changer la hauteur recale les points et le montage ; les dimensions des flotteurs restent fixes.")}</p>
           {config.orientation === "vertical" ? <><RangeField label={t("Longueur souhaitée sous fixation")} value={config.reachMm} {...reachBounds(config)} step={0.5} onChange={reachMm => changeConfig(setReach(config, reachMm),{reachMm})} />
-            <p className="t-caption text-muted-foreground">{t("La longueur de tige oriente la famille : plastique jusqu’à 25 cm, inox jusqu’à 200 cm. Le liquide et la température peuvent imposer l’inox.")}</p></> : null}
+            <p className="t-caption text-muted-foreground">{t("La longueur de tige oriente la famille : plastique jusqu’à 25 cm, inox jusqu’à 150 cm. Le liquide et la température peuvent imposer l’inox.")}</p></> : null}
           {config.mode === "points" ? <SelectField label={t("Points de détection souhaités")} value={String(config.count)} onChange={v => { setPlaying(false); setConfig(c => constrainPointLayout(setPointCount(c, Number(v)))); recordEdits({count:Number(v)}); }}
             options={Array.from({ length: 12 }, (_, i) => [String(i + 1), `${i + 1} ${t(i === 0 ? "point" : "points")}`] as const)} /> :
             <p className="t-caption">{t("La tige est étendue à la hauteur de la cuve pour illustrer le suivi du niveau. La plage réellement mesurable reste à confirmer.")}</p>}
           {config.mode === "points" ? <p className="t-caption text-muted-foreground">{t("Changer le nombre répartit les points et allonge la tige si nécessaire.")}</p> : null}
           {config.mode === "points" && config.count === 1 ? <Field group label={t("Niveau à détecter")}><Choice label={t("Niveau à détecter")} value={config.closedWhen} onChange={goal => changeConfig(setDetectionGoal(config, goal),{closedWhen:goal})}
             options={[["high", t("Niveau haut")], ["low", t("Niveau bas")]]} /></Field> : null}
-          {config.orientation === "vertical" && config.mode === "points" && config.count === 1 ? <SelectField label={t("Le liquide peut-il faire des vaguelettes ?")} value={config.travelPreference} onChange={v => changeConfig(setTravelPreference(config, v as "short" | "long"),{travelPreference:v as "short"|"long"})}
-            options={[["short", t("Non, le niveau reste plutôt stable")], ["long", t("Oui, de petits mouvements sont à ignorer")]]} /> : null}
+
           {config.mode === "points" ? <>
             <p className="t-caption text-muted-foreground">{t("Les points restent dans la zone accessible à la tige. Raccourcir la tige recale leurs positions.")}</p>
             <div className="lv-field"><h3 className="t-body font-semibold">{t("Position des points")}</h3><p className="t-caption text-muted-foreground">{t("Du haut vers le bas, comme dans la cuve. P1 reste le point le plus bas.")}</p></div>

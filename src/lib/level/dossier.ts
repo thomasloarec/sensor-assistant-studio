@@ -1,3 +1,4 @@
+import { BRACKET_NOTICE, hasIllustratedBracket } from "./presentation";
 import { z } from "zod";
 import { FAMILY_LABELS, proposedContactForm, type LevelContext, type LevelConfiguration } from "./configuration";
 import { assessLevelProject, levelRequirements } from "./requirements";
@@ -12,6 +13,7 @@ export const levelStudySchema = z.object({
   version: z.literal(1),
   context: z.object({
     fluid:z.enum(["water","oil","other","unknown"]), fluidName:z.string(),
+    fluidDensity:z.string().optional(), mountingMethod:z.enum(["unknown","push_in","threaded","flanged","other"]).optional(),
     temperatureMin:z.string(), temperatureMax:z.string(), purpose:z.string(),
     tank:z.enum(["vented","pressurised","unknown"]), pressure:z.string().optional(), bodyExposure:z.enum(["permanent","intermittent","unknown"]),
     cableExposure:z.enum(["dry","wet","unknown"]), constraints:z.string(),
@@ -54,12 +56,13 @@ export function levelProjectFacts(study:LevelStudy,tr:Translator):[string,string
   return [
     [tr("Application"),c.purpose||unknown],
     [tr("Liquide"),c.fluidName||tr(c.fluid==="water"?"Eau":c.fluid==="oil"?"Huile":c.fluid==="other"?"Autre liquide":"À définir")],
+    ...(["oil","other"].includes(c.fluid) && c.fluidDensity?.trim() ? [[tr("Densité du liquide"), c.fluidDensity] as [string,string]] : []),
+    [tr("Type de fixation du capteur"),tr(c.mountingMethod === "push_in" ? "Par insertion (push-in)" : c.mountingMethod === "threaded" ? "Filetée" : c.mountingMethod === "flanged" ? "Par bride" : c.mountingMethod === "other" ? "Autre" : "À définir")],
     [tr("Températures"),`${c.temperatureMin||"?"} ${tr("à")} ${c.temperatureMax||"?"} °C`],
     [tr("Cuve"),tr(c.tank==="vented"?"À pression atmosphérique":c.tank==="pressurised"?"Sous pression ou sous vide":"À définir")],
     ...(c.tank === "pressurised" && c.pressure?.trim() ? [[tr("Pression ou vide annoncé"), c.pressure] as [string,string]] : []),
     [tr("Immersion du corps du capteur"),tr(c.bodyExposure==="permanent"?"En permanence":c.bodyExposure==="intermittent"?"Par intermittence":"À définir")],
     [tr("Sortie de câble et câble"),tr(c.cableExposure==="wet"?"Seront immergés, même occasionnellement":c.cableExposure==="dry"?"Restent hors du liquide":"À définir")],
-    [tr("Le liquide peut-il faire des vaguelettes ?"),tr(c.responsePriority==="movement"?"Oui, de petits mouvements sont à ignorer":c.responsePriority==="limit"?"Non, le niveau reste plutôt stable":"À définir")],
     ...(c.detectionGoal==="multiple"&&!study.customRequest?[[tr("Niveaux demandés"),(c.detectionHeights??[]).map(p=>p.trim()?formatLevel(Number(p),Number(c.tankHeight)||100):unknown).join(" ; ")||unknown] as [string,string]]:[]),
   ];
 }
@@ -86,6 +89,7 @@ export function levelTechnicalFacts(d:Pick<DesignDossier,"levelStudy"|"cabling"|
     [tr("Câble"),study.cableLengthMm===null?tr("À définir"):formatCm(study.cableLengthMm)+" cm"],
     [tr("Choix de longueur"),tr(d.cabling.lengthChoice==="standard_to_confirm"?"Standard":d.cabling.lengthChoice==="custom_to_confirm"?"Sur mesure":"À définir")],
     [tr("Terminaison"),study.connectorChoice==="undecided"?tr("À définir"):study.connectorChoice==="bare"?tr("Fils nus"):d.termination.kind==="bare_leads"?tr("À confirmer avec Standex"):tr(terminationLabel(d.termination))],
+    ...(hasIllustratedBracket(c) ? [[tr("Support de fixation"), tr(BRACKET_NOTICE)] as [string,string]] : []),
     [tr("À retenir"),tr("Illustration du besoin")+" · "+tr("Seuils à confirmer par Standex")],
     ...(assessment.warnings.length ? [[tr("Points à préciser"), assessment.warnings.map(message=>tr(message)).join("\n")]] as [string,string][] : []),
   ];

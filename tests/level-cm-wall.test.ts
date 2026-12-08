@@ -35,7 +35,7 @@ test('horizontal point slider endpoints and intermediate values remain physicall
 });
 test('filling reaches the mounting plane beyond upper float stops without wetting the cable entry',()=>{
   const configurations:LevelConfiguration[]=[];
-  for(const height of [100,490,2000]) for(const goal of ['high','low'] as const) for(const access of ['free','top'] as const)
+  for(const height of [100,490,1500]) for(const goal of ['high','low'] as const) for(const access of ['free','top'] as const)
     configurations.push(seedConfiguration({...INITIAL_CONTEXT,tankHeight:String(height),detectionGoal:goal,mountingAccess:access}));
   configurations.push(seedConfiguration({...INITIAL_CONTEXT,tankHeight:'2000',detectionGoal:'high',detectionHeight:'1900'}));
   configurations.push(fitStemToPoints({...INITIAL_CONFIGURATION,mode:'continuous',tankHeightMm:490}));

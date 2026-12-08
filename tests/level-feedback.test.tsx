@@ -86,14 +86,14 @@ test("reset clears old custom state, points, pressure and answers",async()=>{
   expect(edits.at(-1)?.levelStudy?.customRequest).toBeUndefined();
   expect(edits.at(-1)?.levelStudy?.context.pressure).toBeUndefined();
 });
-test("invalid multiple heights appear before the wave question",async()=>{
+test("invalid multiple heights remain visible without the removed wave question",async()=>{
   const {view,click}=await setup();await click("Retour à mon besoin");
   await click("Continuer");await click("Continuer");await click("Continuer");
   await act(async()=>fireEvent.change(view.getByLabelText("Niveau à détecter"),{target:{value:"multiple"}}));
   await change(view.getByRole("textbox",{name:"Point 1 (cm)"}),"20");
   await change(view.getByRole("textbox",{name:"Point 2 (cm)"}),"5");
-  const error=view.getByRole("alert"),waves=view.getByLabelText("Le liquide peut-il faire des vaguelettes ?");
-  expect(error.compareDocumentPosition(waves) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(view.getByRole("alert")).toBeTruthy();
+  expect(view.queryByLabelText("Le liquide peut-il faire des vaguelettes ?")).toBeNull();
   expect(view.getByRole("button",{name:"Ouvrir le configurateur"}).hasAttribute("disabled")).toBe(true);
 });
 test("pressure is optional, roundtrips and is included in shared review/PDF facts only for pressure tanks",()=>{

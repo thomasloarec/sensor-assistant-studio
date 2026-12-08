@@ -139,7 +139,6 @@ export function SiteLocation({
                 onClick={() => onChange(cityBusiness(c))}
               >
                 {c.name} · {c.region_name}
-                {c.district ? " · " + c.district : ""}
               </Button>
             </li>
           ))}

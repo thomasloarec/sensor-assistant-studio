@@ -4,6 +4,8 @@ export type Fluid = "water" | "oil" | "other" | "unknown";
 export interface LevelContext {
   fluid: Fluid;
   fluidName: string;
+  fluidDensity?: string | undefined;
+  mountingMethod?: "unknown" | "push_in" | "threaded" | "flanged" | "other" | undefined;
   temperatureMin: string;
   temperatureMax: string;
   purpose: string;
@@ -48,9 +50,10 @@ export const INITIAL_CONFIGURATION: LevelConfiguration = {
   tankHeightMm: 100, pointsMm: [93], pointsPerFloat: 2, closedWhen: "high",
   connection: "standard", custom: false, customDescription: "",
 };
-/** Series drawings, p.1: LS04 80–250 mm and LS05 80–2000 mm.
- * These are the preview's reach limits, not maximum tank dimensions in service. */
-export const MAX_REACH_MM = 2000;
+/** Studio self-service limit requested by engineering; not a catalogue rating.
+ * Larger vertical tubular/continuous applications require a Standex study. */
+export const MAX_REACH_MM = 1500;
+export const TUBULAR_LIMIT_NOTICE = "Au-delà de 150 cm de hauteur de cuve, un capteur vertical tubulaire demande une étude avec Standex. Une détection ponctuelle LS01 ou LS03 reste possible.";
 // Preview viewport limit, independent of the catalogue's maximum stem length.
 export const MAX_TANK_HEIGHT_MM = 10000;
 export const MAX_PLASTIC_REACH_MM = 250;
@@ -138,7 +141,7 @@ export function assessFamily(family: Family, context: LevelContext, c: LevelConf
     excluded = true; reasons.push("La longueur souhaitée dépasse la plage illustrée du LS04 ; extensions à étudier.");
   }
   if (family === "LS05" && c.reachMm > MAX_REACH_MM) {
-    excluded = true; reasons.push("La tige dépasse 200 cm. Réduire sa longueur ou demander une forme spécifique.");
+    excluded = true; reasons.push("La tige dépasse 150 cm. Réduire sa longueur ou demander une forme spécifique.");
   }
   if (family === "LS04" && Math.ceil(c.count / c.pointsPerFloat) > 6) {
     excluded = true; reasons.push("Le LS04 est limité à six flotteurs ; essayer deux points par flotteur ou une autre famille.");
@@ -412,9 +415,11 @@ export function configurationIssues(c: LevelConfiguration, family: Family = arch
   if (c.orientation === "vertical" && c.reachMm > (c.mounting === "bottom" ? c.tankHeightMm : mountingDatum(c)) + .001)
     problems.push("La tige dépasse le fond de la cuve. Raccourcir la tige ou augmenter la hauteur de la cuve.");
   if (c.orientation === "vertical" && c.reachMm > MAX_REACH_MM)
-    problems.push("La tige dépasse 200 cm. Réduire sa longueur ou demander une forme spécifique.");
+    problems.push("La tige dépasse 150 cm. Réduire sa longueur ou demander une forme spécifique.");
   if (c.orientation === "vertical" && c.mode === "continuous" && c.tankHeightMm > MAX_REACH_MM)
-    problems.push("Le suivi de toute cette hauteur dépasse les 200 cm de tige présentés. Préparer une étude spécifique, ou choisir une détection par points.");
+    problems.push("Le suivi de toute cette hauteur dépasse les 150 cm de tige présentés. Préparer une étude spécifique, ou choisir une détection par points.");
+  if (c.orientation === "vertical" && c.mode === "points" && !isCompact(family) && c.tankHeightMm > MAX_REACH_MM)
+    problems.push(TUBULAR_LIMIT_NOTICE);
   if (c.orientation === "horizontal" && c.mode === "continuous")
     problems.push("La mesure continue demande ici un capteur vertical. Passer en vertical ou choisir un seul point en horizontal.");
   else if (c.orientation === "horizontal" && c.pointsMm.some((p, i) => p < horizontalPointBounds(c, i).min || p > horizontalPointBounds(c, i).max))

@@ -158,7 +158,7 @@ test("operator monitor follows resizes and explicit repairs across point, horizo
   const monitor = view.getByRole("complementary", { name: "Moniteur de niveau" });
   expect(monitor.querySelectorAll("input, select, textarea, button")).toHaveLength(0);
   expect([...monitor.querySelectorAll("li .t-body")].map(el => el.textContent)).toEqual(["P4 · Niveau haut", "P3 · Niveau intermédiaire", "P2 · Niveau intermédiaire", "P1 · Niveau bas"]);
-  for (const height of [60, 200, 6]) {
+  for (const height of [60, 150, 6]) {
     await changeInput(view.getByRole("slider", { name: "Hauteur utile de la cuve" }), String(height));
     expect(view.queryByText("Lecture en attente")).toBeNull();
     const points = [1,2,3,4].map(n => Number((view.getByRole("slider", { name: `Point ${n}`, exact: true }) as HTMLInputElement).value));

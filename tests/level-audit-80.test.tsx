@@ -16,8 +16,8 @@ async function input(element:HTMLElement,value:string){
   await act(async()=>{setter.call(element,value);props.onChange({target:element});});
 }
 const issueById:Record<string,keyof typeof messages>={L002:"empty",L003:"inferred",L004:"empty",L005:"scope",L006:"scope",L007:"solid",L008:"magnetic",L009:"magnetic",L010:"movement",L030:"hygiene",L031:"certification",L032:"viscosity",L072:"certification",L073:"load",L074:"certification",L075:"accessClosed",L076:"precision",L078:"freezing",L079:"access",L080:"goal"};
-const noFamily=new Set(["L002","L004","L005","L006","L007","L008","L009","L010","L018","L047","L060","L075","L078","L079","L080"]);
-const extraFamilies:Record<string,string>={L003:"LS01",L019:"LS04",L020:"LS04",L021:"LS04",L022:"LS04",L025:"LS04",L026:"LS04",L029:"LS04",L030:"LS04",L031:"LS04",L032:"LS04",L033:"LS04",L034:"LS04",L035:"LS04",L036:"LS04",L037:"LS04",L038:"LS04",L042:"LS04",L043:"LS04",L044:"LS04",L045:"LS05",L046:"LS05",L058:"LS02",L061:"LS04",L062:"LS05",L063:"LS05",L064:"2 × LS03",L068:"LS04",L071:"LS05",L072:"LS04",L073:"LS04",L074:"LS04",L076:"LS05",L077:"LS04"};
+const noFamily=new Set(["L002","L004","L005","L006","L007","L008","L009","L010","L018","L046","L047","L060","L063","L075","L078","L079","L080"]);
+const extraFamilies:Record<string,string>={L003:"LS01",L019:"LS04",L020:"LS04",L021:"LS04",L022:"LS04",L025:"LS04",L026:"LS04",L029:"LS04",L030:"LS04",L031:"LS04",L032:"LS04",L033:"LS04",L034:"LS04",L035:"LS04",L036:"LS04",L037:"LS04",L038:"LS04",L042:"LS04",L043:"LS04",L044:"LS04",L045:"LS05",L046:"LS05",L058:"LS04",L061:"LS04",L062:"LS05",L063:"LS05",L064:"2 × LS03",L068:"LS04",L071:"LS05",L072:"LS04",L073:"LS04",L074:"LS04",L076:"LS05",L077:"LS04"};
 
 for(const scenario of cases) test(`${scenario.id} — ${scenario.name}`,async()=>{
   setLocale("fr"); const view=render(<LevelJourney active={false}/>); const data=scenario.input;
@@ -30,7 +30,7 @@ for(const scenario of cases) test(`${scenario.id} — ${scenario.name}`,async()=
   await click("Configurer un capteur de niveau");
   await input(view.getByLabelText("Votre application"),data.purpose); await click("Continuer");
   await select("Liquide",data.fluid);
-  if(data.fluid!=="À définir") await input(view.getByLabelText(data.fluid==="Eau"?"Type d’eau et éventuels additifs":"Nom ou référence du liquide"),data.fluidName);
+  if(data.fluid!=="À définir") await input(view.getByRole("textbox",{name:data.fluid==="Eau"?/^Type d’eau et éventuels additifs/:/^Nom ou référence du liquide/}),data.fluidName);
   await input(view.getByLabelText("Température minimale (°C)"),data.min); await input(view.getByLabelText("Température maximale (°C)"),data.max);
   const block = async(step:number) => {
     expect((view.getByRole("button",{name:step===4?"Ouvrir le configurateur":"Continuer",exact:true}) as HTMLButtonElement).disabled).toBe(true);
@@ -47,7 +47,7 @@ for(const scenario of cases) test(`${scenario.id} — ${scenario.name}`,async()=
   await input(view.getByRole("textbox",{name:/^Contraintes à connaître/}),data.constraints);
   await select("Cuve",data.tank);await select("Immersion du corps du capteur",data.body);await select("Sortie de câble et câble",data.cable);
   if(scenario.expect.blockedAt===3) {await block(3);return;}
-  await click("Continuer");await select("Niveau à détecter",data.goal);await select("Le liquide peut-il faire des vaguelettes ?",data.waves);
+  await click("Continuer");await select("Niveau à détecter",data.goal);
   if(data.count) {
     await select("Combien de niveaux faut-il détecter ?",String(data.count));
     const values=data.points??data.percents??[]; const unit=data.percents?"%":"cm";

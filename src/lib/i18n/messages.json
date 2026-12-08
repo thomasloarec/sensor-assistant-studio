@@ -38894,5 +38894,140 @@
     "Укажите уровни снизу вверх без повторов, от 0 % до 100 % высоты резервуара.",
     "Indicate i livelli dal basso verso l’alto, senza duplicati, tra lo 0% e il 100% dell’altezza del serbatoio.",
     "タンクの高さの0〜100%の範囲で、重複せず下から上の順に液位を入力してください。"
+  ],
+  "La longueur de tige oriente la famille : plastique jusqu’à 25 cm, inox jusqu’à 150 cm. Le liquide et la température peuvent imposer l’inox.": [
+    "Stem length guides the family: plastic up to 25 cm, stainless steel up to 150 cm. The liquid and temperature may require stainless steel.",
+    "探杆长度决定系列：塑料最长25厘米，不锈钢最长150厘米。液体和温度可能要求使用不锈钢。",
+    "Die Stablänge bestimmt die Baureihe: Kunststoff bis 25 cm, Edelstahl bis 150 cm. Flüssigkeit und Temperatur können Edelstahl erfordern.",
+    "La longitud orienta la familia: plástico hasta 25 cm, acero inoxidable hasta 150 cm. El líquido y la temperatura pueden exigir acero inoxidable.",
+    "Длина штока определяет серию: пластик до 25 см, нержавеющая сталь до 150 см. Жидкость и температура могут потребовать нержавеющую сталь.",
+    "La lunghezza orienta la famiglia: plastica fino a 25 cm, acciaio inox fino a 150 cm. Liquido e temperatura possono richiedere acciaio inox.",
+    "ロッド長によりシリーズを選びます。樹脂は25 cm、ステンレスは150 cmまで。液体と温度によりステンレスが必要な場合があります。"
+  ],
+  "La tige dépasse 150 cm. Réduire sa longueur ou demander une forme spécifique.": [
+    "The stem exceeds 150 cm. Reduce its length or request a custom shape.",
+    "杆长超过150厘米。请缩短杆长或申请定制形状。",
+    "Der Stab ist länger als 150 cm. Verkürzen Sie ihn oder fragen Sie eine Sonderform an.",
+    "La varilla supera los 150 cm. Reduzca su longitud o solicite una forma específica.",
+    "Длина штока превышает 150 см. Уменьшите длину или запросите специальную форму.",
+    "Lo stelo supera i 150 cm. Riduci la lunghezza o richiedi una forma specifica.",
+    "軸が150 cmを超えています。長さを短くするか、専用形状をご依頼ください。"
+  ],
+  "Le suivi de toute cette hauteur dépasse les 150 cm de tige présentés. Préparer une étude spécifique, ou choisir une détection par points.": [
+    "Tracking this entire height exceeds the illustrated 150 cm stem limit. Request a specific study or choose point detection.",
+    "监测整个高度超出了所展示的150厘米杆长范围。请申请专项研究或选择点位检测。",
+    "Die Erfassung der gesamten Höhe überschreitet die dargestellte Stablänge von 150 cm. Eine Sonderauslegung anfragen oder Punkterfassung wählen.",
+    "Medir toda esta altura supera los 150 cm de varilla presentados. Solicite un estudio específico o elija detección por puntos.",
+    "Измерение по всей высоте превышает показанную длину штока 150 см. Нужна специальная проработка или точечное обнаружение.",
+    "La misura dell’intera altezza supera i 150 cm di stelo illustrati. Richiedere uno studio specifico o scegliere il rilevamento a punti.",
+    "全高の測定は表示している150 cmのステム範囲を超えます。個別検討を依頼するか、ポイント検出を選んでください。"
+  ],
+  "Densité du liquide": [
+    "Liquid density",
+    "液体密度",
+    "Flüssigkeitsdichte",
+    "Densidad del líquido",
+    "Плотность жидкости",
+    "Densità del liquido",
+    "液体の密度"
+  ],
+  "Facultatif : indiquez la valeur, l’unité et, si connue, la température de référence.": [
+    "Optional: enter the value, unit and, if known, reference temperature.",
+    "可选：填写数值、单位及已知的参考温度。",
+    "Optional: Wert, Einheit und, falls bekannt, Bezugstemperatur angeben.",
+    "Opcional: indique el valor, la unidad y, si se conoce, la temperatura de referencia.",
+    "Необязательно: укажите значение, единицу и, если известна, опорную температуру.",
+    "Facoltativo: indicare valore, unità e, se nota, temperatura di riferimento.",
+    "任意：値、単位、および分かる場合は基準温度を入力してください。"
+  ],
+  "Type de fixation du capteur": [
+    "Sensor mounting method",
+    "传感器安装方式",
+    "Befestigungsart des Sensors",
+    "Tipo de fijación del sensor",
+    "Способ крепления датчика",
+    "Tipo di fissaggio del sensore",
+    "センサーの取付方法"
+  ],
+  "Par insertion (push-in)": [
+    "Push-in",
+    "插入式",
+    "Einsteckmontage (Push-in)",
+    "Por inserción (push-in)",
+    "Вставное (push-in)",
+    "A inserimento (push-in)",
+    "差し込み式（Push-in）"
+  ],
+  "Filetée": [
+    "Threaded",
+    "螺纹式",
+    "Gewindemontage",
+    "Roscada",
+    "Резьбовое",
+    "Filettato",
+    "ねじ式"
+  ],
+  "Par bride": [
+    "Flanged",
+    "法兰式",
+    "Flanschmontage",
+    "Con brida",
+    "Фланцевое",
+    "A flangia",
+    "フランジ式"
+  ],
+  "Support de fixation": [
+    "Mounting bracket",
+    "安装支架",
+    "Montagehalterung",
+    "Soporte de montaje",
+    "Монтажный кронштейн",
+    "Staffa di montaggio",
+    "取付ブラケット"
+  ],
+  "Le support de fixation latéral est illustré à titre d’exemple et n’est pas fourni par Standex. Prévoir un support adapté à votre installation.": [
+    "The side mounting bracket is shown for illustration only and is not supplied by Standex. Provide a bracket suitable for your installation.",
+    "侧面安装支架仅用于示意，不由 Standex 提供。请为您的安装准备合适的支架。",
+    "Die seitliche Montagehalterung dient nur zur Veranschaulichung und wird nicht von Standex geliefert. Eine geeignete Halterung ist bauseits vorzusehen.",
+    "El soporte lateral se muestra solo a modo ilustrativo y no lo suministra Standex. Prevea un soporte adecuado para su instalación.",
+    "Боковой кронштейн показан только для иллюстрации и не поставляется Standex. Предусмотрите подходящий кронштейн для вашей установки.",
+    "La staffa laterale è mostrata solo a scopo illustrativo e non è fornita da Standex. Prevedere una staffa adatta alla propria installazione.",
+    "側面の取付ブラケットは説明用の例であり、Standexの供給品ではありません。設置条件に適したブラケットをご用意ください。"
+  ],
+  "Au-delà de 150 cm de hauteur de cuve, un capteur vertical tubulaire demande une étude avec Standex. Une détection ponctuelle LS01 ou LS03 reste possible.": [
+    "Above a tank height of 150 cm, a vertical tubular sensor requires a study with Standex. Single-point detection with LS01 or LS03 remains possible.",
+    "储罐高度超过150厘米时，立式管状传感器需要与Standex开展研究。仍可使用LS01或LS03进行单点检测。",
+    "Bei einer Tankhöhe über 150 cm erfordert ein vertikaler Rohrsensor eine Prüfung mit Standex. Eine Einzelpunkterfassung mit LS01 oder LS03 bleibt möglich.",
+    "Para una altura de depósito superior a 150 cm, un sensor tubular vertical requiere un estudio con Standex. Sigue siendo posible detectar un punto con LS01 o LS03.",
+    "При высоте бака более 150 см вертикальный трубчатый датчик требует проработки со Standex. Одноточечное обнаружение с LS01 или LS03 остаётся возможным.",
+    "Oltre 150 cm di altezza del serbatoio, un sensore tubolare verticale richiede uno studio con Standex. Resta possibile il rilevamento di un singolo punto con LS01 o LS03.",
+    "タンク高さが150 cmを超える場合、垂直管状センサーはStandexとの検討が必要です。LS01またはLS03による単一点検知は引き続き可能です。"
+  ],
+  "Spécialiste déclaré dans ce pays": [
+    "Registered specialist in this country",
+    "该国家登记的行业专员",
+    "Zugeordneter Spezialist in diesem Land",
+    "Especialista asignado en este país",
+    "Назначенный специалист в этой стране",
+    "Specialista assegnato in questo paese",
+    "この国に登録された専門担当者"
+  ],
+  "Les spécialistes de l’industrie sont prioritaires. Si plusieurs sont déclarés, celui qui couvre la région du prospect est retenu ; sinon, le premier spécialiste reste le contact par défaut. Sans spécialiste, la géographie s’applique.": [
+    "Industry specialists take priority. If several are registered, the specialist covering the prospect’s region is selected; otherwise, the first specialist remains the default contact. Without a specialist, geographical routing applies.",
+    "行业专员优先。若登记了多位专员，则选择负责潜在客户所在地区的专员；否则，首位专员仍为默认联系人。若无专员，则按地理区域分配。",
+    "Branchenspezialisten haben Vorrang. Bei mehreren Spezialisten wird der für die Region des Interessenten zuständige gewählt; andernfalls bleibt der erste Spezialist Standardkontakt. Ohne Spezialisten gilt die geografische Zuordnung.",
+    "Los especialistas del sector tienen prioridad. Si hay varios, se elige al que cubre la región del prospecto; en caso contrario, el primero sigue siendo el contacto predeterminado. Sin especialista, se aplica la asignación geográfica.",
+    "Приоритет у отраслевых специалистов. Если их несколько, выбирается специалист региона потенциального клиента; иначе первым контактом остаётся первый специалист. Без специалиста применяется географическое распределение.",
+    "Gli specialisti del settore hanno priorità. Se sono più di uno, viene scelto chi copre la regione del potenziale cliente; altrimenti il primo resta il contatto predefinito. In assenza di specialisti si applica la ripartizione geografica.",
+    "業界専門担当者が優先されます。複数いる場合は見込み顧客の地域を担当する専門担当者が選ばれ、それ以外は最初の専門担当者が既定の窓口となります。専門担当者がいない場合は地域に基づいて割り当てます。"
+  ],
+  "Autre": [
+    "Other",
+    "其他",
+    "Andere",
+    "Otro",
+    "Другое",
+    "Altro",
+    "その他"
   ]
 }

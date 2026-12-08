@@ -15,7 +15,7 @@ describe("level viewport and requested thresholds", () => {
   test("continuous resize chains preserve full reach without floating-point floor errors", () => {
     for (const mounting of ["support", "top", "bottom"] as const) {
       let c = fitStemToPoints({...INITIAL_CONFIGURATION, mode:"continuous", mounting});
-      for (const height of [60,70,80,90,100,110,490,600,1900,2000,60,490]) {
+      for (const height of [60,70,80,90,100,110,490,600,1490,1500,60,490]) {
         c = resizeTank(c, height);
         expect(configurationIssues(c)).toEqual([]);
         expect(c.reachMm).toBe(height);
@@ -23,8 +23,8 @@ describe("level viewport and requested thresholds", () => {
       }
     }
     let c = fitStemToPoints({...INITIAL_CONFIGURATION, mode:"continuous"});
-    for(let h=60; h<=2000; h+=10) { c=resizeTank(c,h); expect(configurationIssues(c)).toEqual([]); }
-    c = resizeTank(c,10000); expect(configurationIssues(c).join(" ")).toContain("200 cm");
+    for(let h=60; h<=1500; h+=10) { c=resizeTank(c,h); expect(configurationIssues(c)).toEqual([]); }
+    c = resizeTank(c,10000); expect(configurationIssues(c).join(" ")).toContain("150 cm");
     c = resizeTank(c,490); expect(c.reachMm).toBe(490); expect(configurationIssues(c)).toEqual([]);
   });
   test("cm input round trips into canonical mm and supports tanks beyond the stem range", () => {

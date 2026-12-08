@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getLocale, t } from "@/lib/i18n/core";
 import { useLocale } from "@/lib/i18n/react";
 import { industryDisplayName } from "@/lib/leadmagnet/industry-labels";
-import { INDUSTRIES } from "@/lib/leadmagnet/industries";
+import { INDUSTRIES, industryOwners } from "@/lib/leadmagnet/industries";
 import { COUNTRY_CODES } from "@/lib/leadmagnet/sales-contact";
 import { countryDisplayName } from "@/lib/leadmagnet/country-labels";
 import type { SalesOverview } from "@/lib/leadmagnet/territories";
@@ -28,7 +28,7 @@ export function IndustrySettings({
   const [country, setCountry] = useState("");
   const [industry, setIndustry] = useState("");
   const [review, setReview] = useState<{
-    owner: string | null;
+    owners: string[];
     version: number;
     remove: boolean;
   } | null>(null);
@@ -39,7 +39,8 @@ export function IndustrySettings({
     return p ? personFullName(p) : t("Responsable géographique");
   };
   const current = data.industries?.find((i) => i.country === country && i.industry === industry);
-  const assigned = data.industries?.filter((i) => i.owner === person.id) ?? [];
+  const owners = industryOwners(current);
+  const assigned = data.industries?.filter((i) => industryOwners(i).includes(person.id)) ?? [];
   const choices = COUNTRY_CODES.map((code) => ({ code, name: countryName(code) })).sort((a, b) =>
     a.name.localeCompare(b.name, getLocale()),
   );
@@ -49,7 +50,7 @@ export function IndustrySettings({
       <h4 className="t-title-s">{t("Responsabilités par industrie")}</h4>
       <p className="t-body">
         {t(
-          "Une responsabilité par industrie s’applique au pays entier et prime sur la répartition géographique. Sans exception, le responsable géographique prend le relais.",
+          "Les spécialistes de l’industrie sont prioritaires. Si plusieurs sont déclarés, celui qui couvre la région du prospect est retenu ; sinon, le premier spécialiste reste le contact par défaut. Sans spécialiste, la géographie s’applique.",
         )}
       </p>
       <section className="space-y-3" aria-label={t("Responsabilités actives")}>
@@ -65,7 +66,7 @@ export function IndustrySettings({
                   <p className="t-title-s">
                     {countryName(i.country)} · {industryDisplayName(i.industry)}
                   </p>
-                  <p className="t-body">{t("Responsabilité active pour tout le pays")}</p>
+                  <p className="t-body">{t("Spécialiste déclaré dans ce pays")}</p>
                 </div>
                 <Button
                   type="button"
@@ -132,7 +133,7 @@ export function IndustrySettings({
         </select>
         {country && industry ? (
           <>
-            {current?.owner === person.id ? (
+            {owners.includes(person.id) ? (
               <p role="status" className="notice-success t-body">
                 {t(
                   "Cette responsabilité est déjà attribuée à {0}. Vous n’avez rien à enregistrer.",
@@ -140,16 +141,16 @@ export function IndustrySettings({
               </p>
             ) : (
               <p className="t-body">
-                {t("Responsable actuel")} : {ownerName(current?.owner ?? null)}
+                {t("Responsable actuel")} : {owners.length ? owners.map(ownerName).join(", ") : ownerName(null)}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
-              {current?.owner !== person.id ? (
+              {!owners.includes(person.id) ? (
                 <Button
                   disabled={busy}
                   onClick={() =>
                     setReview({
-                      owner: current?.owner ?? null,
+                      owners,
                       version: current?.version ?? 0,
                       remove: false,
                     })
@@ -158,12 +159,12 @@ export function IndustrySettings({
                   {t("Attribuer cette industrie")}
                 </Button>
               ) : null}
-              {current?.owner === person.id ? (
+              {owners.includes(person.id) ? (
                 <Button
                   variant="outline"
                   disabled={busy}
                   onClick={() =>
-                    setReview({ owner: current.owner, version: current.version, remove: true })
+                    setReview({ owners, version: current!.version, remove: true })
                   }
                 >
                   {t("Retirer cette responsabilité")}
@@ -184,10 +185,10 @@ export function IndustrySettings({
               </strong>
             </p>
             <p className="t-body">
-              {t("Responsable actuel")} : {ownerName(review.owner)}
+              {t("Responsable actuel")} : {review.owners.length ? review.owners.map(ownerName).join(", ") : ownerName(null)}
               <br />
               {t("Après validation")} :{" "}
-              {review.remove ? t("Responsable géographique") : personFullName(person)}
+              {(review.remove ? review.owners.filter(id => id !== person.id) : [...review.owners, person.id]).map(ownerName).join(", ") || t("Responsable géographique")}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button

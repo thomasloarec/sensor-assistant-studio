@@ -1631,3 +1631,39 @@ L’étape Configuration reprend le cadre de l’atelier standard : en-tête `Wo
 Sur ordinateur de faible hauteur (760 px disponibles ou moins), les panneaux latéraux se resserrent et la commande du liquide occupe deux rangées : curseur avec lecture, puis sens de variation et aide. Le titre reste accessible aux lecteurs d’écran ; les libellés, tailles de texte et cibles de 44 px restent inchangés. Sous 520 px de hauteur, le cadre défile plutôt que de tronquer la cuve. Le grand écran conserve sa présentation.
 
 Sur mobile, la simulation et son moniteur précèdent les réglages longs. La cuve adapte sa hauteur à l’écran et les repères utilisent une colonne plus étroite pour préserver la largeur du dessin. L’ordre des éléments dans le document suit cet ordre mobile pour que la navigation au clavier reste cohérente. Aucun contrôle ni avertissement n’est supprimé.
+
+
+### Retours commerciaux et capteurs de niveau — 8 décembre 2026
+
+Les suggestions de ville affichent uniquement la ville et la région. Le champ
+GeoNames admin2 conservé en base sert de donnée administrative, jamais de code postal.
+L’administration des industries permet plusieurs spécialistes dans un pays : le
+responsable géographique gagne s’il appartient à ce groupe, sinon le premier
+spécialiste conserve le rôle de contact par défaut. L’ajout et le retrait montrent
+la liste avant/après, sans remplacer silencieusement les collègues.
+
+La question sur les vaguelettes et l’exemple de la dernière étape sont retirés.
+Les propositions initiales compactes utilisent LS01 ; les dossiers LS02 existants
+restent lisibles. Densité du liquide est un texte facultatif pour huile/autre,
+avec unité et température de référence libres. La fixation mécanique distingue
+insertion (Push-in), filetage, bride et autre, avec À définir par défaut. Ces
+réponses restent déclaratives, sauvegardées et reprises dans les faits du dossier.
+Leur présence ne prouve aucune compatibilité matière ou mécanique.
+
+La limite du parcours autonome passe à 150 cm pour le continu et les cuves à
+capteur vertical tubulaire. Les points indépendants LS01 et LS03 restent possibles
+dans les grandes cuves (jusqu’à la limite d’aperçu existante de 10 m). Ce réglage
+produit n’est pas une modification des spécifications documentaires du catalogue.
+
+La scène Three.js renforce la teinte et l’opacité du liquide (48 %), avec une
+ligne de surface contrastée. L’huile est ambrée orangée ; les autres liquides
+conservent le bleu. Couleurs confinées aux matériaux de scène, sans nouveau jeton.
+Les dimensions, seuils et mouvements ne sont pas affectés par la couleur.
+La présence du support latéral et de son avertissement partage la même condition
+géométrique. Une notice permanente sous la scène, hors volet replié, précise que
+ce support illustratif n’est pas fourni par Standex ; le récapitulatif et les
+faits du rapport reprennent cette réserve. Surfaces, typographie et focus existants.
+
+Référence de vocabulaire : [Standex, Side Mount Liquid Level Sensors](https://standexdetect.com/products/sensors/liquid-level-sensors-and-floats/side-mount-liquid-level-sensors/)
+(filetage et insertion dans un joint). « Push-in » décrit ici une préférence de
+montage, pas une référence produit ni une validation d’étanchéité.

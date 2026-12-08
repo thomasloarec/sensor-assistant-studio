@@ -4,10 +4,10 @@ import { INITIAL_CONFIGURATION, INITIAL_CONTEXT, architectureFamily, assessConfi
 import { configurationGuidance, applyRemedy } from "../src/lib/level/guidance";
 
 describe("level configurator transitions and recovery", () => {
-  test("100 → 600 → 2000 → 60 mm keeps ordered points, scales the reach and recovers without stale values", () => {
+  test("100 → 600 → 1500 → 60 mm keeps ordered points, scales the reach and recovers without stale values", () => {
     for (const count of [1,2,3,4]) for (const mounting of ["top","bottom"] as const) {
       let c = setPointCount({ ...INITIAL_CONFIGURATION, mounting, reachMm: mounting === "bottom" ? 100 : 32.5 }, count);
-      for (const height of [600,2000,60,100,2000,60]) {
+      for (const height of [600,1500,60,100,1500,60]) {
         c = resizeTank(c,height);
         expect(c.pointsMm.every((p,i)=>p>=0 && p<=height && (i===0 || p>c.pointsMm[i-1]!))).toBe(true);
         expect(c.reachMm).toBeLessThanOrEqual(height);

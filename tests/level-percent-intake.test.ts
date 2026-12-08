@@ -6,8 +6,8 @@ import { verticalSensorX } from "../src/lib/level/presentation";
 
 test("requested levels seed count, float groups and exact heights across supported mountings",()=>{
   for(const access of ["top","free","bottom","side"] as const) for(let count=2;count<=12;count++) {
-    const heights=Array.from({length:count},(_,i)=>String(100+(1800/(count-1))*i));
-    const context={...INITIAL_CONTEXT,tankHeight:"2000",mountingAccess:access,detectionGoal:"multiple" as const,detectionCount:count,detectionHeights:heights};
+    const heights=Array.from({length:count},(_,i)=>String(100+(1300/(count-1))*i));
+    const context={...INITIAL_CONTEXT,tankHeight:"1500",mountingAccess:access,detectionGoal:"multiple" as const,detectionCount:count,detectionHeights:heights};
     expect(intakeErrors(context)).toEqual([]);
     const c=seedConfiguration(context);
     expect(c.count).toBe(count);
