@@ -7,6 +7,22 @@ import LevelJourney, { RangeField } from "../src/components/level/level-journey"
 
 afterEach(() => { cleanup(); setLocale("fr"); });
 
+test("sensor choice presents both images immediately without a WebGL canvas or scene loader", () => {
+  setLocale("fr");
+  const view = render(<LevelJourney />);
+  const pictures = view.container.querySelectorAll(".lv-type-picture img");
+  expect(pictures.length).toBe(2);
+  for (const picture of pictures) {
+    expect(picture.getAttribute("src")).toMatch(/\.webp$/);
+    expect(picture.getAttribute("loading")).toBe("eager");
+    expect(picture.getAttribute("width")).toBe("1056");
+  }
+  expect(view.container.querySelector("canvas")).toBeNull();
+  expect(view.queryByText("Préparation de l’aperçu…")).toBeNull();
+  expect(view.getByRole("button", { name: "Configurer un capteur de position" })).toBeTruthy();
+  expect(view.getByRole("button", { name: "Configurer un capteur de niveau" })).toBeTruthy();
+});
+
 test("Start returns to the sensor choice without erasing level answers; position keeps its existing callback", async () => {
   setLocale("fr");
   let classicCalls = 0;

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { NeedExamples } from "@/components/leadmagnet/need-examples";
 import { SceneLoading } from "./scene-loading";
+import { SENSOR_CHOICE_IMAGES } from "@/lib/level/choice-images";
 import { IntakeTank } from "./intake-tank";
 import { LevelNotice } from "./level-notice";
 import { LevelMonitor } from "./level-monitor";
@@ -38,7 +39,6 @@ import "./level.css";
 
 const StandexReview = lazy(() => import("@/components/leadmagnet/design-space").then(module => ({default:module.DesignSpace})));
 const LevelScene = lazy(() => import("./level-scene"));
-const PositionChoiceScene = lazy(() => import("./position-choice-scene"));
 type Stage = "choice" | "questions" | "configure" | "review" | "standex";
 
 function Field({ label, children, hint, group = false }: { label: string; children: ReactNode; hint?: string; group?: boolean }) {
@@ -376,15 +376,13 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
       <p className="t-body-l text-muted-foreground">{t("Deux situations, un parcours adapté à votre application.")}</p>
       <div className="lv-choice-grid">
         <section className="lv-type-card">
-          <div className="lv-type-picture" aria-hidden="true"><Suspense fallback={<SceneLoading />}>{active ? <PositionChoiceScene /> : null}</Suspense></div>
+          <div className="lv-type-picture" aria-hidden="true"><img src={SENSOR_CHOICE_IMAGES.position} alt="" width={1056} height={640} loading="eager" decoding="async" fetchPriority="high" /></div>
           <div className="lv-type-copy"><p className="t-label">{t("Capteur de position")}</p><h2 className="t-title-l">{t("Position et mouvement")}</h2>
             <p className="t-body">{t("Repérer une ouverture, une présence ou le déplacement d’une pièce.")}</p>
             <Button onClick={classic}>{t("Configurer un capteur de position")}</Button></div>
         </section>
         <section className="lv-type-card">
-          <div className="lv-type-picture" aria-label={t("Capteur à flotteur dans une cuve")}><Suspense fallback={<SceneLoading />}>
-            {active ? <LevelScene configuration={{...INITIAL_CONFIGURATION, mounting:"top"}} family="LS01" levelMm={75} material="PP" showMarkers={false} /> : null}
-          </Suspense></div>
+          <div className="lv-type-picture"><img src={SENSOR_CHOICE_IMAGES.float} alt={t("Capteur à flotteur dans une cuve")} width={1056} height={640} loading="eager" decoding="async" fetchPriority="high" /></div>
           <div className="lv-type-copy"><p className="t-label">{t("Capteur à flotteur")}</p><h2 className="t-title-l">{t("Niveau de liquide")}</h2>
             <p className="t-body">{t("Détecter un niveau haut ou bas, plusieurs seuils ou suivre la hauteur du liquide.")}</p>
             <Button onClick={() => { setQuestion(0); setReturnToConfig(false); go("questions"); }}>{t("Configurer un capteur de niveau")}</Button></div>

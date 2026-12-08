@@ -1,5 +1,19 @@
 # Langage de design Standex DETECT
 
+### Visuels immédiats du choix de capteur — 8 décembre 2026
+
+Les deux vignettes fixes de « Que souhaitez-vous détecter ? » sont des exports
+WebP transparents des rendus existants : MK04/M04 (PositionChoiceScene) et LS01
+dans la cuve (LevelScene, montage haut, niveau 75 mm, PP, sans repères).
+Elles mesurent 1056 × 640 px, soit deux fois la carte de capture 528 × 320 px,
+et pèsent environ 12 ko chacune. Le cadrage, les matériaux et l’éclairage sont
+ceux des scènes, sans image de produit inventée. Régénérer les exports si ces
+modèles changent ; les fichiers sources restent dans src/assets/sensor-choice.
+Le navigateur les précharge dès l’accueil ; la page de choix affiche des images
+avec dimensions réservées et object-fit: contain, sans moteur 3D ni attente WebGL.
+Les images restent visibles sans WebGL. Les scènes du configurateur et du résultat
+restent interactives et chargées à la demande. Aucun nouveau jeton ni animation.
+
 ### Entrée par type de détection — 8 décembre 2026
 
 Le bouton Commencer de l’accueil ouvre désormais « Que souhaitez-vous détecter ? »

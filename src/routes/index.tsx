@@ -1,5 +1,6 @@
 import { UsageChoice } from "@/components/leadmagnet/usage-choice";
 import { t } from "@/lib/i18n/core";
+import { SENSOR_CHOICE_IMAGES } from "@/lib/level/choice-images";
 /** Accueil client : découverte interactive, puis espace projet unifié à la même URL.
  *
  * L'espace projet est le composant DesignSpace existant (même dossier, mêmes
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/")({
     return UUID_RE.test(raw) ? { dossier: raw } : {};
   },
   head: () => ({
+    links: Object.values(SENSOR_CHOICE_IMAGES).map(href => ({ rel: "preload", as: "image", type: "image/webp", href })),
     meta: [
       { title: t("Sensor Studio — faire détecter votre idée · Standex DETECT") },
       {
