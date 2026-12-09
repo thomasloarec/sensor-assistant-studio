@@ -143,6 +143,7 @@ test("magnet disclosure has an explicit chevron and reveals the magnet selector"
   expect(summary.closest("details")!.open).toBe(true);
   expect(view.getByRole("combobox", { name: "Forme et fixation" })).toBeTruthy();
   expect(view.getByRole("combobox", { name: "Dimensions de l’aimant" })).toBeTruthy();
-  expect(view.getByRole("combobox", { name: "Puissance magnétique" })).toBeTruthy();
+  expect(view.getByRole("combobox", { name: "Matériau de l’aimant" })).toBeTruthy();
+  expect(view.queryByRole("combobox", { name: "Puissance magnétique" })).toBeNull();
   expect(view.queryByRole("button", { name: "Pointer le câble dans la 3D" })).toBeNull();
 });

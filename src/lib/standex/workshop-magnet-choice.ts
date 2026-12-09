@@ -1,4 +1,4 @@
-import { BARE_MAGNETS, PACKAGED_MAGNETS } from './magnet-catalog';
+import { BARE_MAGNETS, PACKAGED_MAGNETS, type CatalogMagnet } from './magnet-catalog';
 import { pairedMagnetModel } from './paired-magnets';
 import type { SensorModel } from './sensor-catalog';
 
@@ -10,7 +10,7 @@ export interface WorkshopMagnetChoice {
   id: string;
   form: MagnetForm;
   model: SensorModel;
-  material: string;
+  material: CatalogMagnet['material'];
   moment: number | readonly number[] | null;
   sizeKey: string;
   powerKey: string;
@@ -46,11 +46,45 @@ export function compareMagnetPower(a: WorkshopMagnetChoice, b: WorkshopMagnetCho
   return (av === bv ? 0 : av - bv) || a.powerKey.localeCompare(b.powerKey);
 }
 
-export function distinctMagnetChoices(entries: WorkshopMagnetChoice[], key: 'sizeKey' | 'powerKey') {
+export function distinctMagnetChoices(entries: WorkshopMagnetChoice[], key: 'sizeKey' | 'powerKey' | 'material' | 'form') {
   return entries.filter((entry, index) => entries.findIndex(other => other[key] === entry[key]) === index);
 }
 
 /** Keep the exact variant when it still matches; otherwise take the stable first option. */
 export function matchingMagnet(entries: WorkshopMagnetChoice[], currentId: string) {
   return entries.find(entry => entry.id === currentId) ?? entries[0];
+}
+
+/** Cascading catalogue facets. Material describes the magnet, never its housing.
+ * There are no independent persisted filters which can contradict the exact ID. */
+export function magnetPickerChoices(entries: WorkshopMagnetChoice[], currentId: string) {
+  const selected = entries.find(entry => entry.id === currentId);
+  const inForm = entries.filter(entry => entry.form === selected?.form);
+  const inMaterial = inForm.filter(entry => entry.material === selected?.material);
+  const inSize = inMaterial.filter(entry => entry.sizeKey === selected?.sizeKey);
+  const powers = distinctMagnetChoices([...inSize].sort(compareMagnetPower), 'powerKey');
+  return {
+    selected, forms: distinctMagnetChoices(entries, 'form'),
+    materials: distinctMagnetChoices(inForm, 'material'),
+    sizes: distinctMagnetChoices(inMaterial, 'sizeKey'), powers,
+    ranked: powers.filter(entry => typeof entry.moment === 'number'),
+    matches: inSize.filter(entry => entry.powerKey === selected?.powerKey),
+  };
+}
+
+export type MagnetChoiceField = 'form' | 'material' | 'sizeKey' | 'powerKey';
+/** Retain downstream choices when possible. A material change can choose a
+ * different size only if the previous envelope is unavailable in that material.
+ * Invalid/empty changes never fall back to an unrelated reference. */
+export function selectMagnetChoice(entries: WorkshopMagnetChoice[], currentId: string, field: MagnetChoiceField, value: string) {
+  const current = entries.find(entry => entry.id === currentId);
+  const fields: MagnetChoiceField[] = ['form', 'material', 'sizeKey', 'powerKey'];
+  const index = fields.indexOf(field);
+  let candidates = entries.filter(entry => entry[field] === value
+    && fields.slice(0, index).every(key => entry[key] === current?.[key]));
+  if (current) for (const key of fields.slice(index + 1)) {
+    const same = candidates.filter(entry => entry[key] === current[key]);
+    if (same.length) candidates = same;
+  }
+  return matchingMagnet(candidates, currentId);
 }

@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import React, { useState } from 'react';
 import { render, fireEvent, act } from '@testing-library/react';
 import { MagnetPicker } from '../src/components/standex/workshop/magnet-picker';
-import { workshopMagnetChoices } from '../src/lib/standex/workshop-magnet-choice';
+import { workshopMagnetChoices, magnetPickerChoices, selectMagnetChoice } from '../src/lib/standex/workshop-magnet-choice';
 import { DEFAULT_WORKSHOP, applySensorSelection, parseWorkshopConfig } from '../src/lib/standex/magnetic-workshop';
 import { defaultMagnetFor, magnetOptionsFor } from '../src/lib/standex/default-pairs';
 import { catalogueModel, cataloguePlacement } from '../src/lib/standex/catalogue-pedagogical';
@@ -39,7 +39,7 @@ test('a tubular sensor can select the actual screw-mounted M04 without changing 
   } finally { view.unmount(); }
 });
 
-test('same-size power choice changes the real reference/material; unknown strength stays unranked', () => {
+test('material choice preserves available dimensions; power choices never cross materials or rank unknown strength', () => {
   setLocale('fr');
   let selected = 'ALNICO500-4X19';
   function Harness() {
@@ -48,16 +48,55 @@ test('same-size power choice changes the real reference/material; unknown streng
   }
   const view = render(<Harness />);
   try {
-    expect(view.getByRole('option', { name: 'Moins puissant' })).toBeTruthy();
-    expect(view.getByRole('option', { name: 'Plus puissant' })).toBeTruthy();
-    fireEvent.change(view.getByRole('combobox', { name: 'Puissance magnétique' }), { target: { value: '30.8' } });
+    expect(view.queryByRole('option', { name: 'Plus puissant' })).toBeNull();
+    const size = workshopMagnetChoices().find(m=>m.id===selected)!.sizeKey;
+    fireEvent.change(view.getByRole('combobox', { name: 'Matériau de l’aimant' }), { target: { value: 'NdFeB' } });
     expect(selected).toBe('N45-4X19');
+    expect(workshopMagnetChoices().find(m=>m.id===selected)!.sizeKey).toBe(size);
     expect(view.getByText(/Néodyme : forte puissance/)).toBeTruthy();
     expect(view.getByRole('combobox', { name: 'Dimensions de l’aimant' }).getAttribute('value')).not.toBe('');
     fireEvent.change(view.getByRole('combobox', { name: 'Puissance magnétique' }), { target: { value: 'null' } });
     expect(workshopMagnetChoices().find(m => m.id === selected)?.moment).toBeNull();
+    expect(workshopMagnetChoices().find(m => m.id === selected)?.material).toBe('NdFeB');
     expect(view.getByText('Valeur non publiée')).toBeTruthy();
   } finally { view.unmount(); }
+});
+
+test('every catalogue reference remains reachable; every offered facet resolves to a matching reference',()=>{
+  for(const sensorId of ['MK07','MK06-4','MK06-4P','MK18']){
+    const entries=workshopMagnetChoices(sensorId);
+    for(const entry of entries){
+      const facets=magnetPickerChoices(entries,entry.id);
+      expect(facets.matches.some(m=>m.id===entry.id)).toBe(true);
+      for(const field of ['form','material','sizeKey','powerKey'] as const){
+        const options=field==='form'?facets.forms:field==='material'?facets.materials:field==='sizeKey'?facets.sizes:facets.powers;
+        for(const choice of options){
+          const next=selectMagnetChoice(entries,entry.id,field,choice[field])!;
+          expect(next).toBeDefined();expect(next[field]).toBe(choice[field]);
+          if(field!=='form')expect(next.form).toBe(entry.form);
+          if(field==='sizeKey'||field==='powerKey')expect(next.material).toBe(entry.material);
+          if(field==='powerKey')expect(next.sizeKey).toBe(entry.sizeKey);
+          if(choice[field]===entry[field])expect(next.id).toBe(entry.id);
+        }
+        expect(selectMagnetChoice(entries,entry.id,field,'unavailable-choice')).toBeUndefined();
+      }
+    }
+  }
+});
+
+test('material changes disclose a necessary size adjustment; a single power choice stays in the detail',()=>{
+  setLocale('fr');let selected='ALNICO500-4X19';
+  function Harness(){const [value,setValue]=useState(selected);return <MagnetPicker sensorId="MK18" value={value} onChange={id=>{selected=id;setValue(id);}}/>;}
+  const view=render(<Harness/>);
+  try{
+    fireEvent.change(view.getByRole('combobox',{name:'Matériau de l’aimant'}),{target:{value:'SmCo'}});
+    const entry=workshopMagnetChoices().find(m=>m.id===selected)!;
+    expect(entry.material).toBe('SmCo');expect(entry.model.body).not.toEqual([19,4,4]);
+    expect(view.getByRole('status').textContent).toContain('Dimensions adaptées');
+    expect(view.queryByRole('combobox',{name:'Puissance magnétique'})).toBeNull();
+    const options=Array.from((view.getByRole('combobox',{name:'Dimensions de l’aimant'}) as HTMLSelectElement).options);
+    expect(options.every(o=>workshopMagnetChoices().some(m=>m.form==='cylinder'&&m.material==='SmCo'&&m.sizeKey===o.value))).toBe(true);
+  }finally{view.unmount();}
 });
 
 test('opening and changing language preserves an exact variant, including undocumented N42 strength', () => {

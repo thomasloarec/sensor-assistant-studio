@@ -454,11 +454,12 @@ la grille, les exclusions mécaniques et les orientations préparées restent id
 
 ### Format de modèle 3D — 5 novembre 2026
 
-Le libellé d’import précise l’extension `.glb`. Une aide toujours présente sous
-ce contrôle, même après chargement, annonce GLB uniquement, 30 Mo maximum et
+Le libellé d’import précisait initialement l’extension `.glb`. Une aide toujours présente sous
+ce contrôle, même après chargement, annonçait GLB uniquement, 30 Mo maximum et
 textures incluses. Elle utilise `t-caption` et l’encre secondaire existante,
 revient à la ligne sur mobile et décrit le champ pour les lecteurs d’écran.
-Les huit langues sont couvertes ; aucun nouveau format n’est ajouté.
+Les huit langues sont couvertes. L’ajout de STEP et les plafonds actuels sont décrits
+dans les sections Import STEP et Atelier du 9 décembre.
 
 ### Industries traduites — 5 novembre 2026
 
@@ -1392,7 +1393,7 @@ Le sélecteur Vitesse accompagne la commande de lecture et reste utilisable pend
 
 ### Import STEP — 5 novembre 2026
 
-Le contrôle unique « Importer mon modèle 3D » accepte GLB, STEP et STP, avec une aide courte et la limite de 30 Mo. La préparation, la conversion et la vérification sont annoncées par un statut accessible et restent annulables. Le montage courant reste affiché et intact tant que le nouvel import ne réussit pas. Les pièces séparées rejoignent les cinq étapes existantes sans mouvement présumé. Aucun nouveau jeton ni animation.
+Le contrôle unique « Importer mon modèle 3D » accepte GLB, STEP et STP, avec une aide courte. Depuis le 9 décembre, elle distingue STEP 100 Mo et GLB 30 Mo. La préparation, la conversion et la vérification sont annoncées par un statut accessible et restent annulables. Le montage courant reste affiché et intact tant que le nouvel import ne réussit pas. Les pièces séparées rejoignent les cinq étapes existantes sans mouvement présumé. Aucun nouveau jeton ni animation.
 
 ### Modèles d'exemple de l'atelier — 20 novembre 2026
 
@@ -1781,3 +1782,38 @@ Le seuil tient sur une ligne ; description produit et forme de contact passent
 dans « Détails du capteur ». Le statut texte et son point coloré évitent de dépendre
 de la couleur seule. Les boutons conservent 44 px, focus et aria-expanded ; aucun
 jeton ni animation supplémentaire.
+
+### Atelier : import local, passage latéral et matériau — 9 décembre 2026
+
+L’import distingue la taille du fichier source de celle du modèle affiché :
+STEP jusqu’à 100 Mio, GLB jusqu’à 30 Mio (libellés usuels « Mo » dans l’interface).
+La conversion reste locale, annulable et transactionnelle. Au-delà de 30 Mio,
+le maillage est préparé directement avec une tolérance linéaire de 0,1 mm et
+angulaire de 0,5 rad. Les fichiers anciennement acceptés conservent leurs réglages
+et leur empreinte pour qu’une réimportation retrouve les placements enregistrés ;
+un dépassement du budget de maillage autorise un seul nouvel essai à cette
+tolérance. Aucune pièce n’est supprimée. Le budget d’affichage de 30 Mio et
+1,5 million de sommets reste inchangé ; le délai maximal est de 180 secondes.
+Le texte « Préparation d’un modèle STEP allégé… » explicite cette étape.
+Cette limite d’entrée ne garantit pas que tout assemblage de 100 Mio soit
+convertible sur tout appareil. Aucun service de conversion serveur n’est ajouté.
+
+Avant import, les deux choix de position et les deux choix de mouvement restent
+en place. « Dans l’alignement » + « Passage latéral » balaie devant l’extrémité du
+capteur sans rotation. Le réglage unique « Écart fixe entre les extrémités »
+commande l’écart axial entre enveloppes ; aucun sélecteur d’axe n’est ajouté.
+La sélection montre d’abord l’alignement ; Lecture rejoue l’aller-retour complet.
+Le titre « Position de l’aimant » suffit, sans répétition visuelle « Disposition ».
+Les anciens essais gardent leur trajectoire et annoncent comment choisir le
+nouveau passage. Aucun montage importé ni résultat physique n’est réinterprété.
+
+« Caractéristiques de l’aimant » présente Forme et fixation, Matériau de
+l’aimant, puis Dimensions. Le matériau concerne l’aimant, pas son boîtier.
+Les listes ne proposent que des combinaisons catalogue ; les dimensions sont
+conservées lors d’un changement de matériau si elles existent, sinon une notice
+annonce leur ajustement. Puissance magnétique apparaît seulement s’il reste
+plusieurs valeurs pour ce matériau et ces dimensions ; la valeur publiée reste
+consultable dans le détail. Les valeurs absentes ou variables ne sont pas
+classées. L’identifiant exact gouverne scène, sauvegarde et résultat, sans
+modification des recommandations initiales. Libellés traduits dans les huit
+langues, composants et jetons existants, aucun nouveau niveau de menu.

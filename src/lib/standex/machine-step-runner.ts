@@ -1,6 +1,6 @@
-import { validateStep } from "./machine-step";
+import { validateStepEnvelope } from "./machine-step";
 
-export type ModelImportPhase = "prepare" | "convert" | "validate";
+export type ModelImportPhase = "prepare" | "convert" | "optimize" | "validate";
 export interface ModelImportOptions {
   signal?: AbortSignal;
   onPhase?: (phase: ModelImportPhase) => void;
@@ -12,7 +12,7 @@ export function convertStep(
   data: ArrayBuffer,
   options: ModelImportOptions = {},
 ): Promise<ArrayBuffer> {
-  validateStep(data);
+  validateStepEnvelope(data);
   return new Promise((resolve, reject) => {
     if (options.signal?.aborted) {
       reject(new DOMException("Chargement annulé.", "AbortError"));
@@ -39,14 +39,14 @@ export function convertStep(
             "Préparation STEP trop longue. Exportez uniquement le mécanisme utile puis réessayez.",
           ),
         ),
-      120000,
+      180000,
     );
     options.signal?.addEventListener("abort", abort, { once: true });
     worker.onerror = () =>
       finish(new Error("Le lecteur STEP n’a pas pu démarrer. Rechargez la page puis réessayez."));
     worker.onmessageerror = () => finish(new Error("Import impossible."));
     worker.onmessage = ({ data: message }) => {
-      if (message.phase === "convert") options.onPhase?.("convert");
+      if (message.phase === "convert" || message.phase === "optimize") options.onPhase?.(message.phase);
       else if (message.error) finish(new Error(message.error));
       else if (message.bytes instanceof ArrayBuffer) finish(undefined, message.bytes);
       else finish(new Error("Import impossible."));

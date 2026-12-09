@@ -9,6 +9,7 @@ import hospitalBedGlb from "@/assets/models/hospital_bed.glb.asset.json";
 import { analyzeAnimations } from "./machine-animation";
 import type { MachineAnimation } from "./machine-clip-registry";
 import type { ModelImportOptions } from "./machine-step-runner";
+import { MODEL_BYTES_LIMIT, STEP_BYTES_LIMIT, STEP_SIZE_ERROR } from "./machine-step";
 
 export interface MachinePart {
   path: string;
@@ -81,10 +82,11 @@ export function assetStorageModeOf(key: string): AssetStorageMode | null {
 
 async function prepareModelFile(file: File, options: ModelImportOptions): Promise<ArrayBuffer> {
   if (options.signal?.aborted) throw new DOMException("Chargement annulé.", "AbortError");
-  if (file.size > 30 * 1024 * 1024)
-    throw new Error("Choisissez un fichier GLB ou STEP de moins de 30 Mo.");
+  const isStep = /\.(step|stp)$/i.test(file.name);
+  if (file.size > (isStep ? STEP_BYTES_LIMIT : MODEL_BYTES_LIMIT))
+    throw new Error(isStep ? STEP_SIZE_ERROR : "Choisissez un GLB autonome de moins de 30 Mo.");
   let data = await file.arrayBuffer();
-  if (/\.(step|stp)$/i.test(file.name)) {
+  if (isStep) {
     const { convertStep } = await import("./machine-step-runner");
     data = await convertStep(data, options);
   }
@@ -136,7 +138,7 @@ export async function storeMachineFile(file: File, options: ModelImportOptions =
   return key;
 }
 export function validateGlb(data: ArrayBuffer) {
-  if (data.byteLength < 20 || data.byteLength > 30 * 1024 * 1024)
+  if (data.byteLength < 20 || data.byteLength > MODEL_BYTES_LIMIT)
     throw new Error("Choisissez un GLB autonome de moins de 30 Mo.");
   const view = new DataView(data);
   if (

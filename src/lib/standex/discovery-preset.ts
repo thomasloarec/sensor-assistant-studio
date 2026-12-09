@@ -1,4 +1,4 @@
-import { approachOffset, magnetSize, type WorkshopConfig } from './magnetic-workshop';
+import { approachOffset, magnetSize, isEndSlide, type WorkshopConfig } from './magnetic-workshop';
 import { sensorById } from './sensor-catalog';
 import { catalogueBodyObb, catalogueFrame } from './catalogue-pedagogical';
 import { obbOverlap, type Obb } from '../detection-lab/obstacles';
@@ -17,10 +17,15 @@ export function discoveryPatch(c:WorkshopConfig,patch:Partial<WorkshopConfig>):P
   out.start=Math.max(next.start,24);
   if(next.sensorId==='MK07')out.lateralShift=next.geometry==='D3'?0:(sensorById(next.sensorId).reedOffsetX??0);
  }else if(next.motion==='slide'){
-  out.offset=approachOffset({...next,geometry:'D1'})+2;
+  // Only an explicit movement/disposition selection adopts the new path.
+  // Reopening, changing a material or rotating an old sweep does not migrate it.
+  if(patch.motion!==undefined||patch.geometry!==undefined){out.slideVersion=2;next.slideVersion=2;}
+  out.offset=approachOffset({...next,geometry:isEndSlide(next)?'D3':'D1'})+2;
   // Stay within the persisted 50 mm half-travel limit: a larger Custom PCB
   // otherwise generates an invalid preset and silently rejects the selection.
-  out.travel=Math.min(50,Math.ceil((sensorById(next.sensorId).body[0]+magnetSize(next)[0])/2+24));
+  out.travel=Math.min(50,Math.ceil(isEndSlide(next)
+   ?approachOffset({...next,geometry:'D1'})+24
+   :(sensorById(next.sensorId).body[0]+magnetSize(next)[0])/2+24));
  }else if(next.motion==='pivot'){
   // A short hinge movement stays near the useful region. The former 160° arc
   // forced packaged magnets far away simply to clear the housing corners.

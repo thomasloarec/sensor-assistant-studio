@@ -20,6 +20,7 @@ import {
   fieldAt,
   length,
   approachOffset,
+  isEndSlide,
   magnetSize,
   unavailableReason,
   momentFor,
@@ -694,13 +695,21 @@ function Dimensions({ model }: { model: SensorModel }) {
  *  les curseurs (`CycleSample.distance`, entrefer de surfaces). La scène ne
  *  mesure plus une distance entre centres : les deux nombres seraient différents
  *  au même instant. Aucun seuil, aucune conversion inventée ici. */
-function GapDimension({ sample }: { sample: CycleSample }) {
+function GapDimension({ sample, config }: { sample: CycleSample; config: WorkshopConfig }) {
   const gap = sample.distance;
-  const mid: Vec3 = [sample.position[0] / 2, 2.4, sample.position[2] / 2];
+  const endSlide = isEndSlide(config);
+  const body = sensorById(config.sensorId).body, a = config.sensorAngle * Math.PI / 180;
+  const sensorFace = (Math.abs(Math.cos(a)) * body[0] + Math.abs(Math.sin(a)) * body[2]) / 2;
+  // The new sweep measures the fixed axial gap, never the changing diagonal
+  // between centres. The extension line follows the sensor end plane.
+  const points: Vec3[] = endSlide
+    ? [[sensorFace,0,0],[sensorFace,0,sample.position[2]],[sensorFace+gap,0,sample.position[2]]]
+    : [[0,0,0],sample.position];
+  const mid: Vec3 = endSlide ? [sensorFace+gap/2,2.4,sample.position[2]] : [sample.position[0] / 2, 2.4, sample.position[2] / 2];
   return (
     <group>
       <Line
-        points={[[0, 0, 0], sample.position]}
+        points={points}
         color="#577287"
         lineWidth={1.2}
         dashed
@@ -931,6 +940,7 @@ export default function WorkshopScene({
   const cycle = samples.length > 0 ? samples : [sample];
   const openPose = cycle[0]!;
   const closedPose = cycle.reduce((a, b) => (b.distance < a.distance ? b : a), openPose);
+  const endSlide = isEndSlide(config);
   const magnetHalf = magnetSize(config).map((v) => v / 2) as Vec3;
   const sensorHalf = model.body.map((v) => v / 2) as Vec3;
   const boxMin: Vec3 = [0, 0, 0];
@@ -938,7 +948,7 @@ export default function WorkshopScene({
   for (let axis = 0; axis < 3; axis += 1) {
     const lows = [-sensorHalf[axis]!];
     const highs = [sensorHalf[axis]!];
-    for (const pose of [openPose, closedPose]) {
+    for (const pose of endSlide ? cycle : [openPose, closedPose]) {
       lows.push(pose.position[axis]! - magnetHalf[axis]!);
       highs.push(pose.position[axis]! + magnetHalf[axis]!);
     }
@@ -948,9 +958,9 @@ export default function WorkshopScene({
   const boxSize = boxMax.map((v, i) => v - boxMin[i]!) as Vec3;
   /* Rayon de la sphère englobante : le cadrage tient donc quel que soit l'angle
      de vue, sans dépendre de l'orientation courante de la caméra. */
-  const fitRadius = pedagogicalLayer ? Math.max(35,Math.hypot(...openPose.position)*.7) : Math.max(6, 0.5 * Math.hypot(boxSize[0]!, boxSize[1]!, boxSize[2]!));
+  const fitRadius = pedagogicalLayer && !endSlide ? Math.max(35,Math.hypot(...openPose.position)*.7) : Math.max(pedagogicalLayer ? 35 : 6, 0.5 * Math.hypot(boxSize[0]!, boxSize[1]!, boxSize[2]!));
   /* Milieu du segment capteur (origine locale) – aimant en position ouverte. */
-  const mid: Vec3 = [
+  const mid: Vec3 = endSlide ? boxMin.map((v,i)=>(v+boxMax[i]!)/2) as Vec3 : [
     openPose.position[0]! / 2,
     openPose.position[1]! / 2,
     openPose.position[2]! / 2,
@@ -1021,7 +1031,7 @@ export default function WorkshopScene({
           {dimensions && <Dimensions model={model} />}
         </group>
         <Magnet config={config} sample={sample} showName={showMagnetName} />
-        {showDistance && <GapDimension sample={sample} />}
+        {showDistance && <GapDimension sample={sample} config={config} />}
         {ghost && <GhostMagnet ghost={ghost} />}
         <Trajectory samples={samples} returning={sample.t > 0.5} colored={zones} />
         {reference && available && zones && <ReferenceMarkers config={config} />}

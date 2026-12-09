@@ -1,14 +1,14 @@
 import { Button } from '@/components/ui/button';
 import { t, msg } from '@/lib/i18n/core';
 import { MagnetPicker } from './magnet-picker';
-import { approachOffset, type WorkshopConfig } from '@/lib/standex/magnetic-workshop';
+import { isEndSlide, type WorkshopConfig } from '@/lib/standex/magnetic-workshop';
 import { publishedClasses } from '@/lib/standex/magnetics/registries';
 import { catalogueClasses } from '@/lib/standex/catalogue-pedagogical';
 import { catalogueThresholds } from '@/lib/standex/catalogue-response';
 import { sensorById } from '@/lib/standex/sensor-catalog';
 import { ChevronRight } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
-import { slideGapLimit } from '@/lib/standex/discovery-slide';
+import { slideClearance, slideGapLimit } from '@/lib/standex/discovery-slide';
 import { discoveryPatch } from '@/lib/standex/discovery-preset';
 
 /** Colonne de découverte : disposition, mouvement, quart de tour et placement simple.
@@ -23,7 +23,9 @@ export function ClientPedagogicalControls({config,update,onCatalog,approachContr
     .filter(c=>!(/^[A-G]$/.test(c))||catalogueThresholds(c)!==null);
   const classes=[...new Set([config.sensitivity,...available])].sort();
   const ordinalClasses=classes.every(c=>/^[A-G]$/.test(c));
-  const slideMax=useMemo(()=>config.motion==='slide'?slideGapLimit(config):15,[config.sensorId,config.magnetModel,config.sensitivity,config.motion,config.geometry,config.magnetAngle,config.magnetTilt,config.sensorAngle]);
+  const slideMax=useMemo(()=>config.motion==='slide'?slideGapLimit(config):15,[config.sensorId,config.magnetModel,config.sensitivity,config.motion,config.geometry,config.slideVersion,config.magnetAngle,config.magnetTilt,config.sensorAngle]);
+  const endSlide=isEndSlide(config),clearance=slideClearance(config),gap=config.offset-clearance;
+  const gapLabel=endSlide?t('Écart fixe entre les extrémités'):t('Écart minimal entre le capteur et l’aimant');
   const motions:[WorkshopConfig['motion'],string][]=[['approach',t('Approche et retrait')],['slide',t('Passage latéral')]];
   return <div className="mw-ped-controls" data-testid="client-pedagogical-controls">
     <h2 className="t-title-m">{t(sensorById(config.sensorId).name)}</h2>
@@ -36,7 +38,6 @@ export function ClientPedagogicalControls({config,update,onCatalog,approachContr
     </div> : <label className="mw-select-label">{t('Configuration du contact')}<select aria-label={t('Configuration du contact')} value={config.sensitivity} onChange={e=>update({sensitivity:e.target.value})}>{classes.map(c=><option key={c} value={c}>{c}</option>)}</select></label>)}
     {!config.machine&&<>
       <section className="mw-choice" aria-label={t('Disposition')}>
-        <p className="t-label">{t('Disposition')}</p>
         {approachControls}
       </section>
       <section className="mw-choice" aria-label={t('Mouvement')}>
@@ -44,13 +45,15 @@ export function ClientPedagogicalControls({config,update,onCatalog,approachContr
         <div className="mw-approach-row">
           {motions.map(([id,label])=><button key={id} type="button" className="mw-approach-button" aria-pressed={config.motion===id} onClick={()=>update(discoveryPatch(config,{motion:id}))}><span>{t(label)}</span></button>)}
         </div>
+        {endSlide&&<p className="t-caption">{t('Balayage devant l’extrémité du capteur, sans rotation. L’écart dans l’axe reste fixe.')}</p>}
+        {config.motion==='slide'&&config.geometry==='D3'&&!endSlide&&<p className="t-caption">{t('Trajectoire enregistrée conservée. Sélectionnez à nouveau Passage latéral pour balayer devant l’extrémité du capteur.')}</p>}
       </section>
       <section className="mw-choice" aria-label={t('Orientation de l’aimant')}>
         <p className="t-label">{t('Orientation de l’aimant')}</p>
         <Button variant="secondary" data-testid="quarter-turn" onClick={()=>update(discoveryPatch(config,{magnetAngle:((config.magnetAngle+90+180)%360)-180}))}>{t('Tourner de 90°')}</Button>
         <p className="t-caption">{config.magnetAngle===0?t('Aucune rotation appliquée'):msg('Rotation appliquée : {0}°',[config.magnetAngle])}</p>
       </section>
-      {config.motion==='slide'&&<label className="mw-field"><span>{t('Écart minimal entre le capteur et l’aimant')}<output className="t-metric">{Math.round((config.offset-approachOffset({...config,geometry:'D1'}))*100)/100} mm</output></span><input type="range" aria-label={t('Écart minimal entre le capteur et l’aimant')} min="0.25" max={Math.max(slideMax,config.offset-approachOffset({...config,geometry:'D1'}))} step="0.25" value={config.offset-approachOffset({...config,geometry:'D1'})} onInput={e=>update({offset:approachOffset({...config,geometry:'D1'})+Number(e.currentTarget.value)})}/></label>}
+      {config.motion==='slide'&&<label className="mw-field"><span>{gapLabel}<output className="t-metric">{Math.round(gap*100)/100} mm</output></span><input type="range" aria-label={gapLabel} min={Math.min(.25,gap)} max={Math.max(slideMax,gap)} step="0.25" value={gap} onInput={e=>update({offset:clearance+Number(e.currentTarget.value)})}/></label>}
       {config.motion==='approach'&&<>
         <div className="mw-offset-control">
           <label className="mw-field"><span>{t('Décalage de l’aimant')}<output className="t-metric">{config.lateralShift>0?'+':''}{config.lateralShift} mm</output></span><input type="range" aria-label={t('Décalage de l’aimant')} min={Math.min(-20,config.lateralShift)} max={Math.max(20,config.lateralShift)} step="0.5" value={config.lateralShift} onInput={e=>update({lateralShift:Number(e.currentTarget.value)})}/></label>

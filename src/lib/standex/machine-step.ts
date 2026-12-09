@@ -25,28 +25,41 @@ export const STEP_PARAMS = {
   angularDeflection: 0.25,
 } as const;
 export const MODEL_BYTES_LIMIT = 30 * 1024 * 1024;
+/** Input and rendered geometry have separate budgets. A large textual STEP is
+ * not necessarily a large mesh. The GLB/vertex budgets remain unchanged. */
+export const STEP_BYTES_LIMIT = 100 * 1024 * 1024;
+// Previously accepted sources retain the exact tessellation and content hash:
+// reimporting a saved montage must not look like a different model.
+export const STEP_OPTIMIZE_BYTES = MODEL_BYTES_LIMIT + 1;
+export const STEP_OPTIMIZED_PARAMS = { ...STEP_PARAMS, linearDeflection: 0.1, angularDeflection: 0.5 } as const;
+export const STEP_SIZE_ERROR = "Choisissez un fichier STEP de 100 Mo maximum.";
 export const STEP_ERROR =
   "STEP illisible ou sans géométrie exploitable. Exportez un STEP complet avec ses pièces solides.";
 export const STEP_LIMIT =
   "Modèle STEP trop détaillé. Exportez uniquement le mécanisme utile, sans les petits détails.";
 
-export function validateStep(data: ArrayBuffer) {
-  if (!data.byteLength || data.byteLength > MODEL_BYTES_LIMIT)
-    throw new Error("Choisissez un fichier GLB ou STEP de moins de 30 Mo.");
+/** Cheap envelope checks on the UI thread; full contents are read only inside
+ * the disposable worker, after transferring the buffer without copying it. */
+export function validateStepEnvelope(data: ArrayBuffer) {
+  if (data.byteLength > STEP_BYTES_LIMIT) throw new Error(STEP_SIZE_ERROR);
+  if (!data.byteLength) throw new Error(STEP_ERROR);
   const head = new TextDecoder().decode(data.slice(0, 8192)).replace(/^\uFEFF/, "");
   const tail = new TextDecoder().decode(data.slice(-4096));
+  if (
+    !/^\s*ISO-10303-21\s*;/i.test(head) ||
+    !/HEADER\s*;/i.test(head) ||
+    !/END-ISO-10303-21\s*;\s*$/i.test(tail)
+  ) throw new Error(STEP_ERROR);
+}
+
+export function validateStep(data: ArrayBuffer) {
+  validateStepEnvelope(data);
   // Referenced STEP parts cannot be resolved from a single selected file. Reject
   // explicitly rather than displaying a misleading partial assembly.
   if (
     /\b(?:DOCUMENT_FILE|EXTERNAL_SOURCE)\s*\(\s*(?:IDENTIFIER\s*\(\s*)?'[^']*\.(?:stp|step)'/i.test(
       new TextDecoder().decode(data),
     )
-  )
-    throw new Error(STEP_ERROR);
-  if (
-    !/^\s*ISO-10303-21\s*;/i.test(head) ||
-    !/HEADER\s*;/i.test(head) ||
-    !/END-ISO-10303-21\s*;\s*$/i.test(tail)
   )
     throw new Error(STEP_ERROR);
 }

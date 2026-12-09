@@ -75,9 +75,9 @@ test('MK07 nose datum and separated envelopes produce frontal closure without ov
   expect(cataloguePlacement(c,catalogueFrame(c,0).pose).state).not.toBe('unavailable');
  }
 });
-test('lateral sweep can cross three lobes close by, then only the central lobe near the distance limit',()=>{
+test('historical side sweep can cross three lobes close by, then only the central lobe near the distance limit',()=>{
  for(const id of ['MK07','MK06-4'])for(const geometry of ['D1','D3'] as const){
-  const initial=applySensorSelection(DEFAULT_WORKSHOP,id),c={...initial,...discoveryPatch(initial,{geometry,motion:'slide'})};
+  const initial=applySensorSelection(DEFAULT_WORKSHOP,id),c={...initial,...discoveryPatch(initial,{geometry:'D1',motion:'slide'}),geometry,slideVersion:1 as const};
   const near=crossings({...c,offset:slideClearance(c)+1});
   expect(near.count).toBe(3);expect(near.states[0]).toBe(false);expect(near.states.at(-1)).toBe(false);
   const far=crossings({...c,offset:slideClearance(c)+slideGapLimit(c)});expect(far.count).toBe(1);

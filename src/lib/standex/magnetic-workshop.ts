@@ -60,6 +60,8 @@ export interface WorkshopConfig {
   geometry: "D1" | "D3" | "F1";
 
   motion: "approach" | "slide" | "pivot";
+  /** 1 preserves saved X sweeps. 2 makes D3 sweep across the sensor end. */
+  slideVersion: 1 | 2;
   start: number;
   end: number;
   offset: number;
@@ -98,6 +100,7 @@ export const DEFAULT_WORKSHOP: WorkshopConfig = {
   sensitivity: "B",
   geometry: "D1",
   motion: "approach",
+  slideVersion: 2,
   start: 32,
   end: 0.5,
   offset: 12,
@@ -186,6 +189,7 @@ export function parseWorkshopConfig(value: unknown): WorkshopConfig | null {
       }
     : { ...raw };
   if (x["version"] !== 3) return null;
+  if (x["slideVersion"] === undefined) x["slideVersion"] = 1;
   if (x["guideReference"] === undefined) x["guideReference"] = null;
   if (
     x["guideReference"] !== null &&
@@ -212,6 +216,7 @@ export function parseWorkshopConfig(value: unknown): WorkshopConfig | null {
     geometry: ["D1", "D3", "F1"],
 
     motion: ["approach", "slide", "pivot"],
+    slideVersion: [1, 2],
     magnetization: ["axial", "diametral", "thickness"],
     magnetModel: [...PACKAGED_MAGNET_IDS, ...BARE_MAGNETS.map((m) => m.id), "generic"],
     polarity: [1, -1],
@@ -497,6 +502,8 @@ export function magnetSize(c: WorkshopConfig): Vec3 {
   const model = pairedMagnetModel(c.magnetModel, c.sensorId);
   return model ? [...model.body] : [12, 4, 6];
 }
+/** Local X stays fixed; local Z is the lateral axis in the workshop's X/Z plane. */
+export const isEndSlide = (c: WorkshopConfig) => c.motion === "slide" && c.geometry === "D3" && c.slideVersion === 2;
 /** Offset from surface gap to centres, in mm, with projected extents for rotated objects. */
 export function approachOffset(c: WorkshopConfig): number {
   const [l, , w] = sensorById(c.sensorId).body,
@@ -564,9 +571,11 @@ export function poseAt(
     };
   if (c.motion === "slide")
     return {
-      position: [-c.travel + 2 * c.travel * u, 0, c.offset],
+      position: isEndSlide(c)
+        ? [c.offset, 0, -c.travel + 2 * c.travel * u]
+        : [-c.travel + 2 * c.travel * u, 0, c.offset],
       angle: c.magnetAngle,
-      distance: c.offset,
+      distance: isEndSlide(c) ? c.offset - approachOffset(c) : c.offset,
       outward: phase > 0.5,
     };
   if (c.motion === "pivot") {

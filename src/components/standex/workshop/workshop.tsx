@@ -481,7 +481,7 @@ export default function MagneticWorkshop({
   const [, setHistoryTick] = useState(0);
   const importSeqRef = useRef(0);
   const importAbortRef = useRef<AbortController | null>(null);
-  const [importPhase, setImportPhase] = useState<"prepare" | "convert" | "validate" | null>(null);
+  const [importPhase, setImportPhase] = useState<"prepare" | "convert" | "optimize" | "validate" | null>(null);
   const cancelModelImport = () => {
     importPending.current = null;
     setPendingUnits(null);
@@ -1175,6 +1175,11 @@ export default function MagneticWorkshop({
     // Imported mounting and unrelated controls must keep their current instant.
     if(clientPedagogical&&!next.machine&&((next.motion==='approach'&&(patch.end!==undefined||patch.lateralShift!==undefined))||(next.motion==='slide'&&patch.offset!==undefined))&&patch.geometry===undefined&&patch.motion===undefined){
       setProgress(next.motion==='slide'?.25:.5); gapPreview.current=true;
+    }
+    // An explicit new end sweep starts aligned, so its fixed gap is visible.
+    // Playback still starts from the beginning of the complete out-and-back.
+    if(clientPedagogical&&!next.machine&&next.motion==='slide'&&next.geometry==='D3'&&next.slideVersion===2&&(patch.motion!==undefined||patch.geometry!==undefined)){
+      setProgress(.25); gapPreview.current=true;
     }
     setSuggestion(null);setPlacementUndo(null);
     setConfig(next);
@@ -2552,11 +2557,11 @@ export default function MagneticWorkshop({
                 />
               </label>
               <p id={importHelpId} className="t-caption">
-                {t("GLB ou STEP (.step, .stp) · 30 Mo max.")}
+                {t("STEP (.step, .stp) · 100 Mo max. / GLB · 30 Mo max.")}
               </p>
             </div>
             {importPhase && <div className="mw-model-import" aria-busy="true">
-              <p className="t-caption" role="status">{t(importPhase === "prepare" ? "Préparation du modèle…" : importPhase === "convert" ? "Conversion STEP…" : "Vérification du modèle…")}</p>
+              <p className="t-caption" role="status">{t(importPhase === "prepare" ? "Préparation du modèle…" : importPhase === "convert" ? "Conversion STEP…" : importPhase === "optimize" ? "Préparation d’un modèle STEP allégé…" : "Vérification du modèle…")}</p>
               <button className="mw-button mw-secondary" onClick={() => {emitUsage("import_cancelled", {source:"personal",import_id:usageImport.current});cancelModelImport();}}>{t("Annuler l'import")}</button>
             </div>}
             {pendingUnits && <MachineScaleRecovery

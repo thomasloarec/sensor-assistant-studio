@@ -1,6 +1,7 @@
 import { test, expect } from "bun:test";
 import { readFileSync } from "node:fs";
 import { convertStep } from "../src/lib/standex/machine-step-runner";
+import { MODEL_BYTES_LIMIT, STEP_BYTES_LIMIT } from "../src/lib/standex/machine-step";
 import {
   machineTransferFileName,
   storeMachineFileInMemory,
@@ -61,12 +62,13 @@ test("STEP phase notification does not resolve import; success terminates worker
       promise = convertStep(input(), { onPhase: (p) => phases.push(p) }),
       worker = ImportWorker.last;
     worker.onmessage!({ data: { phase: "convert" } });
+    worker.onmessage!({ data: { phase: "optimize" } });
     expect(worker.stopped).toBe(false);
     const bytes = new ArrayBuffer(24);
     worker.onmessage!({ data: { bytes } });
     expect(await promise).toBe(bytes);
     expect(worker.stopped).toBe(true);
-    expect(phases).toEqual(["prepare", "convert"]);
+    expect(phases).toEqual(["prepare", "convert", "optimize"]);
   }));
 test("original STEP input is converted before private storage and GLB loading", () =>
   fake(async () => {
@@ -89,4 +91,16 @@ test("shared converted geometry has a GLB extension and existing GLB names stay 
   expect(machineTransferFileName("Assemblage.STEP")).toBe("Assemblage-converted.glb");
   expect(machineTransferFileName("Assemblage.stp")).toBe("Assemblage-converted.glb");
   expect(machineTransferFileName("demo.glb")).toBe("demo.glb");
+});
+
+test("oversized source files are refused before reading them into memory", async () => {
+  for (const [name, size, message] of [
+    ["large.STEP", STEP_BYTES_LIMIT + 1, "100 Mo"],
+    ["large.glb", MODEL_BYTES_LIMIT + 1, "30 Mo"],
+  ] as const) {
+    let read = false;
+    const file = { name, size, arrayBuffer: async () => { read = true; return input(); } } as File;
+    await expect(storeMachineFileInMemory(file)).rejects.toThrow(message);
+    expect(read).toBe(false);
+  }
 });

@@ -5,7 +5,7 @@ import {
   STEP_PARAMS,
   stepToGlb,
   validateStep,
-  MODEL_BYTES_LIMIT,
+  STEP_BYTES_LIMIT,
 } from "../src/lib/standex/machine-step";
 import {
   parseMachineAsset,
@@ -156,7 +156,7 @@ test("invalid, truncated, empty and oversized STEP fail with fixed messages", ()
   expect(() => validateStep(read("cube-units/cube-mm.step").slice(0, 2000))).toThrow(
     "STEP illisible",
   );
-  expect(() => validateStep(new ArrayBuffer(MODEL_BYTES_LIMIT + 1))).toThrow("30 Mo");
+  expect(() => validateStep(new ArrayBuffer(STEP_BYTES_LIMIT + 1))).toThrow("100 Mo");
   expect(() =>
     stepToGlb({ success: false, root: { name: "", children: [], meshes: [] }, meshes: [] }),
   ).toThrow("STEP illisible");

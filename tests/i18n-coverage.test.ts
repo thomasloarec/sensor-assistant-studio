@@ -149,7 +149,8 @@ describe("Couverture des langues de l'interface", () => {
     // + 6 entries: level feedback, engineering review and optional pressure.
     // + 2 entries: shared level workshop return and simulation actions.
     // + 1 entry: fixed English Play control on the home animation.
-    expect(Object.keys(dictionary)).toHaveLength(4946);
+    // + 14 entries: local STEP optimization, end sweep and material facets.
+    expect(Object.keys(dictionary)).toHaveLength(4960);
     const broken = Object.entries(dictionary).filter(
       ([, v]) => v.length !== 7 || v.some((x) => typeof x !== "string" || x.trim() === ""),
     );
