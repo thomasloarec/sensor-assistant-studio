@@ -3090,6 +3090,7 @@
 .mw-model-turns { display: flex; gap: 8px; }
 .mw-model-turns > button { flex: 1; min-inline-size: 0; gap: 6px; }
 .mw-model-orientation-body .mw-text-button { white-space: normal; }
+.mw-model-turns .t-metric { color: inherit; }
 
 .mw-guide {
   display: grid;

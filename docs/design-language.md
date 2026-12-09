@@ -9,6 +9,8 @@ commandes −90° / +90° et Rétablir l’orientation d’origine. Choisir le t
 déplace rien. Échap replie l’outil et rend le focus à son bouton. Le menu gauche
 et les cinq étapes restent inchangés. Cibles de 44 px, icônes décoratives et
 libellés accessibles, surfaces opaques du menu, jetons et huit langues existants.
+Les valeurs −90° / +90° héritent de la couleur du bouton pour conserver leur
+contraste sur sa surface claire, y compris dans le panneau immersif du parcours.
 
 Toute la scène du montage tourne ensemble autour de son centre statique :
 pièces fixes et mobiles, capteur, aimant, zones, fixations, mesures et câble.
