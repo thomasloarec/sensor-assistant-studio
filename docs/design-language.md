@@ -1,5 +1,24 @@
 # Langage de design Standex DETECT
 
+### Orientation du modèle importé — 9 décembre 2026
+
+Un petit outil « Orienter » apparaît dans le coin supérieur gauche de la scène
+quand un modèle est chargé. Replié par défaut, il ouvre « Orientation du modèle » :
+choix Bascule avant / arrière, Bascule sur le côté ou Rotation à plat, puis deux
+commandes −90° / +90° et Rétablir l’orientation d’origine. Choisir le type ne
+déplace rien. Échap replie l’outil et rend le focus à son bouton. Le menu gauche
+et les cinq étapes restent inchangés. Cibles de 44 px, icônes décoratives et
+libellés accessibles, surfaces opaques du menu, jetons et huit langues existants.
+
+Toute la scène du montage tourne ensemble autour de son centre statique :
+pièces fixes et mobiles, capteur, aimant, zones, fixations, mesures et câble.
+Le quadrillage reste horizontal sous le modèle et la vue se recadre. La pose
+dans le fichier, les mouvements, les résultats et les caches de détection sont
+conservés. Les clics de placement sont ramenés au repère du fichier ; les outils
+de déplacement suivent la nouvelle présentation. Ce réglage est enregistré et
+annulable, sans interrompre le cycle ni relancer l’import STEP. Les anciens
+montages gardent l’orientation du fichier lorsqu’aucun réglage n’est enregistré.
+
 ### Navigation commune aux deux parcours — 8 décembre 2026
 
 Commencer ouvre toujours le choix du type. Fermer (ou Échap) depuis ce choix,

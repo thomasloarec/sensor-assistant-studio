@@ -6,8 +6,8 @@ import { housingYawDeg } from "@/lib/standex/housing-pose";
 import { magnetSize } from "@/lib/standex/magnetic-workshop";
 import { msg, t } from "@/lib/i18n/core";
 import { useRef, useMemo, useEffect, useState } from "react";
-import type { ReactNode } from "react";
-import { Canvas } from "@react-three/fiber";
+import type { ComponentProps, ReactNode } from "react";
+import { Canvas, createPortal, useThree } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import { Grid, Html, Line, OrbitControls, TransformControls } from "@react-three/drei";
 import {
@@ -42,6 +42,18 @@ import { Body, Contacts, Magnet, CameraRig, ContextGuard, GhostMagnet } from "./
 import type { GhostPose } from "./scene";
 import { mountingMoveFrame, mountingMovePatch } from "@/lib/standex/machine-surface-move";
 import { mountingFace } from "@/lib/standex/machine-face";
+import { modelPresentation, modelFloor, modelRay, presentedPoint, presentedDirection, type ModelPresentation } from "@/lib/standex/model-orientation";
+
+/** TransformControls draws its handles in WORLD space. Keep the helper outside
+ * the presentation group; its attached object still inherits that group once. */
+function WorldTransformControls(props: ComponentProps<typeof TransformControls>) {
+  const scene = useThree(state => state.scene);
+  return createPortal(<TransformControls {...props} />, scene);
+}
+
+// With matrixAutoUpdate disabled, a changed matrix must invalidate matrixWorld
+// explicitly, including the static imported meshes below it.
+function updatePresentationWorld(group: Group) { group.updateMatrixWorld(true); }
 
 export type MachineTool =
   | "navigate"
@@ -131,9 +143,11 @@ function CableOverlay({ routing }: { routing: CableRouting }) {
 function HolePlanePreview({
   plane,
   onRay,
+  presentation,
 }: {
   plane: { point: Vec3; normal: Vec3; radius: number };
   onRay: (origin: Vec3, direction: Vec3) => void;
+  presentation: ModelPresentation;
 }) {
   const [hover, setHover] = useState<Vec3 | null>(null);
   const q = useMemo(
@@ -147,7 +161,7 @@ function HolePlanePreview({
         position={plane.point}
         quaternion={q}
         renderOrder={10}
-        onPointerMove={(e) => setHover(e.point.toArray() as Vec3)}
+        onPointerMove={(e) => setHover(presentedPoint(presentation.inverse, e.point.toArray() as Vec3))}
         onPointerOut={() => setHover(null)}
         onClick={(e) => {
           if (e.delta > 4) return;
@@ -265,8 +279,10 @@ function Assembly({
   routing,
   ghost,
   guide,
+  presentation,
   pedagogicalLayer, hideElectrical = false, showIllustrativeContacts=false,
 }: {
+  presentation: ModelPresentation;
   pedagogicalLayer?: ReactNode;
   hideElectrical?: boolean;
   showIllustrativeContacts?: boolean;
@@ -331,12 +347,15 @@ function Assembly({
     if(moveFrame){moveProxy.position.set(...moveFrame.position);moveProxy.quaternion.copy(moveFrame.quaternion);moveProxy.updateMatrixWorld(true);}
     setMoveRejected(false);
   },[moveFrame,moveProxy]);
+  const filePoint = (point: Vector3) => presentedPoint(presentation.inverse, point.toArray() as Vec3);
+  const fileDirection = (direction: Vector3) => presentedDirection(presentation.inverse, direction.toArray() as Vec3);
+  const holeRay = (origin: Vec3, direction: Vec3) => guide?.onHoleRay?.(modelRay(presentation, origin, direction));
   const hitOf = (event: ThreeEvent<MouseEvent>, path: string, moving: boolean): SceneHit | null => {
     if (!event.face) return null;
     const normal = visibleFaceNormal(event.face.normal, event.object.matrixWorld, event.ray.direction);
     // Le point affiché est ramené à la pose statique du fichier : base commune
     // des attaches et repères, quel que soit l'instant du clip.
-    const rest = toRest(machine, path, event.point.toArray() as Vec3, normal.toArray() as Vec3, u);
+    const rest = toRest(machine, path, filePoint(event.point), fileDirection(normal), u);
     return {
       point: rest.point,
       normal: rest.normal,
@@ -355,10 +374,7 @@ function Assembly({
       return;
     }
     if (tool === "pick" && guide?.holePlane) {
-      guide.onHoleRay?.({
-        origin: event.ray.origin.toArray() as Vec3,
-        direction: event.ray.direction.toArray() as Vec3,
-      });
+      holeRay(event.ray.origin.toArray() as Vec3, event.ray.direction.toArray() as Vec3);
       return;
     }
     if (tool === "pick") {
@@ -367,14 +383,14 @@ function Assembly({
       return;
     }
     if (tool === "cable") {
-      // event.point est déjà en millimètres après unitScale : aucune remise à l'échelle.
-      if (routing) routing.onPick(event.point.toArray() as [number, number, number]);
+      // Millimetres in the model frame, without the presentation rotation.
+      if (routing) routing.onPick(filePoint(event.point));
       return;
     }
     if (tool === "measure") {
       // Un repère est mémorisé sur SA pièce, à tout instant du cycle.
       if (!path) return;
-      const rest = toRest(machine, path, event.point.toArray() as Vec3, [0, 1, 0], u);
+      const rest = toRest(machine, path, filePoint(event.point), [0, 1, 0], u);
       const marker: Marker = { partPath: path, point: rest.point };
       const current = machine.markers ?? [];
       onMarkers(current.length === 1 ? [current[0]!, marker] : [marker]);
@@ -388,12 +404,11 @@ function Assembly({
       onPlaced();
       return;
     }
-    const normal = visibleFaceNormal(event.face.normal, event.object.matrixWorld, event.ray.direction);
+    const normal = new Vector3(...fileDirection(visibleFaceNormal(event.face.normal, event.object.matrixWorld, event.ray.direction)));
     const q = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), normal),
       e = new Euler().setFromQuaternion(q);
     const height = tool === "sensor" ? model.body[1] : magnetSize(config)[1];
-    const p = event.point
-      .clone()
+    const p = new Vector3(...filePoint(event.point))
       .addScaledVector(normal, height / 2 + 0.25)
       .toArray() as Vec3;
     const rotation = [e.x, e.y, e.z].map((n) => (n * 180) / Math.PI) as Vec3;
@@ -505,7 +520,7 @@ function Assembly({
       </SupportFrame>
       </>}
       {editable && !guide && (!pedagogicalLayer || hideElectrical && config.sensorId!=='GENERIC') && (
-        <TransformControls
+        <WorldTransformControls
           ref={control}
           object={selected as React.RefObject<Group>}
           mode={transformMode}
@@ -530,7 +545,7 @@ function Assembly({
       )}
       {moveTarget && moveFrame && <>
         <primitive object={moveProxy}/>
-        <TransformControls object={moveProxy} mode="translate" space="local"
+        <WorldTransformControls object={moveProxy} mode="translate" space="local"
           showX showY={moveAttach?.kind === "surface"} showZ={false} size={0.75} translationSnap={0.1}
           onObjectChange={()=>{
             const patch=mountingMovePatch(config,asset,moveTarget,moveProxy.position.toArray() as Vec3,u,moveFace);
@@ -554,7 +569,7 @@ function Assembly({
             : "Déplacement refusé : restez sur la face de fixation.")}</span>
         </Html>}
       </>}
-      {guide?.holePlane && tool === "pick" && <HolePlanePreview plane={guide.holePlane} onRay={(o, d) => guide.onHoleRay?.({ origin: o, direction: d })} />}
+      {guide?.holePlane && tool === "pick" && <HolePlanePreview plane={guide.holePlane} presentation={presentation} onRay={holeRay} />}
       {markerPoints.map((p, i) => (
         <mesh key={"marker" + i} position={p}>
           <sphereGeometry args={[1.8, 12, 12]} />
@@ -668,6 +683,8 @@ export default function MachineScene({
   ghost?: GhostPose | null | undefined;
 }) {
   const m = config.machine;
+  const presentation = useMemo(() => modelPresentation(m?.modelOrientation, asset.center),
+    [m?.modelOrientation, asset.center]);
   if (!m) return null;
   const extent = Math.max(...asset.size),
     sensor = sensorById(config.sensorId);
@@ -675,6 +692,7 @@ export default function MachineScene({
   return (
     <Canvas
       camera={{ position: [440, 360, 530], near: 0.1, far: 100000, fov: 43 }}
+      style={{ isolation: "isolate" }}
       dpr={[1, 1.5]}
       onCreated={({ gl }) => {
         gl.setClearColor("#e2edf8");
@@ -685,7 +703,7 @@ export default function MachineScene({
       <directionalLight position={[300, 600, 500]} intensity={2.2} />
       <directionalLight position={[-200, 250, -300]} intensity={1} />
       <Grid
-        position={[asset.center[0], asset.min[1] - 0.5, asset.center[2]]}
+        position={modelFloor(asset, presentation)}
         args={[extent * 5, extent * 5]}
         cellSize={10}
         sectionSize={50}
@@ -693,6 +711,7 @@ export default function MachineScene({
         sectionColor="#6d90ad"
         fadeDistance={extent * 5}
       />
+      <group matrix={presentation.matrix} matrixAutoUpdate={false} onUpdate={updatePresentationWorld} name="model-presentation">
       <Assembly
         asset={asset}
         config={config}
@@ -712,10 +731,12 @@ export default function MachineScene({
         ghost={ghost}
         guide={guide}
         pedagogicalLayer={pedagogicalLayer}
+        presentation={presentation}
         hideElectrical={hideElectrical}
         showIllustrativeContacts={showIllustrativeContacts}
       />
       {pedagogicalLayer}
+      </group>
 
       <OrbitControls
         makeDefault
@@ -727,7 +748,7 @@ export default function MachineScene({
         target={frame.target}
         radius={frame.radius}
         view={view}
-        command={[m.assetKey, m.unitScale, config.sensorId, focus, view, resetEpoch].join(":")}
+        command={[m.assetKey, m.unitScale, config.sensorId, focus, view, resetEpoch, ...(m.modelOrientation ?? [0, 0, 0])].join(":")}
       />
       <SceneReady key={`${resetEpoch}:${m.assetKey}`} onReady={onReady} />
     </Canvas>

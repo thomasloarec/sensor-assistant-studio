@@ -157,6 +157,8 @@ import ContactCircuit from "./contact-circuit";
 import { SensorPlan } from "./sensor-plan";
 import { sensorById, sizeLabel, sensorSource } from "@/lib/standex/sensor-catalog";
 import { partEnvelopes, reedObstaclesAt, pedagogicalTimelineKey } from "@/lib/standex/pedagogical-envelopes";
+import { onlyModelOrientationChanged, withoutModelOrientation } from "@/lib/standex/model-orientation";
+import { ModelOrientationTool } from "./model-orientation-tool";
 import { animationGeneration } from "@/lib/standex/machine-clip-registry";
 import { overlappedPaths, REED_CAPSULE_OBB } from "@/lib/detection-lab/obstacles";
 /** Imported-mounting timeline table: 1/512 of the cycle, includes 25 %. */
@@ -401,7 +403,7 @@ export default function MagneticWorkshop({
   // Imported geometry does not model magnetic shielding. Display the full field;
   // actual placement, search and timeline still test CURRENT mechanical envelopes.
   const clipGeneration=config.machine?animationGeneration(config.machine.assetKey,config.machine.unitScale):0;
-  const pivotPlanKey = catalogue ? JSON.stringify([config, catalogueProfile?.version, machineAssetId, clipGeneration]) : null;
+  const pivotPlanKey = catalogue ? JSON.stringify([withoutModelOrientation(config), catalogueProfile?.version, machineAssetId, clipGeneration]) : null;
   const [plannedKey, setPlannedKey] = useState<string | null>(null);
   useEffect(() => () => { prepCancel.current?.(); prepCancel.current = null; setPreparing(false); }, [pivotPlanKey, pedagogical, machineAssetId]);
   // Pause/scrub => exact pose; the prepared orientation is used only while playing.
@@ -413,7 +415,7 @@ export default function MagneticWorkshop({
   const sampledRaw = usePedagogicalVolume(pedagogical && eligible && !pivotHidden, activeExperiment, volumeFrame, catalogue ? null : config.machine ? frameObstacles : null, catalogue ? config : undefined);
   const sampled=sampledRaw;
   const [timelineResult, setPedTimeline] = useState<(ReturnType<typeof placementTimeline>&{key:string}) | null>(null);
-  const timelineKey=pedagogicalTimelineKey(effectiveExperiment,config,machineAssetId,envelopes,clipGeneration)+'|'+(catalogue?catalogueProfile?.version:'frozen');
+  const timelineKey=pedagogicalTimelineKey(effectiveExperiment,withoutModelOrientation(config),machineAssetId,envelopes,clipGeneration)+'|'+(catalogue?catalogueProfile?.version:'frozen');
   const pedTimeline=eligible&&timelineResult?.key===timelineKey?timelineResult:null;
   useEffect(() => {
     setPedTimeline(null);
@@ -636,7 +638,8 @@ export default function MagneticWorkshop({
   }
   function machineChange(patch: Partial<MachineAssembly>, opts: { keepTime?: boolean } = {}) {
     if (!machine) return;
-    const keepTime = opts.keepTime ?? ["sensorAttach", "magnetAttach", "sensorPosition", "magnetPosition", "sensorRotation", "magnetRotation", "closedAtEnd"]
+    const presentationOnly = Object.keys(patch).length === 1 && "modelOrientation" in patch;
+    const keepTime = opts.keepTime ?? ["sensorAttach", "magnetAttach", "sensorPosition", "magnetPosition", "sensorRotation", "magnetRotation", "closedAtEnd", "modelOrientation"]
       .some(key => key in patch);
     const { freed, ...clean } = freePosePatch(patch);
     // Changement d'unités : repères, attaches et course liés au modèle sont
@@ -650,7 +653,7 @@ export default function MagneticWorkshop({
     for (const k of ["sensorAttach", "magnetAttach"] as const)
       if (k in next && next[k] === undefined) delete next[k];
     // Le support d'une attache suit la sélection mobile réelle.
-    next = applyAttachments(
+    if (!presentationOnly) next = applyAttachments(
       syncAttachSupports(next),
       dimsFor(bodyConfig, "sensor"),
       dimsFor(bodyConfig, "magnet"),
@@ -679,7 +682,9 @@ export default function MagneticWorkshop({
         ...g,
         freed: g.freed.filter((w) => !(w + "Attach" in patch)),
       }));
-    update({ machine: next }, { keepTime });
+    // Display rotation preserves the exact stored poses and the running cycle.
+    if (presentationOnly) setConfig(c => ({ ...c, machine: next }));
+    else update({ machine: next }, { keepTime });
   }
   /** Repères de mesure : annulables, mais l'instant de lecture est conservé
    *  (un repère peut se poser pendant l'animation). */
@@ -711,7 +716,8 @@ export default function MagneticWorkshop({
     // Défaire/refaire un réglage horodaté reste au même instant ; les autres
     // réglages gardent leur règle habituelle (retour au début du cycle).
     const keepTime = timedChanges.current.has(direction === "undo" ? machine : target);
-    update({ machine: target }, { keepTime });
+    if (onlyModelOrientationChanged(machine, target)) setConfig(c => ({ ...c, machine: target }));
+    else update({ machine: target }, { keepTime });
   }
   // Changer de capteur ou d'aimant garde les attaches : la pose est recalculée
   // pour que la face d'appui (ou la profondeur) reste celle choisie.
@@ -2619,7 +2625,7 @@ export default function MagneticWorkshop({
           </>}
           <div
             className="mw-canvas"
-            role={pedagogical?"group":"img"}
+            role={pedagogical || machine ? "group" : "img"}
             aria-label={msg("Montage {0}. {1}.", [
               machine
                 ? machine.fileName
@@ -2629,6 +2635,13 @@ export default function MagneticWorkshop({
               t(clientPedagogical?clientPlacementTitle(circuitContact,placement.cause):pedagogical?PLACEMENT_LABEL[placement.state]:contactLabel[sample.contact]),
             ])}
           >
+            {machine && machineAsset && !assetError && !sceneError && !(pedagogical && view === "top") && (
+              <ModelOrientationTool key={machine.assetKey} orientation={machine.modelOrientation}
+                onChange={modelOrientation => {
+                  machineChange({ modelOrientation });
+                  setFocus("assembly");
+                }} />
+            )}
             {pedagogical && zones && (preparing || (view === "top" && !playing ? cutSampled.busy : sampled.busy)) && <div className="mw-zone-loading" role="status" aria-label={t("Calcul des volumes en cours…")} data-testid="zone-loading"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><path d="M12 3a9 9 0 1 1-9 9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/></svg></div>}
             <div className="mw-scene-tools">
               {/* La source des distances est portée par le bandeau de verdict.

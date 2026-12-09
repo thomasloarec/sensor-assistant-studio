@@ -3058,6 +3058,39 @@
   overscroll-behavior: contain;
 }
 /* Parcours guidé du modèle importé : une étape ouverte à la fois, scène visible. */
+.mw-stage .mw-model-orientation {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  z-index: 4;
+  max-inline-size: calc(100% - 16px);
+  max-block-size: calc(100% - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.mw-model-orientation > summary {
+  inline-size: fit-content;
+  gap: 6px;
+  list-style: none;
+}
+.mw-model-orientation > summary::-webkit-details-marker { display: none; }
+.mw .mw-model-orientation-body {
+  inline-size: 17rem;
+  max-inline-size: 100%;
+  background: var(--popover);
+  color: var(--popover-foreground);
+}
+.mw .mw-model-orientation-body .mw-select-label {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.mw-model-orientation-body select { inline-size: 100%; min-inline-size: 0; }
+.mw-model-orientation-body p { margin: 0; }
+.mw-model-turns { display: flex; gap: 8px; }
+.mw-model-turns > button { flex: 1; min-inline-size: 0; gap: 6px; }
+.mw-model-orientation-body .mw-text-button { white-space: normal; }
+
 .mw-guide {
   display: grid;
   gap: 12px;

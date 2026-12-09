@@ -1,5 +1,6 @@
 import { Euler, Quaternion, Vector3 } from "three";
 import { validMachineScale } from "./machine-scale";
+import { validModelOrientation } from "./model-orientation";
 import type { Vec3 } from "./magnetic-workshop";
 import { parseAttachment } from "./machine-mounting";
 import type { Attachment } from "./machine-mounting";
@@ -17,6 +18,8 @@ export interface MachineAssembly {
   assetKey: string;
   fileName: string;
   unitScale: number;
+  /** Whole-model presentation only, XYZ degrees in quarter turns. Absent = file orientation. */
+  modelOrientation?: Vec3;
   /** Premier élément de la sélection mobile : conservé pour les anciens lecteurs. */
   movingNode: string;
   sensorPosition: Vec3;
@@ -362,6 +365,10 @@ export function parseMachine(value: unknown): MachineAssembly | null {
   )
     return null;
   const out = Object.fromEntries(LEGACY_KEYS.map((k) => [k, x[k]])) as unknown as MachineAssembly;
+  if (x["modelOrientation"] !== undefined) {
+    if (!validModelOrientation(x["modelOrientation"])) return null;
+    out.modelOrientation = [...x["modelOrientation"]];
+  }
   // Champs V4 : facultatifs, validés strictement ; toute valeur invalide rejette
   // le montage plutôt que de le corriger en silence.
   if (x["movingNodes"] !== undefined) {

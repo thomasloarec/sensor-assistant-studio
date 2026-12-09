@@ -150,7 +150,8 @@ describe("Couverture des langues de l'interface", () => {
     // + 2 entries: shared level workshop return and simulation actions.
     // + 1 entry: fixed English Play control on the home animation.
     // + 14 entries: local STEP optimization, end sweep and material facets.
-    expect(Object.keys(dictionary)).toHaveLength(4960);
+    // + 10 entries: compact whole-model orientation tool in the 3D view.
+    expect(Object.keys(dictionary)).toHaveLength(4970);
     const broken = Object.entries(dictionary).filter(
       ([, v]) => v.length !== 7 || v.some((x) => typeof x !== "string" || x.trim() === ""),
     );
