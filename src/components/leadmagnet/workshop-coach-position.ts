@@ -4,6 +4,7 @@ export function placeCoach(
   rect: CoachRect,
   size: { width: number; height: number },
   viewport: { width: number; height: number; left?: number; top?: number },
+  insideScene = false,
 ) {
   const edge = 8,
     gap = 12;
@@ -19,6 +20,11 @@ export function placeCoach(
     right: clamp(rect.right, minX, maxX),
     top: clamp(rect.top, minY, maxY),
     bottom: clamp(rect.bottom, minY, maxY),
+  };
+  if (insideScene) return {
+    side: "inside", score: 0, target,
+    left: clamp(target.left + gap, minX, maxX - width),
+    top: clamp(target.top + gap, minY, maxY - height),
   };
   const choices = [
     { side: "right", left: target.right + gap, top: target.top },

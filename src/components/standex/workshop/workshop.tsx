@@ -1,6 +1,16 @@
 import { WorkshopOnboarding } from "@/components/leadmagnet/workshop-onboarding";
+import { WorkshopSessionTools } from "./workshop-session-tools";
+import { importWorkshopBundle } from "@/lib/standex/workshop-bundle";
+import { useStageFullscreen } from "./use-stage-fullscreen";
+import { Scan, Magnet, Move3d, Minimize, createLucideIcon } from "lucide-react";
 import { trackUsage } from "@/lib/usage/client";
 import type { UsageEvent, UsageProps } from "@/lib/usage/model";
+const SensorFocusIcon = createLucideIcon("SensorFocus", [
+  ["path", {d: "M7 3H3v4M17 3h4v4M21 17v4h-4M7 21H3v-4", key: "frame"}],
+  ["rect", {x: "6", y: "8", width: "12", height: "8", rx: "1", key: "body"}],
+  ["circle", {cx: "9", cy: "12", r: "1", key: "fixing"}],
+  ["path", {d: "M18 12h3", key: "cable"}],
+]);
 import { ClientPlacementStatus, ClientZoneLegend, clientPlacementTitle } from "./client-guidance";
 import { initialMagnetAttachment } from '@/lib/standex/machine-magnet-orientation';
 import { useWorkshopDesktop } from "./use-workshop-desktop";
@@ -274,8 +284,9 @@ export interface WorkshopProps {
   onClose: () => void;
   onSave: (config: WorkshopConfig) => Promise<void>;
   storageLabel?: string;
-  /** "memory" : le GLB ne quitte jamais la mémoire de l'onglet (aucune écriture appareil). */
+  /** "memory" : le GLB reste dans l'onglet, sauf conservation locale explicitement choisie. */
   storageMode?: "memory" | "local-device";
+  restoreModel?: ((key: string) => Promise<void>) | undefined;
   cableRouting?: WorkshopCableRouting;
   initialCableOpen?: boolean;
   /** Remontée du brouillon en cours (mémoire de l'onglet uniquement).
@@ -305,6 +316,7 @@ export default function MagneticWorkshop({
   onSave,
   storageLabel = t("la session et le projet"),
   storageMode = "local-device",
+  restoreModel,
   cableRouting: providedCableRouting,
   initialCableOpen = false,
   onDraftChange,
@@ -312,6 +324,7 @@ export default function MagneticWorkshop({
   onRequestTrial,
   onSaveState,
 }: WorkshopProps) {
+  const stage = useStageFullscreen();
   const usageImport = useRef<string>("");
   if (!usageImport.current) usageImport.current = crypto.randomUUID();
   const usageTrial = useRef<string | null>(null);
@@ -559,9 +572,14 @@ export default function MagneticWorkshop({
     void (
       pre && pre.key === machine.assetKey && pre.scale === machine.unitScale
         ? Promise.resolve(pre.asset)
-        : import("@/lib/standex/machine-assets").then((m) =>
-            m.loadMachineAsset(machine.assetKey, machine.unitScale, storageMode, abort.signal),
-          )
+        : import("@/lib/standex/machine-assets").then(async (m) => {
+            try { return await m.loadMachineAsset(machine.assetKey, machine.unitScale, storageMode, abort.signal); }
+            catch (error) {
+              if (!restoreModel || abort.signal.aborted) throw error;
+              await restoreModel(machine.assetKey);
+              return m.loadMachineAsset(machine.assetKey, machine.unitScale, storageMode, abort.signal);
+            }
+          })
     )
       .then(async (asset) => {
         if (cancelled) {
@@ -2467,6 +2485,21 @@ export default function MagneticWorkshop({
           ) : null}
           {!pedagogical && <>{machine && activationDistanceControl}</>}
           {!pedagogical && <>{advancedSettings}</>}
+          {clientPedagogical && !exploring && <WorkshopSessionTools key={machine?.assetKey ?? "basic"}
+            config={config} progress={progress} mode={storageMode}
+            onOpen={async file => {
+              cancelModelImport();
+              const seq = importSeqRef.current;
+              const result = await importWorkshopBundle(file);
+              if (seq !== importSeqRef.current) return;
+              setPendingUnits(null); stopPreparation(); setPlaying(false);
+              freshImportRef.current = null; setProgress(result.progress); setConfig(clientDiscoveryConfig(result.config));
+              historyRef.current = {key: result.config.machine?.assetKey ?? "", past: [], future: []};
+              setGuideState({...INITIAL_GUIDE}); setTool("navigate"); setView("3d"); setSceneError(false);
+              gapPreview.current = false;
+              setAssetEpoch(v => v + 1); setResetEpoch(v => v + 1);
+              setFocus("assembly"); setError(null);
+            }}/>}
           {pedagogical && (!clientPedagogical || exploring) && <details className="mw-file-tools"><summary>{t("Exporter le montage")}</summary><Button variant="secondary" onClick={()=>download("atelier-pedagogique.json",JSON.stringify({kind:"pedagogical-workshop",version:1,config,settings:experiment,profile:EXPERIMENT,progress,limits:{qualified:false,requiresGlbReimport:true,remoteClips:false}}),"application/json")}>{t("Télécharger le fichier de montage")}</Button><label className="mw-file-label">{t("Importer un fichier de montage")}<input type="file" accept=".json" onChange={e=>void importFile(e.target.files?.[0])}/></label></details>}
       {!embedded && !pedagogical ? (
         <details className="mw-advanced">
@@ -2598,29 +2631,6 @@ export default function MagneticWorkshop({
             </button>
           </div>
           </details>
-          {machine && (
-            <div className="mw-camera-actions" role="group" aria-label={t("Cadrage de la scène")}>
-              <select className="mw-camera-select" aria-label={t("Cadrage de la scène")} value={focus}
-                onChange={(e) => { setFocus(e.target.value as MachineFocus); setResetEpoch((v) => v + 1); }}>
-                <option value="assembly">{t("Vue d’ensemble")}</option>
-                <option value="moving">{t("Cadrer la pièce mobile")}</option>
-                <option value="sensor">{t("Cadrer le capteur")}</option>
-                <option value="magnet">{t("Cadrer l’aimant")}</option>
-              </select>
-              {/* i18n-canonical : libellés français traduits au rendu par t(). */}
-              {([
-                ["assembly", "Vue d’ensemble"],
-                ["moving", "Cadrer la pièce mobile"],
-                ["sensor", "Cadrer le capteur"],
-                ["magnet", "Cadrer l’aimant"],
-              ] as const).map(([next, label]) => (
-                <Button key={next} className="mw-button mw-secondary" data-testid={"camera-" + next}
-                  aria-pressed={focus === next} onClick={() => { setFocus(next); setResetEpoch((v) => v + 1); }}>
-                  {t(label)}
-                </Button>
-              ))}
-            </div>
-          )}
 
           {catalogue&&preparing&&<div className="notice-info t-body" role="status" data-testid="zones-preparation">{t('Préparation des zones : le mouvement démarrera automatiquement.')} <span className="t-metric">{prepSeconds} s{prepProgress.total>0?' · '+prepProgress.done+'/'+prepProgress.total:''}</span></div>}
           {clientPedagogical&&exploring&&<p className="notice-info t-body" data-testid="client-exploration-context">{t('Exemple générique — ce résultat ne concerne pas le couple de votre dossier')}</p>}
@@ -2629,7 +2639,8 @@ export default function MagneticWorkshop({
           {placementInformation}
           </>}
           <div
-            className="mw-canvas"
+            ref={stage.ref}
+            className={"mw-canvas" + (stage.fullscreen ? " mw-fullscreen" : "")}
             role={pedagogical || machine ? "group" : "img"}
             aria-label={msg("Montage {0}. {1}.", [
               machine
@@ -2640,6 +2651,28 @@ export default function MagneticWorkshop({
               t(clientPedagogical?clientPlacementTitle(circuitContact,placement.cause):pedagogical?PLACEMENT_LABEL[placement.state]:contactLabel[sample.contact]),
             ])}
           >
+            <div className="mw-camera-actions" role="group" aria-label={t("Cadrage de la scène")}>
+              {/* i18n-canonical: labels are translated at render time. */}
+              {machine && ([
+                ["assembly", "Vue d’ensemble", Scan],
+                ["moving", "Cadrer la pièce mobile", Move3d],
+                ["sensor", "Cadrer le capteur", SensorFocusIcon],
+                ["magnet", "Cadrer l’aimant", Magnet],
+              ] as const).map(([next, label, Icon]) => (
+                <Button key={next} className="mw-button mw-secondary" data-testid={"camera-" + next}
+                  title={t(label)} aria-label={t(label)}
+                  onClick={() => { setFocus(next); setResetEpoch(v => v + 1); }}>
+                  <Icon size={22} aria-hidden="true"/>
+                </Button>
+              ))}
+              <Button ref={stage.button} className="mw-button mw-secondary" data-testid="workshop-fullscreen"
+                title={t(stage.fullscreen ? "Quitter le plein écran" : "Plein écran")}
+                aria-label={t(stage.fullscreen ? "Quitter le plein écran" : "Plein écran")}
+                aria-pressed={stage.fullscreen} onClick={() => void stage.toggle()}>
+                {stage.fullscreen ? <Minimize size={22} aria-hidden="true"/> : <Expand size={22} aria-hidden="true"/>}
+              </Button>
+            </div>
+            {stage.fullscreen && <div className="mw-fullscreen-play">{renderPlayButton(true)}</div>}
             {machine && machineAsset && !assetError && !sceneError && !(pedagogical && view === "top") && (
               <ModelOrientationTool key={machine.assetKey} orientation={machine.modelOrientation}
                 onChange={modelOrientation => {

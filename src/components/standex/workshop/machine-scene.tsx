@@ -1,4 +1,5 @@
 import { SceneReady } from "./scene-ready";
+import { translucentMaterial, disposeMaterial } from "@/lib/standex/part-transparency";
 import { machineFrame } from "@/lib/standex/machine-view";
 import type { MachineFocus } from "@/lib/standex/machine-view";
 import { MachineCamera } from "./machine-camera";
@@ -262,6 +263,7 @@ function MovingIf({
   );
 }
 function Assembly({
+  transparentParts, onPartMenu,
   asset,
   config,
   sample,
@@ -282,6 +284,8 @@ function Assembly({
   presentation,
   pedagogicalLayer, hideElectrical = false, showIllustrativeContacts=false,
 }: {
+  transparentParts: Set<string>;
+  onPartMenu: (event: ThreeEvent<MouseEvent>, path: string, name: string) => void;
   presentation: ModelPresentation;
   pedagogicalLayer?: ReactNode;
   hideElectrical?: boolean;
@@ -309,6 +313,8 @@ function Assembly({
   const machine = config.machine!,
     model = sensorById(config.sensorId),
     u = cycleU(machine, sample.t);
+  const translucent = useMemo(() => new Map(asset.parts.filter(p => transparentParts.has(p.path)).map(p => [p.path, translucentMaterial(p.material)])), [asset, transparentParts]);
+  useEffect(() => () => translucent.forEach(disposeMaterial), [translucent]);
   const sensorRef = useRef<Group>(null),
     magnetRef = useRef<Group>(null),
     control = useRef<TransformImpl>(null);
@@ -430,7 +436,9 @@ function Assembly({
           key={p.path}
           geometry={p.geometry}
           material={
-            guide?.isolate && !moving
+            showMachine && transparentParts.has(p.path)
+              ? translucent.get(p.path)!
+              : guide?.isolate && !moving
               ? ghosts[0]!
               : moving && guide?.highlightMoving
                 ? highlight
@@ -438,7 +446,8 @@ function Assembly({
                   ? p.material
                   : ghosts[moving ? 1 : 0]!
           }
-          onClick={(event) => place(event, moving, p.path)}
+          onClick={(event) => { if (!transparentParts.has(p.path)) place(event, moving, p.path); }}
+          onContextMenu={event => onPartMenu(event, p.path, p.name)}
           dispose={null}
         />
       ));
@@ -671,6 +680,26 @@ export default function MachineScene({
   /** Prévisualisation seule : jamais enregistrée dans le montage. */
   ghost?: GhostPose | null | undefined;
 }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const pointerStart = useRef<[number, number] | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [transparentParts, setTransparentParts] = useState<Set<string>>(new Set());
+  const [menu, setMenu] = useState<{x: number; y: number; path: string; name: string} | null>(null);
+  useEffect(() => { setTransparentParts(new Set()); setMenu(null); }, [asset]);
+  useEffect(() => {
+    if (!menu) return;
+    menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    const close = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(null); };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [menu]);
+  const closeMenu = () => { setMenu(null); viewport.current?.focus({preventScroll: true}); };
+  const onPartMenu = (event: ThreeEvent<MouseEvent>, path: string, name: string) => {
+    event.stopPropagation(); event.nativeEvent.preventDefault();
+    if (pointerStart.current && Math.hypot(event.clientX - pointerStart.current[0], event.clientY - pointerStart.current[1]) > 4) return;
+    const bounds = viewport.current?.getBoundingClientRect(); if (!bounds) return;
+    setMenu({path, name, x: Math.max(0, Math.min(event.clientX - bounds.left, bounds.width - 280)), y: Math.max(0, Math.min(event.clientY - bounds.top, bounds.height - 180))});
+  };
   const m = config.machine;
   const presentation = useMemo(() => modelPresentation(m?.modelOrientation, asset.center),
     [m?.modelOrientation, asset.center]);
@@ -679,6 +708,7 @@ export default function MachineScene({
     sensor = sensorById(config.sensorId);
   const frame = machineFrame(asset, m, focus, cycleU(m, sample.t), [...sensor.body], magnetSize(config));
   return (
+    <div className="mw-machine-viewport" ref={viewport} tabIndex={-1} onPointerDownCapture={e => {pointerStart.current = [e.clientX, e.clientY];}}>
     <Canvas
       camera={{ position: [440, 360, 530], near: 0.1, far: 100000, fov: 43 }}
       style={{ isolation: "isolate" }}
@@ -702,6 +732,7 @@ export default function MachineScene({
       />
       <group matrix={presentation.matrix} matrixAutoUpdate={false} onUpdate={updatePresentationWorld} name="model-presentation">
       <Assembly
+        transparentParts={transparentParts} onPartMenu={onPartMenu}
         asset={asset}
         config={config}
         sample={sample}
@@ -741,5 +772,22 @@ export default function MachineScene({
       />
       <SceneReady key={`${resetEpoch}:${m.assetKey}`} onReady={onReady} />
     </Canvas>
+    {menu && <div ref={menuRef} className="mw-part-menu panel-block" role="menu" aria-label={t("Affichage de la pièce")}
+      style={{left: menu.x, top: menu.y}} onContextMenu={e => e.preventDefault()}
+      onKeyDown={e => {
+        if(e.key === "Escape" || e.key === "Tab") { e.preventDefault(); e.stopPropagation(); closeMenu(); }
+        if(e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault(); const items=[...e.currentTarget.querySelectorAll<HTMLButtonElement>('button')];
+          const i=items.indexOf(document.activeElement as HTMLButtonElement);
+          items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
+        }
+      }}>
+      <span className="t-caption">{menu.name}</span>
+      <button className="mw-button mw-secondary" role="menuitem" onClick={() => {
+        setTransparentParts(previous => { const next = new Set(previous); if(next.has(menu.path)) next.delete(menu.path); else next.add(menu.path); return next; }); closeMenu();
+      }}>{t(transparentParts.has(menu.path) ? "Rétablir l’opacité" : "Rendre transparent")}</button>
+      {transparentParts.size > 0 && <button className="mw-button mw-secondary" role="menuitem" onClick={() => {setTransparentParts(new Set()); closeMenu();}}>{t("Rétablir toutes les pièces")}</button>}
+    </div>}
+    </div>
   );
 }

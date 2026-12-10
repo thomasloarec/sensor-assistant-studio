@@ -237,7 +237,7 @@ import {
   renderMarkdown,
   type ViewerDocument,
 } from "@/components/leadmagnet/document-viewer";
-import { memoryAssetBytes, machineTransferFileName } from "@/lib/standex/machine-assets";
+import { machineFileBytes, restoreSharedMachineFile, machineTransferFileName } from "@/lib/standex/machine-assets";
 import {
   draftFromHousing,
   terminationFromHousing,
@@ -1428,7 +1428,7 @@ export function DesignSpace({
     [],
   );
 
-  /** Étape 1 : préparer le partage du modèle 3D.
+  /** Cocher le partage prépare automatiquement le modèle 3D.
    * Le dépôt a lieu ICI, AVANT la relecture et l'accord, une seule fois. Le
    * dossier contient ensuite le fichier réellement déposé, donc l'accord porte
    * sur ce qui partira vraiment — c'est ce qui supprime la boucle « accord
@@ -1459,16 +1459,12 @@ export function DesignSpace({
     const gen = contextGenRef.current;
     const stale = () => contextGenRef.current !== gen;
     try {
-      const bytes = memoryAssetBytes(dossier.workshopAsset.assetKey);
-      if (!bytes) {
-        setSubmitMessage(
-          t(
-            "Le fichier 3D n'est plus en mémoire de cet onglet : réimportez-le avant de le partager.",
-          ),
-        );
-        setSubmitMessageTone("danger");
-        return;
-      }
+      const assetKey = dossier.workshopAsset.assetKey;
+      const bytes = await machineFileBytes(assetKey, "memory").catch(async () => {
+        await restoreSharedMachineFile(assetKey, dossier.attachments, downloadDesignFile);
+        return machineFileBytes(assetKey, "memory");
+      });
+      if (stale()) return;
       const transferName = machineTransferFileName(dossier.workshopAsset.fileName);
       let dossierId = serverDossierId;
       let uploaded: UploadedFile;
@@ -1542,6 +1538,7 @@ export function DesignSpace({
       );
       setSubmitMessageTone("success");
     } catch (error) {
+      if (stale()) return;
       setSubmitMessage(
         CUSTOMER_EMAIL_ACCESS && !backend?.authenticated ? t(customerAccessMessage(error)) : uiError(error, "Le fichier 3D n'a pas pu être partagé."),
       );
@@ -1554,6 +1551,7 @@ export function DesignSpace({
   }, [
     backend,
     dossier.workshopAsset,
+    dossier.attachments,
     dossier.id,
     dossier.business.contactEmail,
     dossier.title,
@@ -3927,10 +3925,42 @@ export function DesignSpace({
               </p>
             ) : null}
             <p className="t-label">{t("Avant l'envoi")}</p>
+            {!dossier.levelStudy ? <>
+            <label className="t-caption flex items-center gap-2">
+              <Checkbox
+                checked={shareModel}
+                disabled={!dossier.workshopAsset || busy}
+                onCheckedChange={(v) => {
+                  setShareModel(Boolean(v));
+                  if (v && preparedUpload?.assetKey !== dossier.workshopAsset?.assetKey) void prepareShare();
+                  if (!v) {
+                    setPreparedUpload(null);
+                    if (CUSTOMER_EMAIL_ACCESS && !backend?.authenticated) {
+                      pendingIdentityRef.current = null;
+                      setDossier(d => ({ ...d, attachments: d.attachments.filter(a => !a.storagePath?.includes("/pending/")) }));
+                    }
+                  }
+                }}
+              />
+              {dossier.workshopAsset
+                ? msg("Je partage aussi le fichier 3D « {0} » avec l'équipe en charge.", [
+                    machineTransferFileName(dossier.workshopAsset.fileName),
+                  ])
+                : t("Aucun fichier 3D importé : rien à partager.")}
+            </label>
+            {shareModel && dossier.workshopAsset ? (
+              <div className="space-y-1" role="status" aria-live="polite">
+                {busyOperation === "upload" ? <p className="t-caption">{t("Préparation automatique du fichier 3D…")}</p>
+                  : preparedUpload?.assetKey === dossier.workshopAsset.assetKey
+                    ? <p className="t-caption">{t("Fichier 3D déposé et vérifié")}</p>
+                    : <Button variant="outline" disabled={busy} onClick={() => void prepareShare()}>{t("Réessayer le partage du modèle 3D")}</Button>}
+              </div>
+            ) : null}
+            </> : null}
             <label className="t-body flex min-h-11 items-center gap-3">
               <Checkbox
                 checked={binding !== null && hasBoundConsent(privacy, "supabase_dossier", binding)}
-                disabled={binding === null}
+                disabled={binding === null || busy || (shareModel && !!dossier.workshopAsset && !preparedUpload)}
                 onCheckedChange={(v) => {
                   setConsentNotice(null);
                   setPrivacy((p) =>
@@ -3976,50 +4006,6 @@ export function DesignSpace({
               </>
             ) : null}
 
-            {!dossier.levelStudy ? <>
-            <label className="t-caption flex items-center gap-2">
-              <Checkbox
-                checked={shareModel}
-                disabled={!dossier.workshopAsset}
-                onCheckedChange={(v) => {
-                  setShareModel(Boolean(v));
-                  if (!v) {
-                    setPreparedUpload(null);
-                    if (CUSTOMER_EMAIL_ACCESS && !backend?.authenticated) {
-                      pendingIdentityRef.current = null;
-                      setDossier(d => ({ ...d, attachments: d.attachments.filter(a => !a.storagePath?.includes("/pending/")) }));
-                    }
-                  }
-                }}
-              />
-              {dossier.workshopAsset
-                ? msg("Je partage aussi le fichier 3D « {0} » avec l'équipe en charge.", [
-                    machineTransferFileName(dossier.workshopAsset.fileName),
-                  ])
-                : t("Aucun fichier 3D importé : rien à partager.")}
-            </label>
-            {shareModel && dossier.workshopAsset ? (
-              <div className="space-y-1">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={busy || preparedUpload?.assetKey === dossier.workshopAsset.assetKey}
-                  onClick={() => void prepareShare()}
-                  aria-busy={busy ? "true" : undefined}
-                >
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  {preparedUpload?.assetKey === dossier.workshopAsset.assetKey
-                    ? t("Fichier 3D déposé et vérifié")
-                    : t("1. Déposer le fichier 3D")}
-                </Button>
-                <p className="t-caption">
-                  {t(
-                    "Le dépôt a lieu avant votre accord, pour que vous confirmiez exactement ce qui partira. Il n'est pas refait si l'envoi doit être retenté.",
-                  )}
-                </p>
-              </div>
-            ) : null}
-            </> : null}
             {CUSTOMER_EMAIL_ACCESS && !backend?.authenticated && !nda.required ? (
               <p className="t-caption">{t("À l'envoi, votre espace client sera créé sans mot de passe. Un email vous permettra de vérifier votre adresse et de retrouver ce projet.")}</p>
             ) : !backend?.authenticated && !backend?.ready ? (
@@ -4556,6 +4542,7 @@ export function DesignSpace({
           initialConfig={workshop ?? DEFAULT_WORKSHOP}
           storageLabel={t("ce projet, en mémoire de l'onglet")}
           storageMode="memory"
+          restoreModel={key => restoreSharedMachineFile(key, dossier.attachments, downloadDesignFile)}
           cableRouting={cableRouting}
           onDraftChange={onWorkshopDraft}
           onSaveState={setWorkshopSaveState}

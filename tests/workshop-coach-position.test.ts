@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
 import { placeCoach } from "../src/components/leadmagnet/workshop-coach-position";
+test("camera instructions stay inside the workshop rather than the left settings panel", () => {
+  const p = placeCoach({left: 360, top: 210, right: 1610, bottom: 740}, {width: 336, height: 360}, {width: 1900, height: 900}, true);
+  expect(p.left).toBeGreaterThan(360);
+  expect(p.left + 336).toBeLessThan(1610);
+  expect(p.top).toBeGreaterThan(210);
+  expect(p.top + 360).toBeLessThan(740);
+});
 test("contextual tips fit the viewport at phone, landscape, tablet and desktop sizes", () => {
   for (const [width, height] of [
     [320, 568],

@@ -116,6 +116,47 @@ export async function storeMachineFileWithMode(
 export function clearMemoryMachineFiles() {
   memoryFiles.clear();
 }
+/** Only an explicit per-model opt-in permits client reads from device storage. */
+const retainedKey = (key: string) => "standex.model-retained." + key;
+export function isMachineFileRetained(key: string): boolean {
+  try { return localStorage.getItem(retainedKey(key)) === "yes"; } catch { return false; }
+}
+export async function retainMachineFile(key: string, retain: boolean, mode: AssetStorageMode) {
+  const data = retain ? await readFile(key, mode) : null;
+  const db = await database();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("files", "readwrite");
+      if (data) tx.objectStore("files").put(data, key);
+      else tx.objectStore("files").delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+    if (retain) localStorage.setItem(retainedKey(key), "yes");
+    else localStorage.removeItem(retainedKey(key));
+  } finally { db.close(); }
+}
+export async function restoreMachineBytes(key: string, data: ArrayBuffer) {
+  validateGlb(data);
+  if (await keyFor(data) !== key) throw new Error("Le modèle 3D ne correspond pas au montage enregistré.");
+  memoryFiles.set(key, data);
+  assetProvenance.set(key, "memory");
+}
+export async function machineFileBytes(key: string, mode: AssetStorageMode) {
+  return readFile(key, mode);
+}
+/** Reuse only a matching, previously transferred attachment through the caller's
+ * existing private download API. A filename alone is never sufficient. */
+export async function restoreSharedMachineFile(
+  key: string,
+  files: readonly {transferred: boolean; storagePath: string | null; sha256: string | null}[],
+  download: (path: string) => Promise<ArrayBuffer>,
+) {
+  const file = files.find(a => a.transferred && a.storagePath && a.sha256 && "sha256:" + a.sha256.toLowerCase() === key);
+  if (!file?.storagePath) throw new Error("Le fichier 3D n'est plus en mémoire de cet onglet. Réimportez le même fichier 3D pour retrouver le montage.");
+  await restoreMachineBytes(key, await download(file.storagePath));
+}
 export async function storeMachineFile(file: File, options: ModelImportOptions = {}): Promise<string> {
   const data = await prepareModelFile(file, options);
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", data)))
@@ -183,16 +224,15 @@ async function readFile(key: string, mode: AssetStorageMode): Promise<ArrayBuffe
   }
   const inMemory = memoryFiles.get(key);
   if (inMemory) return inMemory;
-  // En mode mémoire, une ressource disparue ne doit JAMAIS être récupérée
-  // silencieusement sur l'appareil : on s'arrête ici, sans ouvrir IndexedDB.
-  if (mode === "memory" || assetProvenance.get(key) === "memory")
+  // Memory mode reads the device only after the user retained this exact model.
+  if (!isMachineFileRetained(key) && (mode === "memory" || assetProvenance.get(key) === "memory"))
     throw new Error(
       "Le fichier 3D n'est plus en mémoire de cet onglet. Réimportez le même fichier 3D pour retrouver le montage.",
     );
   const db = await database();
 
   try {
-    return await new Promise<ArrayBuffer>((resolve, reject) => {
+    const data = await new Promise<ArrayBuffer>((resolve, reject) => {
       const r = db.transaction("files").objectStore("files").get(key);
       r.onsuccess = () =>
         r.result
@@ -204,6 +244,9 @@ async function readFile(key: string, mode: AssetStorageMode): Promise<ArrayBuffe
             );
       r.onerror = () => reject(r.error);
     });
+    await restoreMachineBytes(key, data);
+    assetProvenance.set(key, "local-device");
+    return data;
   } finally {
     db.close();
   }

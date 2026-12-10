@@ -1849,3 +1849,15 @@ consultable dans le détail. Les valeurs absentes ou variables ne sont pas
 classées. L’identifiant exact gouverne scène, sauvegarde et résultat, sans
 modification des recommandations initiales. Libellés traduits dans les huit
 langues, composants et jetons existants, aucun nouveau niveau de menu.
+
+### Atelier 3D — retours utilisateurs du 10 décembre 2026
+
+Les quatre commandes de cadrage sont des boutons à icône de 44 px dans le coin supérieur gauche de la scène, avec nom accessible et infobulle. Elles ne prennent plus une rangée au-dessus de la vue. L’outil Orienter se trouve en bas à gauche. Le plein écran conserve le même Canvas, le circuit animé et le bouton de lecture ; Échap ou le bouton permet de revenir. Aucun changement de disposition ni lancement du mouvement ne recadre la caméra : seul un cadrage explicite la repositionne.
+
+Les boutons de cadrage et de plein écran reprennent le matériau translucide, le flou, la couleur de premier plan et l’élévation du bouton Orienter (`--material-thin`, `--material-blur`, `--foreground`, `--e-2`) pour un contraste homogène sur la scène.
+
+Un clic droit sur une pièce du modèle ouvre les commandes Rendre transparent / Rétablir l’opacité, avec une commande pour rétablir toutes les pièces. Les matériaux d’origine sont conservés ; la transparence est un réglage de vue de la session, sans effet sur la géométrie ou les calculs. Une pièce transparente laisse passer les clics de placement vers les pièces derrière elle, tout en restant accessible par clic droit.
+
+Enregistrer / ouvrir permet de télécharger un fichier .sensorstudio autonome (modèle GLB interne, montage et instant de lecture), sans soumission. Le fichier est borné, versionné et vérifié avant de remplacer le montage. La conservation du modèle dans ce navigateur demande un choix explicite par modèle ; elle est distincte du partage. À la réouverture d’un projet soumis, un modèle effectivement joint peut être relu avec l’accès existant, après vérification de son empreinte. Les anciens projets sans modèle conservé ou partagé demandent encore une réimportation.
+
+La case de partage du modèle déclenche sa préparation automatiquement, conserve l’état de vérification et propose une relance en cas d’échec. La soumission reste conditionnée à l’accord sur le contenu et à la vérification du fichier. Les instructions de zoom et déplacement sont visibles sans déplier un lien ; la bulle d’exploration est ancrée dans la scène et comporte des flèches directionnelles.

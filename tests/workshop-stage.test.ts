@@ -96,9 +96,10 @@ describe("bandeau de verdict", () => {
     expect(WORKSHOP).not.toContain('data-testid="ask-trial"');
   });
   test("le bandeau est au-dessus de la scène et fait au moins 64 px", () => {
-    expect(WORKSHOP.indexOf("{verdictBanner}")).toBeLessThan(
-      WORKSHOP.indexOf('className="mw-canvas"'),
-    );
+    const verdict = WORKSHOP.indexOf("{placementInformation}");
+    const scene = WORKSHOP.indexOf('className={"mw-canvas"');
+    expect(verdict).toBeGreaterThan(0);
+    expect(scene).toBeGreaterThan(verdict);
     expect(CSS).toMatch(/\.mw-verdict-bar \{[^}]*min-block-size: 64px/s);
   });
   test("le bloc de limites retiré ne surcharge plus le bandeau", () => {
