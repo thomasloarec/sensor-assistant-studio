@@ -9,3 +9,8 @@ The validated GLB goes through the existing SHA-256 memory/device store and tran
 Tests use the pinned package's original STEP fixtures: AP203 and AP214 assemblies with 18 solids, mm/m/inch equivalents, a rounded BRep, finite mounting faces, stable reimport paths, memory isolation, worker cancellation, failures and malformed/external-file rejection. A compiled browser preview was manually checked: 200 × 150 × 84 mm assembly, separate rod selected, 30 mm translation, sensor on plate, magnet on moving rod, and completed playback cycle.
 
 Third-party notices and licenses: /licenses/STEP-reader.txt, /licenses/occt-import-js-LGPL-2.1.txt, /licenses/LICENSE_LGPL_21.txt, /licenses/OCCT_LGPL_EXCEPTION.txt. The unmodified library dependency is pinned by bun.lock. Upstream source/build instructions are linked in the notice.
+
+
+### Progression visible (10 décembre 2026)
+
+La scène affiche les étapes réelles : préparation, conversion OCCT (éventuellement allégée), assemblage du GLB, puis vérification et ouverture. Le travailleur émet assemble après ReadStepFile et avant stepToGlb. Le temps écoulé reste visible pendant la conversion synchrone, qui ne fournit pas de pourcentage fiable. Annuler termine le travailleur ; le montage précédent reste intact. Paramètres de maillage, limites, empreintes et délai maximal sont inchangés.

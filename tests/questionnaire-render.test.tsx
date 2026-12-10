@@ -117,7 +117,7 @@ async function chooseFirstPairAndOpenResult(view: RenderResult, pcb = false) {
     { timeout: 15000 },
   );
   await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Tester ce couple →" })));
-  await act(async () => fireEvent.click(view.getByRole("button", { name: /3\. Résultat/ })));
+  await act(async () => fireEvent.click(view.getByRole("button", { name: /4\. Résultat/ })));
   return card.getAttribute("data-sensor-id")!;
 }
 
@@ -226,7 +226,7 @@ describe("popups de validation au clic sur Envoyer", () => {
   const stepButton = (view: RenderResult, re: RegExp) => view.getByRole("button", { name: re });
   for (const nda of [false, true]) test(`liste réelle des champs manquants, NDA ${nda}`, async () => {
     const view = renderQuestionnaire(390);
-    await act(async () => fireEvent.click(stepButton(view, /4\. Avec Standex/)));
+    await act(async () => fireEvent.click(stepButton(view, /5\. Avec Standex/)));
     if (nda) {
       await act(async () => fireEvent.click(within(view.getByTestId('nda-card')).getByRole('checkbox')));
       const ndaForm = await waitFor(() => view.getByRole('dialog', { name: 'Confidentialité du projet · NDA Standex' }));
@@ -727,8 +727,8 @@ describe("Configuration câble/connecteur déplacée à l'étape « Résultat »
     await act(async () => fireEvent.change(select, { target: { value: String(first) } }));
     await act(async () => fireEvent.click(within(config).getByRole("button", { name: "Pas besoin de connecteur" })));
     await act(async () => fireEvent.click(within(config).getByRole("button", { name: "Continuer avec Standex →" })));
-    expect(stepButton(view, /4\. Avec Standex/).getAttribute("aria-current")).toBe("step");
-    // Aucun champ éditable de câble/connecteur dans l'étape 4.
+    expect(stepButton(view, /5\. Avec Standex/).getAttribute("aria-current")).toBe("step");
+    // Aucun champ éditable de câble/connecteur dans l'étape 5.
     expect(view.queryByTestId("connector-choice")).toBeNull();
     expect(view.container.querySelector("#standard-length, #custom-length, #section-cablage")).toBeNull();
     const summary = view.getByTestId("review-configuration");
@@ -736,9 +736,9 @@ describe("Configuration câble/connecteur déplacée à l'étape « Résultat »
     expect(view.getByTestId("review-config-sensor").textContent).toContain(`Gamme ${sensorId}, pas encore une référence commandable.`);
     expect(view.getByTestId("review-config-cable").textContent).toBe(`Standard — ${first} mm, à confirmer par Standex.`);
     expect(view.getByTestId("review-config-connector").textContent).toBe("Fils nus, sans connecteur");
-    // « Modifier la configuration » ramène à l'étape 3, choix conservés.
+    // « Modifier la configuration » ramène à l'étape 4, choix conservés.
     await act(async () => fireEvent.click(within(summary).getByRole("button", { name: "Modifier la configuration" })));
-    expect(stepButton(view, /3\. Résultat/).getAttribute("aria-current")).toBe("step");
+    expect(stepButton(view, /4\. Résultat/).getAttribute("aria-current")).toBe("step");
     expect((view.container.querySelector("#standard-length") as HTMLSelectElement).value).toBe(String(first));
   }, 30000);
 
@@ -748,9 +748,9 @@ describe("Configuration câble/connecteur déplacée à l'étape « Résultat »
     const choices = () => within(view.getByTestId("connector-choice"));
     const config = () => within(view.getByTestId("configure-sensor"));
     const readConnector = async () => {
-      await act(async () => fireEvent.click(stepButton(view, /4\. Avec Standex/)));
+      await act(async () => fireEvent.click(stepButton(view, /5\. Avec Standex/)));
       const text = view.getByTestId("review-config-connector").textContent;
-      await act(async () => fireEvent.click(stepButton(view, /3\. Résultat/)));
+      await act(async () => fireEvent.click(stepButton(view, /4\. Résultat/)));
       return text;
     };
     // Défaut : aucune décision, jamais présenté comme « fils nus ».
@@ -766,11 +766,11 @@ describe("Configuration câble/connecteur déplacée à l'étape « Résultat »
     await act(async () => fireEvent.click(config().getByRole("button", { name: "Sur mesure" })));
     const custom = view.container.querySelector("#custom-length") as HTMLInputElement;
     await act(async () => changeValue(custom, "42.5"));
-    await act(async () => fireEvent.click(stepButton(view, /4\. Avec Standex/)));
+    await act(async () => fireEvent.click(stepButton(view, /5\. Avec Standex/)));
     expect(view.getByTestId("review-config-cable").textContent).toBe("Sur mesure — 425 mm, à confirmer par Standex.");
-    await act(async () => fireEvent.click(stepButton(view, /3\. Résultat/)));
+    await act(async () => fireEvent.click(stepButton(view, /4\. Résultat/)));
     await act(async () => fireEvent.click(config().getAllByRole("button", { name: "Je ne sais pas" })[0]!));
-    await act(async () => fireEvent.click(stepButton(view, /4\. Avec Standex/)));
+    await act(async () => fireEvent.click(stepButton(view, /5\. Avec Standex/)));
     expect(view.getByTestId("review-config-cable").textContent).toBe("Longueur à définir avec Standex.");
   }, 30000);
 
@@ -786,18 +786,18 @@ describe("Configuration câble/connecteur déplacée à l'étape « Résultat »
     // La navigation vers les couples et Standex reste disponible.
     expect(view.queryByRole("button", { name: /Configurer votre capteur →/ })).toBeNull();
     expect(view.getAllByRole("button", { name: /Standex|essai|couple/i }).length).toBeGreaterThan(0);
-    await act(async () => fireEvent.click(stepButton(view, /4\. Avec Standex/)));
+    await act(async () => fireEvent.click(stepButton(view, /5\. Avec Standex/)));
     expect(view.getByTestId("review-config-pcb").textContent).toBe("Non applicable : capteur pour circuit imprimé.");
     expect(view.queryByTestId("review-config-cable")).toBeNull();
   }, 30000);
 
   test("sans capteur : invitation à choisir, jamais un capteur prétendu choisi", async () => {
     const view = renderQuestionnaire(390);
-    await act(async () => fireEvent.click(stepButton(view, /3\. Résultat/)));
+    await act(async () => fireEvent.click(stepButton(view, /4\. Résultat/)));
     expect(view.getByTestId("configure-no-sensor")).toBeTruthy();
     expect(view.queryByTestId("connector-choice")).toBeNull();
     expect(view.getByTestId("configure-sensor").textContent).not.toContain("Vous avez choisi");
-    await act(async () => fireEvent.click(stepButton(view, /4\. Avec Standex/)));
+    await act(async () => fireEvent.click(stepButton(view, /5\. Avec Standex/)));
     expect(view.getByTestId("review-config-sensor").textContent).toBe("Aucun capteur choisi, et aucun choix confié à Standex.");
   }, 30000);
 });

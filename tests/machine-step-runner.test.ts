@@ -63,12 +63,13 @@ test("STEP phase notification does not resolve import; success terminates worker
       worker = ImportWorker.last;
     worker.onmessage!({ data: { phase: "convert" } });
     worker.onmessage!({ data: { phase: "optimize" } });
+    worker.onmessage!({ data: { phase: "assemble" } });
     expect(worker.stopped).toBe(false);
     const bytes = new ArrayBuffer(24);
     worker.onmessage!({ data: { bytes } });
     expect(await promise).toBe(bytes);
     expect(worker.stopped).toBe(true);
-    expect(phases).toEqual(["prepare", "convert", "optimize"]);
+    expect(phases).toEqual(["prepare", "convert", "optimize", "assemble"]);
   }));
 test("original STEP input is converted before private storage and GLB loading", () =>
   fake(async () => {

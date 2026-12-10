@@ -141,6 +141,46 @@ test("privacy badge opens concrete sharing controls without invented security ce
   await click(within(dialog).getByRole("button", { name: "Fermer le guide" })); expect(view.queryByRole("dialog")).toBeNull();
 });
 
+
+for (const initiallyOpen of [false, true]) test(`Display guide opens the correct menu beside its options and preserves user choices: ${initiallyOpen}`, async () => {
+  setLocale("fr"); localStorage.removeItem(tourStorageKey("sensor"));
+  // Other integration files exercise phone widths in the shared DOM.
+  const viewportKeys = ["innerWidth", "innerHeight", "visualViewport"] as const;
+  const viewportDescriptors = viewportKeys.map(key => Object.getOwnPropertyDescriptor(window, key));
+  Object.defineProperties(window, {
+    innerWidth: { configurable: true, value: 1024 },
+    innerHeight: { configurable: true, value: 720 },
+    visualViewport: { configurable: true, value: undefined },
+  });
+  const view=render(<section className="mw">
+    <details className="mw-model-orientation mw-display-menu"><summary>Orienter</summary><p>Rotation</p></details>
+    <details data-tour="display" open={initiallyOpen}><summary>Affichage</summary><label><input type="checkbox"/>Nom du capteur</label></details>
+    <WorkshopOnboarding variant="sensor"/>
+  </section>);
+  const display=view.getByText("Affichage").closest("details")!;
+  const orientation=view.getByText("Orienter").closest("details")!;
+  const rect=spyOn(display,"getBoundingClientRect").mockReturnValue(new DOMRect(700,150,240,340));
+  try {
+    await click(view.getByRole("button",{name:"Guide de l’atelier 3D"}));
+    for(let i=0;i<4;i++) await click(view.getByRole("button",{name:"Suivant",exact:true}));
+    expect(display.open).toBe(true);expect(orientation.open).toBe(false);
+    await waitFor(()=>expect(document.querySelector<HTMLElement>(".ss-coach-focus")?.style.left).toBe("700px"));
+    expect(document.querySelector<HTMLElement>(".ss-coach-focus")?.style.height).toBe("340px");
+    const bubble=document.querySelector<HTMLElement>(".ss-coach")!;
+    expect(bubble.getAttribute("data-side")).toBe("left");
+    await click(view.getByRole("checkbox",{name:"Nom du capteur"}));
+    await click(view.getByRole("button",{name:"Suivant",exact:true}));
+    expect(display.open).toBe(initiallyOpen);
+    expect((view.getByRole("checkbox",{name:"Nom du capteur",hidden:true}) as HTMLInputElement).checked).toBe(true);
+  } finally {
+    cleanup(); rect.mockRestore();
+    viewportKeys.forEach((key, index) => {
+      const descriptor = viewportDescriptors[index];
+      if (descriptor) Object.defineProperty(window, key, descriptor);
+      else delete (window as unknown as Record<string, unknown>)[key];
+    });
+  }
+});
 test("first-use memory also works when reading storage succeeds but writing is blocked", async () => {
   localStorage.removeItem(tourStorageKey("sensor"));
   const write = spyOn(localStorage, "setItem").mockImplementation(() => { throw new Error("Storage quota unavailable"); });

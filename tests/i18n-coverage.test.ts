@@ -152,7 +152,8 @@ describe("Couverture des langues de l'interface", () => {
     // + 14 entries: local STEP optimization, end sweep and material facets.
     // + 10 entries: compact whole-model orientation tool in the 3D view.
     // + 22 entries: scene controls, portable demos, local retention and gestures.
-    expect(Object.keys(dictionary)).toHaveLength(4992);
+    // + 11 entries: visible import phases, direct workshop access and opened Display guide.
+    expect(Object.keys(dictionary)).toHaveLength(5003);
     const broken = Object.entries(dictionary).filter(
       ([, v]) => v.length !== 7 || v.some((x) => typeof x !== "string" || x.trim() === ""),
     );

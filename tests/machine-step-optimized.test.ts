@@ -19,7 +19,7 @@ test('newly accepted large STEP starts optimized; all previously accepted sizes 
     const params:object[]=[],phases:string[]=[];
     const glb=convertStepLocally(input(size),{ReadStepFile(_data,p){params.push(p);return triangle();}},p=>phases.push(p));
     expect(params).toEqual([size<STEP_OPTIMIZE_BYTES?STEP_PARAMS:STEP_OPTIMIZED_PARAMS]);
-    expect(phases).toEqual([size<STEP_OPTIMIZE_BYTES?'convert':'optimize']);
+    expect(phases).toEqual([size<STEP_OPTIMIZE_BYTES?'convert':'optimize','assemble']);
     expect(new DataView(glb).getUint32(0,true)).toBe(0x46546c67);
   }
 });
