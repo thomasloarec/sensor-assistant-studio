@@ -2231,6 +2231,11 @@ export default function MagneticWorkshop({
     </details>
   );
 
+  // Keep the live measurement outside the canvas so it cannot cover the products.
+  const markerDistance = machine && machineAsset && !assetError
+    ? markerReading(machine, cycleU(machine, sample.t))?.distance
+    : undefined;
+
   /* Menu « Affichage » : les calques, la légende et le schéma de contact. */
   const displayMenu = (
     <details className="mw-display-menu" data-testid="display-menu">
@@ -2834,6 +2839,11 @@ export default function MagneticWorkshop({
           </div>
           {/* Chronologie du cycle : mêmes échantillons que la scène et le verdict. */}
           <div className="mw-cycle" aria-label={t("Chronologie du cycle")}>
+            {markerDistance != null && (
+              <p className="mw-marker-readout t-caption t-metric" data-testid="scene-marker-distance">
+                {msg("Distance entre les repères : {0} mm", [markerDistance.toFixed(1)])}
+              </p>
+            )}
             {pedagogical && <p className="t-caption">{t("Chronologie des états de placement, pas du contact électrique.")}</p>}
             {!pedagogical && <>
             <div className="mw-cycle-head">

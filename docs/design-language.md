@@ -1,5 +1,16 @@
 # Langage de design Standex DETECT
 
+### Mesure libre hors du modèle — 10 décembre 2026
+
+La distance entre les deux repères apparaît dans une ligne réservée sous la
+scène, au-dessus de la chronologie. Aucun texte de mesure n'est superposé au
+capteur ou à l'aimant. Les points et leur segment restent dans la 3D ; la valeur
+suit le même instant du mouvement et reste visible après la fin du pointage.
+Effacer les repères retire aussi cette ligne, sans espace vide résiduel. Le
+libellé existant est traduit dans les huit langues et se replie sur petit écran.
+Surface, couleur, rayon et typographie utilisent les jetons existants. Aucun
+changement de caméra, de pose, de mesure enregistrée ou de calcul de détection.
+
 ### Orientation du modèle importé — 9 décembre 2026
 
 Un petit outil « Orienter » apparaît dans le coin supérieur gauche de la scène
