@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowLeft, BookOpen, X, Move, ZoomIn, ArrowUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -159,11 +159,13 @@ export function WorkshopOnboarding({
   active = true,
   modelReady = false,
   onOpen,
+  renderLauncher,
 }: {
   variant: "sensor" | "level";
   active?: boolean;
   modelReady?: boolean;
   onOpen?: () => void;
+  renderLauncher?: ((show: (tour?: "sensor" | "model", step?: number) => void, trigger: RefObject<HTMLButtonElement | null>) => ReactNode) | undefined;
 }) {
   useLocale();
   const [tour, setTour] = useState<Tour>(variant);
@@ -179,10 +181,13 @@ export function WorkshopOnboarding({
   const [placement, setPlacement] = useState<ReturnType<typeof placeCoach> | null>(null);
   const pause = useRef(onOpen);
   pause.current = onOpen;
-  const show = (next: Tour) => {
+  const show = (next: Tour, index = 0) => {
     markSeen(next);
+    // The combined tour already offers the model steps. Do not immediately
+    // open a second model tour when the user closes it.
+    if (renderLauncher && next === "sensor" && modelReady) markSeen("model");
     setTour(next);
-    setStep(0);
+    setStep(next === "sensor" && modelReady && renderLauncher && index >= 7 ? index + WORKSHOP_TOURS.model.length : index);
     setPlacement(null);
     setOpen(true);
     pause.current?.();
@@ -206,8 +211,10 @@ export function WorkshopOnboarding({
     document.addEventListener("visibilitychange", offer);
     return () => document.removeEventListener("visibilitychange", offer);
   }, [active, variant, modelReady, open]);
-  const steps = WORKSHOP_TOURS[tour];
-  const current = steps[step]!;
+  const steps = renderLauncher && tour === "sensor" && modelReady
+    ? [...WORKSHOP_TOURS.sensor.slice(0, 7), ...WORKSHOP_TOURS.model, ...WORKSHOP_TOURS.sensor.slice(7)]
+    : WORKSHOP_TOURS[tour];
+  const current = steps[Math.min(step, steps.length - 1)]!;
   useEffect(() => {
     if (!open) {
       focusedStep.current = "";
@@ -316,7 +323,8 @@ export function WorkshopOnboarding({
     setPlacement(null);
   };
   return (
-    <div ref={access} className="ss-guide-access">
+    <div ref={access} className={renderLauncher ? "ss-guide-access mw-help-access" : "ss-guide-access"}>
+      {renderLauncher ? renderLauncher((next, index = 0) => { returnToModel.current = false; show(next ?? variant, index); }, trigger) : <>
       <button
         ref={trigger}
         type="button"
@@ -344,6 +352,7 @@ export function WorkshopOnboarding({
           {t("Guide du modèle importé")}
         </button>
       ) : null}
+      </>}
       <Dialog.Root modal={false} open={open && active} onOpenChange={setOpen}>
         <Dialog.Portal>
           {placement && (
@@ -375,7 +384,7 @@ export function WorkshopOnboarding({
             }}
             onCloseAutoFocus={(e) => {
               e.preventDefault();
-              (returnToModel.current ? modelTrigger : trigger).current?.focus({
+              (returnToModel.current && !renderLauncher ? modelTrigger : trigger).current?.focus({
                 preventScroll: true,
               });
             }}

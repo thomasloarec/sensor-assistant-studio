@@ -153,7 +153,8 @@ describe("Couverture des langues de l'interface", () => {
     // + 10 entries: compact whole-model orientation tool in the 3D view.
     // + 22 entries: scene controls, portable demos, local retention and gestures.
     // + 11 entries: visible import phases, direct workshop access and opened Display guide.
-    expect(Object.keys(dictionary)).toHaveLength(5003);
+    // + 18 entries: unified workshop help and consented assistant conversation.
+    expect(Object.keys(dictionary)).toHaveLength(5021);
     const broken = Object.entries(dictionary).filter(
       ([, v]) => v.length !== 7 || v.some((x) => typeof x !== "string" || x.trim() === ""),
     );

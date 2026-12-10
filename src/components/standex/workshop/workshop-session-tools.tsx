@@ -35,6 +35,19 @@ export function WorkshopSessionTools({
   const [message, setMessage] = useState<string | null>(null);
   const [retained, setRetained] = useState(() => (key ? isMachineFileRetained(key) : false));
   const open = useRef<HTMLInputElement>(null);
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const dismiss = (event: Event) => {
+      if (menu.current?.open && event.target instanceof Node && !menu.current.contains(event.target))
+        menu.current.open = false;
+    };
+    document.addEventListener("pointerdown", dismiss, true);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss, true);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, []);
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
     setMessage(null);
@@ -47,7 +60,14 @@ export function WorkshopSessionTools({
     }
   };
   return (
-    <details className="mw-session-tools">
+    <details ref={menu} className="mw-session-tools" onKeyDown={(event) => {
+      if (event.key === "Escape" && menu.current?.open) {
+        event.preventDefault();
+        event.stopPropagation();
+        menu.current.open = false;
+        menu.current.querySelector("summary")?.focus();
+      }
+    }}>
       <summary className="mw-button mw-secondary">
         <Save size={18} aria-hidden="true" />
         {t("Enregistrer / ouvrir")}
@@ -90,7 +110,10 @@ export function WorkshopSessionTools({
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
-            if (file) void run(() => onOpen(file));
+            if (file) {
+              if (menu.current) menu.current.open = false;
+              void run(() => onOpen(file));
+            }
           }}
         />
         {key && !key.startsWith("builtin:") && (

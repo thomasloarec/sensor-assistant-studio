@@ -1867,8 +1867,16 @@ La case de partage du modèle déclenche sa préparation automatiquement, conser
 
 La navigation Position comporte Mon besoin, Couples proposés, Atelier 3D, Résultat et Avec Standex. Atelier 3D rouvre le montage existant ; Résultat propose aussi un retour direct en tête de page. Un questionnaire incomplet ne bloque pas la consultation d’un montage déjà enregistré ; les nouveaux essais et les résultats conservent leurs contrôles de compatibilité. Le parcours Niveau garde ses quatre étapes.
 
-Enregistrer / ouvrir se trouve au début du menu gauche, avec une surface et une couleur sémantiques contrastées. Les exemples restent accessibles uniquement par le menu situé au-dessus de la scène. Échap quitte d’abord le plein écran, natif ou intégré, et rend les menus accessibles sans fermer l’atelier ni remonter le Canvas.
+Enregistrer / ouvrir se trouve dans la barre au-dessus de la scène, près de l’import et des exemples, avec une surface et une couleur sémantiques contrastées. Son menu se ferme au clic extérieur, à la sortie du focus ou par Échap. Les exemples restent accessibles uniquement dans cette barre. Échap quitte d’abord le plein écran, natif ou intégré, et rend les menus accessibles sans fermer l’atelier ni remonter le Canvas.
 
 Pendant un import, une carte dans la scène affiche le fichier, les étapes effectivement atteintes, le temps écoulé et Annuler. STEP : lecture/préparation, conversion des pièces, assemblage 3D, vérification/ouverture. GLB : préparation, vérification/ouverture. Aucun pourcentage de conversion n’est inventé ; l’étape de conversion peut durer plusieurs dizaines de secondes. Le traitement reste local et annulable. L’indicateur animé respecte la réduction des mouvements.
 
 L’étape 5 du guide ouvre le véritable menu Affichage et surligne le menu avec ses options. La bulle se place à côté de ce bloc, jamais sur Orienter. Quitter cette étape rétablit l’ouverture initiale du menu ; les changements des options de visibilité restent appliqués.
+
+### Aide de l’atelier et superposition — 10 décembre 2026
+
+La scène et ses étiquettes HTML occupent un contexte de superposition isolé sous les commandes. La carte d’import passe au-dessus de toutes les étiquettes et commandes de scène ; le guide et l’aide se ferment pendant l’import. Aucun z-index dépendant de la profondeur Three.js ne peut sortir de cette couche.
+
+Un seul bouton rond Aide de l’atelier (48 px, nom accessible et focus visible) se trouve en bas de la colonne droite. Il remplace la rangée des deux guides. Son panneau permet de revoir le guide ou de poser une question ; le guide réunit les étapes générales et celles du modèle chargé. Sur écran étroit, le bouton reste dans la colonne de lecture sous la scène, et le panneau s’adapte à la hauteur disponible.
+
+L’aide utilise les surfaces, élévations et styles typographiques existants. Les réponses sont du texte simple avec des liens vers les étapes connues du guide. L’envoi est explicite et annonce le transfert de la conversation à Claude : ni fichier 3D ni dossier ne sont joints. Les projets sous confidentialité conservent le guide sans assistant externe. Indisponibilité, limite de requêtes et annulation laissent le guide accessible et ne modifient jamais le montage. Les libellés sont traduits dans les huit langues.
