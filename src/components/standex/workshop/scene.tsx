@@ -302,7 +302,7 @@ function StandardBody({
         {insertionParts(model).map(part=><mesh key={part.name} position={[part.center,0,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[part.diameter/2,part.diameter/2,part.length,part.hexWidth?6:48,1,false,part.hexWidth?Math.PI/2:0]}/>{part.metal?<meshStandardMaterial color="#b7b9bc" metalness={0.8} roughness={0.3} transparent={xray} opacity={opacity} depthWrite={!xray}/>:material}</mesh>)}
         {Array.from({length:Math.floor(model.insertionMount.threadLength/model.insertionMount.pitch)},(_,i)=><mesh key={i} position={[-l/2+model.insertionMount!.insertionLength-model.insertionMount!.threadLength+(i+0.5)*model.insertionMount!.pitch,0,0]} rotation={[0,Math.PI/2,0]}><torusGeometry args={[model.insertionMount!.threadDiameter/2,0.12,6,40]}/>{material}</mesh>)}
       </> : bodyKind(model) === "one_flat" ? (
-        <mesh position={[-l / 2, 0, 0]} rotation={[0, Math.PI / 2, 0]} data-body="one_flat">
+        <mesh position={[-l / 2, 0, 0]} rotation={[0, Math.PI / 2, 0]} userData={{ body: "one_flat" }}>
           <extrudeGeometry
             args={[oneFlatShape(h, w), { depth: l, bevelEnabled: false, curveSegments: 24 }]}
           />
