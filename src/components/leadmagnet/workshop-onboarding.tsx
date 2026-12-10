@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowLeft, BookOpen, X } from "lucide-react";
+import { ArrowLeft, BookOpen, X, Move, ZoomIn, ArrowUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n/core";
 import { useLocale } from "@/lib/i18n/react";
@@ -138,6 +138,9 @@ function rectOf(node: HTMLElement): CoachRect {
   // Clip the highlight to scrollable ancestors, rather than drawing over the header.
   let { left, top, right, bottom } = rect;
   for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+    // Fixed workspace portals leave body with zero layout height. Its overflow
+    // clips to the viewport, not to that empty content box.
+    if (parent === document.body || parent === document.documentElement) continue;
     const css = getComputedStyle(parent);
     if (/(auto|scroll|hidden|clip)/.test(css.overflow + css.overflowX + css.overflowY)) {
       const p = parent.getBoundingClientRect();
@@ -267,6 +270,7 @@ export function WorkshopOnboarding({
               left: viewport?.offsetLeft ?? 0,
               top: viewport?.offsetTop ?? 0,
             },
+            Boolean(current.camera),
           ),
         );
       });
@@ -387,23 +391,16 @@ export function WorkshopOnboarding({
               </Dialog.Title>
               <Dialog.Description className="t-body">{t(current.body)}</Dialog.Description>
               {current.camera ? (
-                <details key={current.camera} className="ss-coach-gestures">
-                  <summary className="t-caption">{t("Zoom et déplacement")}</summary>
-                  <p className="t-caption ss-coach-mouse">
-                    {t(
-                      current.camera === "sensor"
-                        ? "Molette : zoom. Ctrl + glisser : déplacer la vue."
-                        : "Molette : zoom. Glisser : déplacer la vue.",
-                    )}
-                  </p>
-                  <p className="t-caption ss-coach-touch">
-                    {t(
-                      current.camera === "sensor"
-                        ? "Un doigt : tourner. Deux doigts : déplacer ou pincer pour zoomer."
-                        : "Deux doigts : déplacer ou pincer pour zoomer.",
-                    )}
-                  </p>
-                </details>
+                <div key={current.camera} className="ss-coach-gestures">
+                  <div className="ss-coach-mouse">
+                    <p className="t-body"><ZoomIn size={26} aria-hidden="true"/><strong>{t("Molette : zoomer")}</strong><ArrowUpDown size={24} aria-hidden="true"/></p>
+                    <p className="t-body"><Move size={30} aria-hidden="true"/><strong>{t(current.camera === "sensor" ? "Ctrl + glisser : déplacer la vue" : "Glisser : déplacer la vue")}</strong></p>
+                  </div>
+                  <div className="ss-coach-touch">
+                    <p className="t-body"><ZoomIn size={26} aria-hidden="true"/><strong>{t("Pincer à deux doigts : zoomer")}</strong></p>
+                    <p className="t-body"><Move size={30} aria-hidden="true"/><strong>{t("Glisser à deux doigts : déplacer la vue")}</strong></p>
+                  </div>
+                </div>
               ) : tour === "sensor" && step === 0 ? (
                 <p className="t-caption">{t("Vitesse règle la vitesse de lecture.")}</p>
               ) : null}

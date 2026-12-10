@@ -11,6 +11,22 @@ import { t, setLocale, LANGUAGES } from "../src/lib/i18n/core";
 import { MAGNETIC_SOURCES } from "../src/lib/leadmagnet/magnetic-environment";
 afterEach(() => { cleanup(); setLocale("fr"); });
 const click = async (node: HTMLElement) => { await act(async () => { fireEvent.click(node); await new Promise(resolve => requestAnimationFrame(resolve)); }); };
+test("camera guide highlights the full scene in a fixed portal and exposes gestures immediately", async () => {
+  setLocale("fr"); localStorage.removeItem(tourStorageKey("sensor"));
+  const previous = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+  const view = render(<section className="mw"><button data-tour="play">Play</button><div className="mw-canvas">Scene</div><WorkshopOnboarding variant="sensor"/></section>);
+  const scene = view.getByText("Scene");
+  const rect = spyOn(scene,"getBoundingClientRect").mockReturnValue(new DOMRect(360,150,500,450));
+  try {
+    await view.findByRole("dialog");
+    for(let i=0;i<3;i++) await click(view.getByRole("button",{name:"Suivant",exact:true}));
+    await waitFor(() => expect(document.querySelector<HTMLElement>(".ss-coach-focus")?.style.height).toBe("450px"));
+    expect(view.getByText("Molette : zoomer").closest("details")).toBeNull();
+    expect(view.getByText("Ctrl + glisser : déplacer la vue").closest("details")).toBeNull();
+    expect(document.querySelector(".ss-coach")?.getAttribute("data-side")).toBe("inside");
+  } finally {rect.mockRestore(); document.body.style.overflow=previous;}
+});
 
 test("guide opens only when active, pauses playback, remembers being seen and can always reopen", async () => {
   setLocale("fr"); localStorage.removeItem(tourStorageKey("sensor")); localStorage.removeItem(tourStorageKey("model"));

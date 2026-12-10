@@ -103,3 +103,6 @@
     padding: 0.75rem;
   }
 }
+
+.ss-coach-gestures p { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--surface-tint); border-radius: var(--r-sm); }
+.ss-coach-gestures svg { flex: 0 0 auto; color: var(--heading); }
