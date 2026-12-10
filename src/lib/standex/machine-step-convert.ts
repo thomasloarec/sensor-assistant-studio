@@ -13,13 +13,15 @@ type StepReader = { ReadStepFile(data: Uint8Array, params: object): StepResult }
 export function convertStepLocally(
   data: ArrayBuffer,
   reader: StepReader,
-  onPhase: (phase: 'convert' | 'optimize') => void = () => {},
+  onPhase: (phase: 'convert' | 'optimize' | 'assemble') => void = () => {},
 ): ArrayBuffer {
   validateStep(data);
   const optimized = data.byteLength >= STEP_OPTIMIZE_BYTES;
   const attempt = (light: boolean) => {
     onPhase(light ? 'optimize' : 'convert');
-    return stepToGlb(reader.ReadStepFile(new Uint8Array(data), light ? STEP_OPTIMIZED_PARAMS : STEP_PARAMS));
+    const result = reader.ReadStepFile(new Uint8Array(data), light ? STEP_OPTIMIZED_PARAMS : STEP_PARAMS);
+    onPhase("assemble");
+    return stepToGlb(result);
   };
   try { return attempt(optimized); }
   catch (error) {

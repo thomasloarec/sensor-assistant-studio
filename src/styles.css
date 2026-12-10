@@ -1284,6 +1284,9 @@
   .project-stepper-3 {
     --step: 3;
   }
+  .project-stepper-4 { --step: 4; }
+  .project-stepper-workshop { --steps: 5; }
+  .project-stepper button:disabled { opacity: .5; cursor: not-allowed; }
   .project-stepper-thumb {
     position: absolute;
     inset-block: 5px;
@@ -1446,7 +1449,7 @@
       /* !important : doit primer sur l'utilitaire px-4 (couche utilities). */
       padding-inline: 0.125rem !important;
     }
-    /* Mobile : les quatre segments tiennent côte à côte grâce à l'échelle
+    /* Mobile : les segments tiennent côte à côte grâce à l'échelle
        compacte --t-label (14 px, plancher d'accessibilité) et au retrait de
        la barre décorative ; la piste, le pouce et le style restent identiques. */
     .project-stepper-content {

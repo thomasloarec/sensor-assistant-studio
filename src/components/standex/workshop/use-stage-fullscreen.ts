@@ -1,45 +1,48 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-/** Keep the same Canvas mounted: entering fullscreen never resets orbit or playback. */
+/** Keep the same Canvas mounted and let Escape leave the scene before its parent panel. */
 export function useStageFullscreen() {
   const ref = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const active = useRef(false);
+  const requestedExit = useRef(false);
+  // Some browsers report fullscreenchange before delivering the same Escape key.
+  const consumeEscapeRelease = useRef(false);
+  const setActive = useCallback((value: boolean) => {
+    active.current = value;
+    setFullscreen(value);
+  }, []);
+  const leave = useCallback(async () => {
+    requestedExit.current = true;
+    try {
+      if (ref.current && document.fullscreenElement === ref.current)
+        await document.exitFullscreen();
+      setActive(false);
+      button.current?.focus({ preventScroll: true });
+    } catch {
+      setActive(document.fullscreenElement === ref.current);
+    } finally {
+      requestedExit.current = false;
+    }
+  }, [setActive]);
   useEffect(() => {
     const change = () => {
-      setFullscreen(document.fullscreenElement === ref.current);
+      const own = !!ref.current && document.fullscreenElement === ref.current;
+      if (active.current && !own && !requestedExit.current) consumeEscapeRelease.current = true;
+      const wasActive = active.current;
+      setActive(own);
+      if (wasActive && !own) button.current?.focus({ preventScroll: true });
     };
-    document.addEventListener("fullscreenchange", change);
-    return () => document.removeEventListener("fullscreenchange", change);
-  }, []);
-  useEffect(() => {
-    if (!fullscreen) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const siblings: { node: HTMLElement; inert: boolean }[] = [];
-    for (
-      let node: HTMLElement | null = ref.current;
-      node?.parentElement;
-      node = node.parentElement
-    ) {
-      for (const other of node.parentElement.children)
-        if (other !== node && other instanceof HTMLElement) {
-          siblings.push({ node: other, inert: other.inert });
-          other.inert = true;
-        }
-    }
     const key = (e: KeyboardEvent) => {
-      if (
-        e.key === "Escape" &&
-        !document.fullscreenElement &&
-        !(e.target as Element)?.closest('[role="menu"]')
-      ) {
+      if (e.key === "Escape" && (active.current || consumeEscapeRelease.current)) {
+        if ((e.target as Element)?.closest?.('[role="menu"]')) return;
         e.preventDefault();
         e.stopPropagation();
-        setFullscreen(false);
-        button.current?.focus();
+        consumeEscapeRelease.current = true;
+        if (active.current) void leave();
       }
-      if (e.key === "Tab") {
+      if (e.key === "Tab" && active.current) {
         const items = [
           ...(ref.current?.querySelectorAll<HTMLElement>(
             'button:not(:disabled),summary,select,input:not([type="hidden"]),[tabindex="0"]',
@@ -56,28 +59,55 @@ export function useStageFullscreen() {
         }
       }
     };
-    document.addEventListener("keydown", key, true);
+    const release = () => {
+      consumeEscapeRelease.current = false;
+    };
+    document.addEventListener("fullscreenchange", change);
+    // Window capture runs before both the panel and mounting tools' Escape listeners.
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("keyup", release, true);
+    window.addEventListener("pointerdown", release, true);
+    return () => {
+      document.removeEventListener("fullscreenchange", change);
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("keyup", release, true);
+      window.removeEventListener("pointerdown", release, true);
+    };
+  }, [leave, setActive]);
+  useEffect(() => {
+    if (!fullscreen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const siblings: { node: HTMLElement; inert: boolean }[] = [];
+    for (
+      let node: HTMLElement | null = ref.current;
+      node?.parentElement;
+      node = node.parentElement
+    ) {
+      for (const other of node.parentElement.children)
+        if (other !== node && other instanceof HTMLElement) {
+          siblings.push({ node: other, inert: other.inert });
+          other.inert = true;
+        }
+    }
     return () => {
       document.body.style.overflow = previous;
       siblings.forEach(({ node, inert }) => {
         node.inert = inert;
       });
-      document.removeEventListener("keydown", key, true);
     };
   }, [fullscreen]);
   const toggle = async () => {
-    if (fullscreen) {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      setFullscreen(false);
-      button.current?.focus();
+    if (active.current) {
+      await leave();
       return;
     }
     try {
       if (!ref.current?.requestFullscreen) throw new Error("unsupported");
       await ref.current.requestFullscreen();
     } catch {
-      setFullscreen(true);
-    } // Mobile browsers without the Fullscreen API.
+      setActive(true);
+    }
   };
   return { ref, button, fullscreen, toggle };
 }

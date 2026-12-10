@@ -9,7 +9,7 @@ import "./help-dialog.css";
 import "./workshop-onboarding.css";
 
 type Tour = "sensor" | "level" | "model";
-type Step = { title: string; body: string; target: string; camera?: "sensor" | "level" };
+type Step = { title: string; body: string; target: string; camera?: "sensor" | "level"; expand?: boolean };
 // i18n-canonical: each contextual tip describes one action; translated at render time.
 export const WORKSHOP_TOURS: Record<Tour, readonly Step[]> = {
   sensor: [
@@ -36,8 +36,9 @@ export const WORKSHOP_TOURS: Record<Tour, readonly Step[]> = {
     },
     {
       title: "Choisir ce qui est visible",
-      body: "Ouvrez Affichage pour montrer les noms, les distances, le champ magnétique ou les contacts.",
-      target: ".mw-display-menu > summary",
+      body: "Ces options affichent ou masquent les noms, les distances, le champ magnétique et les contacts.",
+      target: '[data-tour="display"]',
+      expand: true,
     },
     {
       title: "Ajuster le capteur et l’aimant",
@@ -231,6 +232,9 @@ export function WorkshopOnboarding({
     };
     let target = chooseTarget();
     if (!target) return;
+    const expanded = current.expand && target instanceof HTMLDetailsElement ? target : null;
+    const wasOpen = expanded?.open;
+    if (expanded) expanded.open = true;
     const revealTarget = () => {
       target = chooseTarget();
       if (!target) return;
@@ -299,6 +303,7 @@ export function WorkshopOnboarding({
     window.visualViewport?.addEventListener("scroll", measure);
     return () => {
       cancelAnimationFrame(frame);
+      if (expanded && !wasOpen) expanded.open = false;
       observer?.disconnect();
       window.removeEventListener("resize", resize);
       document.removeEventListener("scroll", measure, true);

@@ -1,6 +1,6 @@
 import { validateStepEnvelope } from "./machine-step";
 
-export type ModelImportPhase = "prepare" | "convert" | "optimize" | "validate";
+export type ModelImportPhase = "prepare" | "convert" | "optimize" | "assemble" | "validate";
 export interface ModelImportOptions {
   signal?: AbortSignal;
   onPhase?: (phase: ModelImportPhase) => void;
@@ -46,7 +46,7 @@ export function convertStep(
       finish(new Error("Le lecteur STEP n’a pas pu démarrer. Rechargez la page puis réessayez."));
     worker.onmessageerror = () => finish(new Error("Import impossible."));
     worker.onmessage = ({ data: message }) => {
-      if (message.phase === "convert" || message.phase === "optimize") options.onPhase?.(message.phase);
+      if (message.phase === "convert" || message.phase === "optimize" || message.phase === "assemble") options.onPhase?.(message.phase);
       else if (message.error) finish(new Error(message.error));
       else if (message.bytes instanceof ArrayBuffer) finish(undefined, message.bytes);
       else finish(new Error("Import impossible."));

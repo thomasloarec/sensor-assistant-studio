@@ -3797,10 +3797,31 @@
 .mw-part-menu > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mw-part-menu > button { justify-content: start; white-space: normal; border: 0; }
 .mw-session-tools { display: grid; gap: 8px; }
-.mw-session-tools > summary { cursor: pointer; list-style: none; border: 0; box-shadow: var(--e-1); }
+.mw .mw-session-tools > summary {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 10px 12px; cursor: pointer; list-style: none;
+  background: var(--surface-sunken); color: var(--foreground);
+  border: 0; border-radius: var(--r-sm); box-shadow: var(--e-1);
+}
+.mw-session-tools > summary::-webkit-details-marker { display: none; }
+.mw-session-tools > summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.mw-session-tools > summary svg { flex-shrink: 0; }
 .mw-session-tools > div { display: grid; gap: 12px; }
 .mw-session-tools label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .mw-session-tools button { white-space: normal; height: auto; min-height: 44px; }
+.mw-import-progress { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; padding: 12px; overflow: auto; background: var(--material-thin); backdrop-filter: var(--material-blur); }
+.mw .mw-import-card { display: grid; gap: 12px; width: min(100%, 30rem); margin: auto; background: var(--popover); color: var(--popover-foreground); box-shadow: var(--e-3); }
+.mw-import-card p { margin: 0; }
+.mw-import-name { overflow-wrap: anywhere; }
+.mw-import-card progress { width: 100%; accent-color: var(--signal); }
+.mw-import-card ol { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.mw-import-card li { display: flex; align-items: center; gap: 8px; }
+.mw-import-card li > :first-child { width: 18px; flex-shrink: 0; text-align: center; }
+.mw-import-card li[aria-current] { color: var(--heading); font-weight: 700; }
+.mw .mw-import-card > button { background: var(--surface-sunken); color: var(--foreground); border: 0; }
+.mw-import-spinner { animation: mw-import-spin var(--d-page) var(--ease-glide) infinite; }
+@keyframes mw-import-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mw-import-spinner { animation: none; } }
 .mw-stage .mw-canvas.mw-fullscreen {
   position: fixed; inset: 0; z-index: 110; inline-size: 100vw; block-size: 100dvh;
   height: 100dvh; min-height: 0; max-height: none; border-radius: initial;

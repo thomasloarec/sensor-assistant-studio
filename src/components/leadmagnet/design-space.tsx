@@ -1809,10 +1809,11 @@ export function DesignSpace({
   const embedded = chrome === "embedded";
   const projectHeaderRef = usePublishedHeaderHeight<HTMLElement>();
   const stepIndex =
-    tab === "besoin" ? 0 : tab === "revue" ? 3 : tab === "resultat" ? 2 : 1;
+    panel === "atelier" ? 2 : tab === "besoin" ? 0 : tab === "revue" ? 4 : tab === "resultat" ? 3 : 1;
   const steps = [
     { id: "besoin", label: t("Mon besoin") },
     { id: "montage", label: t("Couples proposés") },
+    { id: "atelier", label: t("Atelier 3D") },
     { id: "resultat", label: t("Résultat") },
     { id: "revue", label: t("Avec Standex") },
   ];
@@ -2728,9 +2729,9 @@ export function DesignSpace({
     </div>
   );
 
-  /** Tant qu'un point de compatibilité subsiste, aucune entrée directe dans
-   * l'atelier ni aucun essai de couple : on ouvre la réponse à revoir. Aucune
-   * réponse n'est modifiée, rien n'est présenté comme vérifié. */
+  /** Un nouvel essai exige de revoir les points de compatibilité. La reprise
+   * d'un montage existant reste possible sans changer les réponses ni
+   * présenter son résultat comme vérifié. */
   const fitGuard = () => {
     if (!fitBlocked) return false;
     const key = fit.issues[0]?.steps[0]?.key;
@@ -2738,7 +2739,9 @@ export function DesignSpace({
     return true;
   };
   const openWorkshopPanel = () => {
-    if (fitGuard()) return;
+    // Reopening an existing mounting must remain possible even when the
+    // questionnaire is incomplete. New pair trials still use fitGuard.
+    if (!workshop && fitGuard()) return;
     trackUsage("workshop_opened");
     setCablePanelOpen(false);
     setWorkshopMounted(true);
@@ -4478,6 +4481,9 @@ export function DesignSpace({
 
   const resultatSection = (
     <div className="space-y-10">
+    {(workshop || dossier.selectedSensorId) && <Button variant="secondary" className="min-h-11" onClick={openWorkshopPanel}>
+      {t("Retour à l’atelier 3D")}
+    </Button>}
     <ResultView
       pedagogicalResult={currentClientTrace(dossier)}
       pair={latestTestedPair(dossier.testedPairs)}
@@ -5048,7 +5054,7 @@ export function DesignSpace({
       {!restoredLevel ? <div ref={pairsNavigation} className={`project-stepper-bar project-stepper-sticky${visible ? "" : " hidden"}`}>
         <nav
           aria-label="Progression"
-          className={`project-stepper project-stepper-${stepIndex}`}
+          className={`project-stepper project-stepper-workshop project-stepper-${stepIndex}`}
         >
           <span className="project-stepper-thumb" aria-hidden="true" />
           {steps.map((s, i) => (
@@ -5056,7 +5062,12 @@ export function DesignSpace({
               key={s.id}
               type="button"
               aria-current={stepIndex === i ? "step" : undefined}
-              onClick={() => setTab(s.id)}
+              disabled={s.id === "atelier" && !workshop && !dossier.selectedSensorId}
+              title={s.id === "atelier" && !workshop && !dossier.selectedSensorId ? t("Choisissez un couple pour ouvrir l’atelier 3D.") : undefined}
+              onClick={() => {
+                if (s.id === "atelier") openWorkshopPanel();
+                else { setPanel(null); setShowWorkshop(false); setTab(s.id); }
+              }}
               className={`relative z-10 min-h-11 bg-transparent px-4 py-3 text-left transition-colors duration-[var(--d-base)] ${stepIndex === i ? "text-[var(--heading)]" : "text-[var(--muted-foreground)]"}`}
             >
               <span className="project-stepper-content flex min-w-0 items-center gap-2 text-base font-semibold">

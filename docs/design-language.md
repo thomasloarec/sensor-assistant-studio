@@ -1861,3 +1861,14 @@ Un clic droit sur une pièce du modèle ouvre les commandes Rendre transparent /
 Enregistrer / ouvrir permet de télécharger un fichier .sensorstudio autonome (modèle GLB interne, montage et instant de lecture), sans soumission. Le fichier est borné, versionné et vérifié avant de remplacer le montage. La conservation du modèle dans ce navigateur demande un choix explicite par modèle ; elle est distincte du partage. À la réouverture d’un projet soumis, un modèle effectivement joint peut être relu avec l’accès existant, après vérification de son empreinte. Les anciens projets sans modèle conservé ou partagé demandent encore une réimportation.
 
 La case de partage du modèle déclenche sa préparation automatiquement, conserve l’état de vérification et propose une relance en cas d’échec. La soumission reste conditionnée à l’accord sur le contenu et à la vérification du fichier. Les instructions de zoom et déplacement sont visibles sans déplier un lien ; la bulle d’exploration est ancrée dans la scène et comporte des flèches directionnelles.
+
+
+### Atelier : reprise, import et guide Affichage — 10 décembre 2026
+
+La navigation Position comporte Mon besoin, Couples proposés, Atelier 3D, Résultat et Avec Standex. Atelier 3D rouvre le montage existant ; Résultat propose aussi un retour direct en tête de page. Un questionnaire incomplet ne bloque pas la consultation d’un montage déjà enregistré ; les nouveaux essais et les résultats conservent leurs contrôles de compatibilité. Le parcours Niveau garde ses quatre étapes.
+
+Enregistrer / ouvrir se trouve au début du menu gauche, avec une surface et une couleur sémantiques contrastées. Les exemples restent accessibles uniquement par le menu situé au-dessus de la scène. Échap quitte d’abord le plein écran, natif ou intégré, et rend les menus accessibles sans fermer l’atelier ni remonter le Canvas.
+
+Pendant un import, une carte dans la scène affiche le fichier, les étapes effectivement atteintes, le temps écoulé et Annuler. STEP : lecture/préparation, conversion des pièces, assemblage 3D, vérification/ouverture. GLB : préparation, vérification/ouverture. Aucun pourcentage de conversion n’est inventé ; l’étape de conversion peut durer plusieurs dizaines de secondes. Le traitement reste local et annulable. L’indicateur animé respecte la réduction des mouvements.
+
+L’étape 5 du guide ouvre le véritable menu Affichage et surligne le menu avec ses options. La bulle se place à côté de ce bloc, jamais sur Orienter. Quitter cette étape rétablit l’ouverture initiale du menu ; les changements des options de visibilité restent appliqués.

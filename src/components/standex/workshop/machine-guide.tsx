@@ -282,7 +282,6 @@ export default function MachineGuide({
   setPlaying,
   playControl,
   reason,
-  onDemo,
   onCatalog,
   onMarkers,
   reduced = false,
@@ -1582,10 +1581,6 @@ export default function MachineGuide({
           </Button>
         )}
       </div>
-      <details className="mw-guide-demos">
-        <summary>{t("Modèles de démonstration")}</summary>
-        <DemoButtons onDemo={onDemo} />
-      </details>
     </section>
   );
 }
