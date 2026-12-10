@@ -1,6 +1,6 @@
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 if (typeof document === "undefined") GlobalRegistrator.register({url: "https://example.invalid/"});
-import { afterEach, expect, mock, test } from "bun:test";
+import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { createRef } from "react";
 import { setLocale } from "../src/lib/i18n/core";
@@ -52,6 +52,34 @@ test("confidential projects retain the guide but cannot send an external questio
   expect((view.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(true);
   expect((view.getByRole("button", {name: "Envoyer la question"}) as HTMLButtonElement).disabled).toBe(true);
   await click(view.getByRole("button", {name: "Revoir le guide"})); expect(guided).toBe(true); expect(calls).toBe(0);
+});
+
+test("a long answer starts at its beginning, reopening preserves reading and clearing resets it", async () => {
+  setLocale("fr");
+  send = async () => ({answer: "Début de la réponse.\n" + "Explication longue.\n".repeat(60), sources: []});
+  const rectangles = spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function(this: HTMLElement) {
+    if (this.getAttribute("role") === "log") return new DOMRect(0, 100, 320, 220);
+    if (this.dataset["role"] === "assistant") {
+      const log = this.closest('[role="log"]') as HTMLElement;
+      return new DOMRect(0, 600 - log.scrollTop, 320, 1500);
+    }
+    return new DOMRect();
+  });
+  try {
+    const view = render(<WorkshopHelp active modelLoaded={false} externalAllowed triggerRef={createRef()} onGuide={() => {}}/>);
+    await click(view.getByRole("button", {name: "Aide de l’atelier"}));
+    await click(view.getByRole("button", {name: "Comment déplacer la vue ?"}));
+    await click(view.getByRole("button", {name: "Envoyer la question"}));
+    const log = view.getByRole("log");
+    const reply = log.querySelector<HTMLElement>('[data-role="assistant"]')!;
+    expect(reply.getBoundingClientRect().top).toBe(log.getBoundingClientRect().top);
+    log.scrollTop = 740; fireEvent.scroll(log);
+    await click(view.getByRole("button", {name: "Fermer l’aide"}));
+    await click(view.getByRole("button", {name: "Aide de l’atelier"}));
+    expect(view.getByRole("log").scrollTop).toBe(740);
+    await click(view.getByRole("button", {name: "Effacer la conversation"}));
+    expect(view.getByRole("log").scrollTop).toBe(0);
+  } finally {rectangles.mockRestore();}
 });
 
 test("one help launcher replays the combined guide and returns focus to the same button", async () => {

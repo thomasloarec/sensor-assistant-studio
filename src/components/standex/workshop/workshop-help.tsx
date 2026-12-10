@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { BookOpen, CircleHelp, Send, X } from "lucide-react";
 import { t } from "@/lib/i18n/core";
@@ -33,7 +33,13 @@ export function WorkshopHelp({
   const [error, setError] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null),
     generation = useRef(0);
-  const end = useRef<HTMLDivElement>(null);
+  const conversation = useRef<HTMLDivElement | null>(null);
+  const latestAnswer = useRef<HTMLElement>(null);
+  const readingPosition = useRef(0);
+  const bindConversation = useCallback((node: HTMLDivElement | null) => {
+    conversation.current = node;
+    if (node) node.scrollTop = readingPosition.current;
+  }, []);
   const cancel = () => {
     generation.current++;
     request.current?.abort();
@@ -62,9 +68,18 @@ export function WorkshopHelp({
     },
     [],
   );
-  useEffect(() => {
-    if (open) end.current?.scrollIntoView?.({ block: "nearest", behavior: "instant" });
-  }, [messages, busy, open]);
+  useLayoutEffect(() => {
+    if (!messages.length) readingPosition.current = 0;
+    const panel = conversation.current;
+    if (!panel) return;
+    // Reveal the beginning of a new answer, within the log only. A long reply
+    // must not jump to its end or move the dialog/page. Reopening restores reading.
+    const answer = latestAnswer.current;
+    panel.scrollTop = answer
+      ? Math.max(0, panel.scrollTop + answer.getBoundingClientRect().top - panel.getBoundingClientRect().top - panel.clientTop)
+      : 0;
+    readingPosition.current = panel.scrollTop;
+  }, [messages]);
   const guide = (tour?: "sensor" | "model", step?: number) => {
     changeOpen(false);
     onGuide(tour, step);
@@ -145,14 +160,16 @@ export function WorkshopHelp({
             {t("Revoir le guide")}
           </Button>
           <div
+            ref={bindConversation}
             className="mw-help-conversation"
             role="log"
             aria-label={t("Conversation avec l’assistant")}
             aria-live="polite"
             aria-relevant="additions"
+            onScroll={(event) => { readingPosition.current = event.currentTarget.scrollTop; }}
           >
             {messages.map((message, index) => (
-              <article key={index} className="mw-help-message" data-role={message.role}>
+              <article key={index} ref={message.role === "assistant" && index === messages.length - 1 ? latestAnswer : undefined} className="mw-help-message" data-role={message.role}>
                 <strong className="t-caption">
                   {t(message.role === "user" ? "Vous" : "Assistant de l’atelier")}
                 </strong>
@@ -187,7 +204,6 @@ export function WorkshopHelp({
                 {t("L’assistant prépare sa réponse…")}
               </p>
             )}
-            <div ref={end} />
           </div>
           {!messages.length && (
             <div className="mw-help-suggestions">

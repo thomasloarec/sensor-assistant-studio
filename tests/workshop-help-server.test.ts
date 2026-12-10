@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { parseHelpInput, parseHelpAnswer, type HelpInput } from "../src/lib/standex/workshop-help";
 import { claudeWorkshopHelp, workshopHelpHandler } from "../src/lib/standex/workshop-help.server";
+import { workshopHelpContext } from "../src/lib/standex/workshop-help-knowledge.server";
 
 const input: HelpInput = { question: "Comment déplacer la vue ?", locale: "fr", history: [], modelLoaded: true, consent: true, nda: false };
 const answer = { answer: "Maintenez Ctrl et faites glisser la vue.", sources: ["view"] };
@@ -47,6 +48,33 @@ test("Claude receives server-owned knowledge and returns validated tool content,
 
 test("provider refusal, truncated tool output and invalid citations do not become answers", async () => {
   for (const response of [new Response("provider diagnostic", {status: 429}), Response.json({stop_reason: "max_tokens", content: [{type: "tool_use", name: "workshop_help", input: answer}]}), Response.json({stop_reason: "tool_use", content: [{type: "tool_use", name: "workshop_help", input: {...answer, sources: ["fake"]}}]})]) expect(await claudeWorkshopHelp(input, "key", "model", (async () => response) as typeof fetch)).toBeNull();
+});
+
+test("the basic workshop supplies magnet selection and discovery controls, without imported installation steps", async () => {
+  const context = workshopHelpContext(false);
+  expect(context.magnetSelection).toContain("Caractéristiques de l’aimant");
+  expect(context.magnetSelection).toContain("keeping the selected sensor");
+  expect(context.discoveryControls).toContain("Tourner de 90°");
+  expect(context.topics.playback).toContain("without any imported machine");
+  for (const id of ["parts", "motion", "installation", "detection", "transparency"]) expect(id in context.topics).toBe(false);
+  let payload: any;
+  const result = await claudeWorkshopHelp({...input, modelLoaded: false, question: "Comment je modifie l’aimant sans changer le capteur ?"}, "key", "model", (async (_url, init) => {
+    payload = JSON.parse(String(init?.body));
+    return Response.json({stop_reason: "tool_use", content: [{type: "tool_use", name: "workshop_help", input: {answer: "Ouvrez Caractéristiques de l’aimant.", sources: []}}]});
+  }) as typeof fetch);
+  expect(result?.sources).toEqual([]);
+  expect(payload.tools[0].input_schema.properties.sources.items.enum).not.toContain("installation");
+  expect(payload.system).toContain("Caractéristiques de l’aimant");
+  expect(payload.system).not.toContain("click its actual supporting face");
+});
+
+test("loaded machines keep placement help and magnet selection; unavailable guide references are rejected", async () => {
+  const context = workshopHelpContext(true);
+  expect(context.magnetSelection).toContain("BEFORE and AFTER");
+  expect(context.topics).toHaveProperty("installation");
+  const response = () => Response.json({stop_reason: "tool_use", content: [{type: "tool_use", name: "workshop_help", input: {answer: "Choisissez la face d’appui.", sources: ["installation"]}}]});
+  expect(await claudeWorkshopHelp({...input, modelLoaded: false}, "key", "model", (async () => response()) as typeof fetch)).toBeNull();
+  expect((await claudeWorkshopHelp({...input, modelLoaded: true}, "key", "model", (async () => response()) as typeof fetch))?.sources).toEqual(["installation"]);
 });
 
 test("HTTP boundary enforces origin, consent, NDA, input size and budget before using Claude", async () => {
