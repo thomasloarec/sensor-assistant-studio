@@ -74,7 +74,10 @@ test("Result action and five-step navigation reopen the same saved workshop with
     await act(async () => fireEvent.click(v.getByRole("button", { name: "3. Atelier 3D" })));
     const scene = await v.findByTestId("scene-stub", {}, { timeout: 15000 });
     const summary = v.getByText("Enregistrer / ouvrir");
-    expect(summary.closest("aside")).toBeTruthy();
+    expect(summary.closest(".mw-primary-actions")).toBeTruthy();
+    expect(v.getByRole("button", {name: "Aide de l’atelier"}).closest(".mw-reading-panel")).toBeTruthy();
+    expect(v.queryByRole("button", {name: "Guide de l’atelier 3D"})).toBeNull();
+    expect(v.queryByRole("button", {name: "Guide du modèle importé"})).toBeNull();
     expect(v.container.ownerDocument.querySelector(".mw-guide-demos")).toBeNull();
     const finish = () => v.getByRole("button", { name: "Valider ce choix et voir le résultat" });
     await act(async () => fireEvent.click(finish()));

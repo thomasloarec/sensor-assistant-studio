@@ -3832,3 +3832,33 @@
   .mw-stage .mw-canvas > .mw-circuit-ped { inset-block-start: auto; }
   .mw-stage .mw-canvas.mw-fullscreen > .mw-circuit-ped { inset-block-start: 112px; inset-block-end: auto; }
 }
+
+/* Scene labels remain inside their own stacking context, below every UI overlay. */
+.mw-canvas { isolation: isolate; }
+.mw-scene-layer { position: absolute; inset: 0; isolation: isolate; z-index: 0; }
+.mw-canvas:has(.mw-ped-cut-figure) > .mw-scene-layer { position: relative; inset: auto; flex: 1; min-height: 0; }
+.mw-import-progress { z-index: 30; }
+.mw-primary-actions > .mw-session-tools { position: relative; align-self: start; }
+.mw-primary-actions > .mw-session-tools > div { position: absolute; inset-block-start: calc(100% + 8px); inset-inline-end: 0; width: min(350px, calc(100vw - 32px)); max-height: min(70dvh, 550px); overflow-y: auto; z-index: 30; background: var(--popover); color: var(--popover-foreground); box-shadow: var(--e-4); }
+.mw-client-pedagogical .mw-reading-panel { display: flex; flex-direction: column; }
+.mw-reading-panel > .mw-help-access { margin-block-start: auto; padding: 8px; position: sticky; inset-block-end: 0; pointer-events: none; }
+.mw-reading-panel .mw-help-launcher { pointer-events: auto; inline-size: 48px; block-size: 48px; min-width: 48px; min-height: 48px; padding: 0; display: grid; place-items: center; border-radius: var(--r-pill); color: var(--foreground); background: var(--surface-sunken); box-shadow: var(--e-3); }
+.mw-help-launcher:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.ss-help-dialog.mw-help-dialog { inset: auto 16px 16px auto; margin: 0; width: min(400px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 20px; gap: 12px; grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+.mw-help-dialog button { min-height: 44px; white-space: normal; }
+.mw-help-conversation { overflow-y: auto; min-height: 0; max-height: 40dvh; display: grid; gap: 12px; }
+.mw-help-message { padding: 12px; background: var(--surface-sunken); border-radius: var(--r-md); overflow-wrap: anywhere; }
+.mw-help-message[data-role="assistant"] { background: var(--surface-tint); }
+.mw-help-message p { white-space: pre-wrap; margin: 8px 0 0; }
+.mw-help-sources, .mw-help-form, .mw-help-form label { display: grid; gap: 8px; }
+.mw-help-sources button { text-align: left; text-decoration: underline; text-underline-offset: .2em; color: var(--heading); }
+.mw-help-suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mw-help-suggestions button { padding: 8px; background: var(--surface-sunken); border-radius: var(--r-sm); color: var(--foreground); }
+.mw-help-form textarea { width: 100%; resize: vertical; max-height: 25dvh; padding: 10px; background: var(--surface-sunken); border-radius: var(--r-sm); color: var(--foreground); font: var(--t-body); }
+.mw-help-form textarea:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.mw-help-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+@media (max-width: 1023px) {
+  .mw-reading-panel > .mw-help-access { align-self: flex-end; }
+  .mw-primary-actions > .mw-session-tools > div { inset-inline-end: auto; inset-inline-start: 0; }
+}
+@media (max-height: 600px) { .ss-help-dialog.mw-help-dialog { overflow-y: auto; display: flex; flex-direction: column; } .mw-help-conversation { min-height: 80px; flex-shrink: 0; } }

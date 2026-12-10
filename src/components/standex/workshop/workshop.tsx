@@ -1,3 +1,4 @@
+import { WorkshopHelp } from "./workshop-help";
 import { WorkshopOnboarding } from "@/components/leadmagnet/workshop-onboarding";
 import { ModelImportProgress } from "./model-import-progress";
 import type { ModelImportPhase } from "@/lib/standex/machine-step-runner";
@@ -289,6 +290,7 @@ export interface WorkshopProps {
   /** "memory" : le GLB reste dans l'onglet, sauf conservation locale explicitement choisie. */
   storageMode?: "memory" | "local-device";
   restoreModel?: ((key: string) => Promise<void>) | undefined;
+  externalHelpAllowed?: boolean;
   cableRouting?: WorkshopCableRouting;
   initialCableOpen?: boolean;
   /** Remontée du brouillon en cours (mémoire de l'onglet uniquement).
@@ -322,6 +324,7 @@ export default function MagneticWorkshop({
   cableRouting: providedCableRouting,
   initialCableOpen = false,
   onDraftChange,
+  externalHelpAllowed = true,
   onResult,
   onRequestTrial,
   onSaveState,
@@ -2441,21 +2444,6 @@ export default function MagneticWorkshop({
       )}
       <div className="mw-stage-grid">
         <aside className="mw-controls">
-          {clientPedagogical && !exploring && <WorkshopSessionTools key={machine?.assetKey ?? "basic"}
-            config={config} progress={progress} mode={storageMode}
-            onOpen={async file => {
-              cancelModelImport();
-              const seq = importSeqRef.current;
-              const result = await importWorkshopBundle(file);
-              if (seq !== importSeqRef.current) return;
-              setPendingUnits(null); stopPreparation(); setPlaying(false);
-              freshImportRef.current = null; setProgress(result.progress); setConfig(clientDiscoveryConfig(result.config));
-              historyRef.current = {key: result.config.machine?.assetKey ?? "", past: [], future: []};
-              setGuideState({...INITIAL_GUIDE}); setTool("navigate"); setView("3d"); setSceneError(false);
-              gapPreview.current = false;
-              setAssetEpoch(v => v + 1); setResetEpoch(v => v + 1);
-              setFocus("assembly"); setError(null);
-            }}/>}
           {clientPedagogical && !exploring && <ClientPedagogicalControls config={config} update={patch=>update(patch,{keepTime:true})} onCatalog={()=>setCatalogOpen(true)} onCable={()=>chooseTool('cable')} approachControls={approachPicker}/>}
           {clientPedagogical && exploring && <div className="notice-info" data-testid="client-exploration"><p className="t-body">{t(CLIENT_LIMITS.exploration)}</p><Button variant="secondary" onClick={endExploration}>{t('Revenir au couple de mon dossier')}</Button></div>}
           {pedagogical && (!clientPedagogical || exploring) && <PedagogicalControls diagnosis={diagnosis} timelineNote={<p className="t-caption" data-testid="pedagogical-timeline-limits">{t("Capacité d’activation estimée ; réouverture non caractérisée : Ton/Toff non documentés")} · {t("Résolution des traversées non certifiée ; un passage rapide peut être manqué.")}{pedTimeline && <> · <span className="t-metric">{pedTimeline.events.length}</span> {t("transitions de placement")}{pedTimeline.events.some(e=>!e.resolved)&&<> · {t("Événement non résolu")}</>}</>}</p>} settings={activeExperiment} setSettings={setExperiment} config={config} update={patch=>update(patch,{keepTime:true})} mounting={config.machine&&envelopes?{parts:envelopes.length,reedOverlap}:null} frame={pedagogicalPose} busy={sampled.busy} volume={sampled.volume} failed={sampled.failed} canUndo={placementUndo!==null} onUndo={()=>{if(placementUndo){setConfig(placementUndo);setPlacementUndo(null);setSuggestion(null);}}} onSuggest={()=>{const candidate=suggestPedagogicalConfig(config,progress,experiment);if(!candidate){setError(t("Aucune suggestion disponible dans les libertés déclarées."));return;}setSuggestion(candidate);}} />}
@@ -2585,7 +2573,6 @@ export default function MagneticWorkshop({
       </details>}
         </aside>
         <section className="mw-main" aria-label={t("Simulation du montage")}>
-          {clientPedagogical && <WorkshopOnboarding variant="sensor" active={usageVisible} modelReady={Boolean(machine && machineAsset && machineAssetId === machine.assetKey + "|" + machine.unitScale)} onOpen={() => setPlaying(false)} />}
           <details className="mw-primary-menu" open={primaryMenuOpen} onToggle={(e) => setPrimaryMenuOpen(e.currentTarget.open)}>
             <summary>{t("Modèle et résultat")}</summary>
           <div className="mw-primary-actions">
@@ -2609,6 +2596,21 @@ export default function MagneticWorkshop({
                 {t("STEP (.step, .stp) · 100 Mo max. / GLB · 30 Mo max.")}
               </p>
             </div>
+          {clientPedagogical && !exploring && <WorkshopSessionTools key={machine?.assetKey ?? "basic"}
+            config={config} progress={progress} mode={storageMode}
+            onOpen={async file => {
+              cancelModelImport();
+              const seq = importSeqRef.current;
+              const result = await importWorkshopBundle(file);
+              if (seq !== importSeqRef.current) return;
+              setPendingUnits(null); stopPreparation(); setPlaying(false);
+              freshImportRef.current = null; setProgress(result.progress); setConfig(clientDiscoveryConfig(result.config));
+              historyRef.current = {key: result.config.machine?.assetKey ?? "", past: [], future: []};
+              setGuideState({...INITIAL_GUIDE}); setTool("navigate"); setView("3d"); setSceneError(false);
+              gapPreview.current = false;
+              setAssetEpoch(v => v + 1); setResetEpoch(v => v + 1);
+              setFocus("assembly"); setError(null);
+            }}/>}
             {pendingUnits && <MachineScaleRecovery
               key={pendingUnits.assetKey + "|" + pendingUnits.tried}
               fileName={pendingUnits.fileName} sizeMm={pendingUnits.sizeMm} triedScale={pendingUnits.tried}
@@ -2742,6 +2744,7 @@ export default function MagneticWorkshop({
                 </p>
               </div>
             ) : null}
+            <div className="mw-scene-layer">
             {pedagogical && view === "top" ? (playing && !catalogue ? <p className="notice-info t-body" data-testid="cut-paused-note">{t('Mettez en pause pour voir la coupe à cet instant')}</p> : <PedagogicalCut volume={cutVolume} planeZ={catalogue?CATALOGUE_CUT_PLANE_Z:undefined} frame={pedagogicalPose} body={catalogueProfile?.body} bodyParts={catalogue&&config.sensorId==='CUSTOM'?catalogueBodyObbs(config):undefined} reedCentre={catalogueProfile?.centre} reedMm={catalogueProfile?CATALOGUE_RESPONSE.effectiveLengthMm*catalogueProfile.lengthMm/14:undefined} zones={zones} thresholds={catalogue?layerThresholds:null}/>) : machine ? (
               assetError ? (
                 <div className="mw-loading" role="alert">
@@ -2864,6 +2867,7 @@ export default function MagneticWorkshop({
                 </Suspense>
               </SceneBoundary>
             )}
+            </div>
             {!pedagogical && <p className="mw-orbit-help">
               <Expand size={13} />
               {t(
@@ -2941,6 +2945,7 @@ export default function MagneticWorkshop({
           {clientPedagogical && <aside className="mw-reading-panel" aria-label={t("Explications du montage")}>
           {placementInformation}
             {cycleLegend}
+          {clientPedagogical && <WorkshopOnboarding variant="sensor" active={usageVisible && !importPhase} modelReady={Boolean(machine && machineAsset && machineAssetId === machine.assetKey + "|" + machine.unitScale)} onOpen={() => setPlaying(false)} renderLauncher={(show, triggerRef) => <WorkshopHelp key={(dossierId ?? "preview") + ":" + (machine?.assetKey ?? "basic")} active={usageVisible && !importPhase} modelLoaded={Boolean(machineAsset)} externalAllowed={externalHelpAllowed} triggerRef={triggerRef} onGuide={show}/>} />}
           </aside>}
           </div>
         </section>

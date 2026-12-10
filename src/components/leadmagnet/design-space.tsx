@@ -4529,6 +4529,7 @@ export function DesignSpace({
       <Suspense fallback={<p className="text-base">{t("Chargement de l'atelier…")}</p>}>
         <MagneticWorkshop
           usageVisible={visible && panel === "atelier"}
+          externalHelpAllowed={!nda.required}
           clientPedagogical
           onExplorationChange={setWorkshopExploring}
           onClientPedagogicalResult={result=>{
