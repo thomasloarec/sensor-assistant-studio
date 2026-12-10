@@ -3688,6 +3688,16 @@
 /* Client workshop: give the scene the remaining height, keep every explanation
    in a separate reading rail. CSS alone reflows the same mounted scene. */
 .mw-view-layout { display: contents; }
+/* A reserved row below the canvas: measurement text never overlays the model. */
+.mw .mw-marker-readout {
+  margin: 0;
+  min-inline-size: 0;
+  padding: 6px 10px;
+  background: var(--surface-sunken);
+  color: var(--foreground);
+  border-radius: var(--r-sm);
+  overflow-wrap: anywhere;
+}
 .mw-client-pedagogical .mw-reading-panel { display: grid; align-content: start; gap: 12px; min-width: 0; }
 .mw-client-pedagogical .mw-reading-panel .mw-legend {
   position: static; display: flex; flex-direction: column; gap: 12px;

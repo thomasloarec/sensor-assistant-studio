@@ -577,18 +577,7 @@ function Assembly({
         </mesh>
       ))}
       {reading && (
-        <>
-          <Line points={reading.points} color="#ae5b31" lineWidth={2} />
-          <Html
-            position={reading.points[0].map((v, i) => (v + reading.points[1][i]!) / 2) as Vec3}
-            center
-            style={{ pointerEvents: "none" }}
-          >
-            <span className="mw-scene-label t-metric" data-testid="scene-marker-distance">
-              {msg("Distance entre les repères : {0} mm", [reading.distance.toFixed(1)])}
-            </span>
-          </Html>
-        </>
+        <Line points={reading.points} color="#ae5b31" lineWidth={2} />
       )}
       {ghost && <GhostMagnet ghost={ghost} />}
       {guide?.axis && (
