@@ -22,3 +22,9 @@ Les tests de contrat couvrent les bornes, le consentement, les champs inconnus, 
 ## Contrôles de livraison
 
 La compilation et le contrôle TypeScript passent. Les quatre scans de charte ne signalent aucune nouvelle occurrence ; seules restent les exceptions préexistantes de la balise theme-color, des matériaux Three.js et des primitives shadcn non migrées. Le résultat de la suite complète est consigné dans la proposition de fusion.
+
+## Correctif après retour utilisateur : contexte et lecture
+
+La version 3 de `workshop-help` a été interrogée avec la question exacte « Comment je modifie l'aimant sans changer le capteur ? », avec `modelLoaded: false` puis `true`. Les deux appels HTTP 200 expliquent Caractéristiques de l’aimant, forme/fixation, matériau, dimensions et la conservation du capteur. Sans import, la réponse précise que le choix reste possible et cite les commandes de démonstration pour l’orientation ; avec import, elle distingue le positionnement dans Installation. Aucune source de guide artificielle n’est jointe. Les tests de contrat vérifient également que les commandes de montage sur une face et leurs sources ne sont pas proposées avant import.
+
+Vérification locale du véritable composant `WorkshopHelp` à 1280 × 720, avec un transport temporaire simulant deux réponses longues : le début de chaque réponse est visible, aligné avec le haut du journal à moins d’un pixel. Après défilement manuel, fermeture et réouverture conservent la position (1 561 px dans ce scénario). Effacer remet le journal à zéro. Cette vérification utilise une réponse simulée pour le défilement ; les deux appels externes ci-dessus vérifient séparément le contenu réel. Le montage temporaire a été supprimé. Les tests d’interface couvrent ces mêmes transitions sans déplacer la page ni le dialogue.

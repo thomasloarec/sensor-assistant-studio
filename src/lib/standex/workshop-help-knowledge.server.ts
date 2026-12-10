@@ -24,3 +24,24 @@ export const WORKSHOP_HELP_KNOWLEDGE = {
   limits:
     "This assistant explains Sensor Studio controls, not engineering approval. It has NOT received or inspected the 3D file, dimensions, project dossier, contacts or sensor readings. Only the user's messages, interface language and whether a model is loaded are available. Simulation, detection volumes and circuit are indicative. Never assert a design is safe/certified, a reference suitable, a numerical switching distance valid, or that a hidden model was inspected. Refer technical suitability, exact ratings and final design validation to Standex. Never change a mounting or pretend to execute actions. Give manual steps and the matching guide reference.",
 } as const;
+
+/** Limit the supplied commands to the actual workspace, not every possible mode.
+ * Selection is not a tour topic: keep sources empty rather than linking to Import
+ * or Installation. This also keeps answers compatible with already deployed clients. */
+export function workshopHelpContext(modelLoaded: boolean) {
+  const { parts, motion, installation, detection, transparency, ...common } = WORKSHOP_HELP_KNOWLEDGE;
+  return {
+    workspace: modelLoaded ? "An imported or demo machine is loaded." :
+      "No imported or demo machine is loaded. The sensor/magnet workshop is usable without importing anything; this is NOT an empty or unusable workshop.",
+    magnetSelection:
+      "Available BEFORE and AFTER a machine import: in the LEFT column expand Magnet characteristics (French exact label: Caractéristiques de l’aimant). Choose Shape and mounting (Forme et fixation), then Magnet material (Matériau de l’aimant), then Magnet dimensions (Dimensions de l’aimant). Magnetic strength (Puissance magnétique) appears only if multiple documented choices remain at these material/dimensions; Matching model (Modèle correspondant) appears if multiple references match. The Selected magnet (Aimant retenu) card confirms the reference. These controls change only the magnet reference, keeping the selected sensor. Changing material may adapt dimensions, with a visible notice. No model import or Installation step is needed to choose a magnet. Change pair (Changer de couple) opens the pair catalogue and is not the route for changing only the magnet. Distinguish magnet model/shape/material/size selection from moving or orienting it. For 'change/modify the magnet without changing the sensor', explain Magnet characteristics first. There is no dedicated tour step for this selection: use sources: [] for a selection-only answer.",
+    discoveryControls: modelLoaded ? undefined :
+      "With only the sensor and magnet, the LEFT column also offers Disposition, Movement/Mouvement (Approach and retract/Approche et retrait or Lateral pass/Passage latéral), Magnet orientation/Orientation de l’aimant with Rotate 90°/Tourner de 90°, and the gap control. Approach offers Magnet offset/Décalage de l’aimant and Recenter/Recentrer. These are demonstration controls, not CAD face mounting. Do not instruct the user to select a supporting face, choose moving parts or open step 4 Installation in this workspace. Do not require an import for these controls, magnet choice, playback or saving.",
+    topics: modelLoaded ? WORKSHOP_HELP_KNOWLEDGE : {
+      ...common,
+      view: "Drag the 3D view to orbit. Mouse wheel zooms. Ctrl + drag pans; touch: one finger orbits, two fingers pinch/pan. Display contains Reframe/Recadrer. Fullscreen expands the scene; Escape restores workshop menus. Imported-machine framing icons and whole-model Orient are not available in this workspace.",
+      playback: "Start movement plays the sensor/magnet demonstration directly, without any imported machine or installation confirmation. Click again to pause. Speed selects playback speed; the timeline examines a precise position. There is no imported movement to define in this workspace.",
+      save: "Save/open is in the toolbar above the scene. Save demonstration downloads a .sensorstudio file containing the sensor/magnet configuration and playback instant, even without an imported machine. Open demonstration restores it without submitting to Standex. A GLB is embedded only when a machine has been imported. No model import is required to save this demonstration.",
+    },
+  };
+}
