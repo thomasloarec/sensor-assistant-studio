@@ -71,15 +71,6 @@ const EXACT_NDA_LABELS: Record<string, readonly string[]> = {
     "Ruolo del firmatario del cliente",
     "顧客署名者の役職",
   ],
-  "Lieu et date de signature du client": [
-    "Client signature place and date",
-    "客户签署地点和日期",
-    "Ort und Datum der Unterschrift des Kunden",
-    "Lugar y fecha de firma del cliente",
-    "Место и дата подписания клиентом",
-    "Luogo e data della firma del cliente",
-    "顧客の署名場所と日付",
-  ],
 };
 
 describe("Couverture des langues de l'interface", () => {
@@ -154,7 +145,8 @@ describe("Couverture des langues de l'interface", () => {
     // + 22 entries: scene controls, portable demos, local retention and gestures.
     // + 11 entries: visible import phases, direct workshop access and opened Display guide.
     // + 18 entries: unified workshop help and consented assistant conversation.
-    expect(Object.keys(dictionary)).toHaveLength(5021);
+    // + 2 entries: invalid custom cable length and translated plastic housing.
+    expect(Object.keys(dictionary)).toHaveLength(5023);
     const broken = Object.entries(dictionary).filter(
       ([, v]) => v.length !== 7 || v.some((x) => typeof x !== "string" || x.trim() === ""),
     );
@@ -218,12 +210,12 @@ describe("Couverture des langues de l'interface", () => {
     expect(out).not.toContain("{0}");
   });
 
-  test("les huit libellés NDA ont une entrée exacte et la traduction attendue dans chaque langue", () => {
+  test("les six libellés NDA saisis dans Studio ont une traduction exacte dans chaque langue", () => {
     expect(
-      VARIABLE_FIELDS.filter(({ standexOnly }) => !standexOnly).map(({ label }) => label),
+      VARIABLE_FIELDS.filter(({ standexOnly, signatureOnly }) => !standexOnly && !signatureOnly).map(({ label }) => label),
     ).toEqual(Object.keys(EXACT_NDA_LABELS));
     expect(NDA_FIELD_LABELS.map(([, label]) => label)).toEqual(
-      VARIABLE_FIELDS.filter(({ standexOnly }) => !standexOnly).map(({ label }) => label),
+      VARIABLE_FIELDS.filter(({ standexOnly, signatureOnly }) => !standexOnly && !signatureOnly).map(({ label }) => label),
     );
     for (const [label, expected] of Object.entries(EXACT_NDA_LABELS)) {
       expect(dictionary[label]).toEqual(expected);

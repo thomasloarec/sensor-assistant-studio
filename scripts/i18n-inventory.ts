@@ -15,6 +15,7 @@ const ROOTS = ["src/routes", "src/components", "src/lib"];
 const SKIP_FILES = [
   "src/lib/standex/studio-exports.ts", // Bilingual FR/EN workbook and OOXML protocol, independent of UI locale
   "src/lib/standex/studio-pdf.ts", // Canonical review artifact and PDF protocol, not UI
+  "src/lib/standex/pdf-text-layer.ts", // PDF font/CMap protocol only; text comes from the translated report
   "src/lib/i18n/core.ts",
   "src/lib/i18n/react.tsx",
   "src/routeTree.gen.ts",

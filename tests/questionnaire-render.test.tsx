@@ -730,7 +730,8 @@ describe("Configuration câble/connecteur déplacée à l'étape « Résultat »
     expect(stepButton(view, /5\. Avec Standex/).getAttribute("aria-current")).toBe("step");
     // Aucun champ éditable de câble/connecteur dans l'étape 5.
     expect(view.queryByTestId("connector-choice")).toBeNull();
-    expect(view.container.querySelector("#standard-length, #custom-length, #section-cablage")).toBeNull();
+    expect(view.container.querySelector("#standard-length, #section-cablage")).toBeNull();
+    expect(view.queryByLabelText("Longueur sur mesure (cm)")).toBeNull();
     const summary = view.getByTestId("review-configuration");
     expect(summary.querySelector("input, select, textarea")).toBeNull();
     expect(view.getByTestId("review-config-sensor").textContent).toContain(`Gamme ${sensorId}, pas encore une référence commandable.`);
@@ -764,7 +765,7 @@ describe("Configuration câble/connecteur déplacée à l'étape « Résultat »
     expect(await readConnector()).toBe("Fils nus, sans connecteur");
 
     await act(async () => fireEvent.click(config().getByRole("button", { name: "Sur mesure" })));
-    const custom = view.container.querySelector("#custom-length") as HTMLInputElement;
+    const custom = view.getByLabelText("Longueur sur mesure (cm)") as HTMLInputElement;
     await act(async () => changeValue(custom, "42.5"));
     await act(async () => fireEvent.click(stepButton(view, /5\. Avec Standex/)));
     expect(view.getByTestId("review-config-cable").textContent).toBe("Sur mesure — 425 mm, à confirmer par Standex.");

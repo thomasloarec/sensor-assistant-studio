@@ -1,4 +1,5 @@
 import { imagePagesPdf } from "../standex/studio-pdf";
+import type { PdfTextLine } from "../standex/pdf-text-layer";
 import type { ReportSection } from "./project-report";
 import { BRIEF, BRIEF_CHAPTERS, briefLines, layoutProjectBrief } from "./project-brief-layout";
 
@@ -24,6 +25,7 @@ export async function projectBriefPdf(
   const chapters={overview:tr(BRIEF_CHAPTERS.overview),solution:tr(BRIEF_CHAPTERS.solution),discussion:tr(BRIEF_CHAPTERS.discussion)};
   const pages=layoutProjectBrief(sections,measure,options.subtitle??"",tr("suite"),chapters);
   const images:Uint8Array[]=[];
+  const textPages:PdfTextLine[][]=[];
   for(const [index,page] of pages.entries()) {
     ctx.fillStyle=palette.paper;ctx.fillRect(0,0,BRIEF.width,BRIEF.height);
     ctx.drawImage(logo,BRIEF.margin,32,187,187*logo.naturalHeight/logo.naturalWidth);
@@ -44,10 +46,22 @@ export async function projectBriefPdf(
     ctx.fillStyle=palette.muted;ctx.font=font(7.5,false);
     ctx.fillText(tr("Standex DETECT · Sensor Studio"),BRIEF.margin,807);
     const footer=briefLines(options.title??"",350,7.5,false,measure)[0]??"";
+    const textPage:PdfTextLine[]=[];
+    const addText=(text:string,x:number,y:number,size:number,bold=false)=>textPage.push({text,x,y,size,width:measure(text,size,bold)});
+    addText(tr("Brief projet"),BRIEF.width-BRIEF.margin-measure(tr("Brief projet"),10,true),52,10,true);
+    addText("Sensor Studio",BRIEF.width-BRIEF.margin-measure("Sensor Studio",8,false),67,8);
+    addText(chapters[page.group],BRIEF.margin+34,101,10,true);
+    for (const item of page.items) if (item.kind === "text") addText(item.text,item.x,item.y,item.size,item.bold);
+    if(index===pages.length-1 && BRIEF.bottom-page.bottom>100) addText(tr("Notes pour l’échange"),BRIEF.margin,page.bottom+20,10,true);
+    addText(tr("Standex DETECT · Sensor Studio"),BRIEF.margin,807,7.5);
+    addText(footer,BRIEF.margin,820,7.5);
+    const pageNumber=`${index+1} / ${pages.length}`;
+    addText(pageNumber,BRIEF.width-BRIEF.margin-measure(pageNumber,7.5,false),807,7.5);
+    textPages.push(textPage);
     ctx.fillText(footer,BRIEF.margin,820);
     ctx.textAlign="right";ctx.fillText(`${index+1} / ${pages.length}`,BRIEF.width-BRIEF.margin,807);ctx.textAlign="left";
     const bytes=atob(canvas.toDataURL("image/jpeg",0.96).split(",")[1]!);
     images.push(Uint8Array.from(bytes,c=>c.charCodeAt(0)));
   }
-  return imagePagesPdf(images,canvas.width,canvas.height,options.attachment);
+  return imagePagesPdf(images,canvas.width,canvas.height,options.attachment,textPages);
 }

@@ -1,4 +1,5 @@
 import type { DesignFreeze } from "./design-freeze";
+import { pdfTextLayer, type PdfTextLine } from "./pdf-text-layer";
 
 const encoder = new TextEncoder();
 /** Local PDF pages preserve Unicode and brand rendering through the browser's fonts.
@@ -95,7 +96,7 @@ export async function reviewPdf(
   finish();
   return imagePagesPdf(pages, 1240, 1754, options.attachment);
 }
-export function imagePagesPdf(pages: Uint8Array[], width: number, height: number, attachment?: Uint8Array): Uint8Array {
+export function imagePagesPdf(pages: Uint8Array[], width: number, height: number, attachment?: Uint8Array, textPages: readonly (readonly PdfTextLine[])[] = []): Uint8Array {
   const chunks: Uint8Array[] = [];
   let length = 0;
   const offsets: number[] = [0];
@@ -110,6 +111,10 @@ export function imagePagesPdf(pages: Uint8Array[], width: number, height: number
   };
   text("%PDF-1.4\n");
   const fileId = 3 + pages.length * 3;
+  const layer = pdfTextLayer(textPages);
+  const fontBase = fileId + (attachment ? 2 : 0);
+  const glyphId = fontBase + layer.fonts.length * 2;
+  const fontResources = layer.fonts.map((_, i) => "/F"+i+" "+(fontBase+i*2)+" 0 R").join(" ");
   obj(1, `<< /Type /Catalog /Pages 2 0 R ${attachment ? `/Names << /EmbeddedFiles << /Names [(dossier-complet.json) ${fileId + 1} 0 R] >> >>` : ""} >>`);
   obj(
     2,
@@ -119,7 +124,7 @@ export function imagePagesPdf(pages: Uint8Array[], width: number, height: number
     const id = 3 + i * 3;
     obj(
       id,
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.276 841.89] /Resources << /XObject << /Im0 ${id + 1} 0 R >> >> /Contents ${id + 2} 0 R >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.276 841.89] /Resources << /XObject << /Im0 ${id + 1} 0 R >> /Font << ${fontResources} >> >> /Contents ${id + 2} 0 R >>`,
     );
     offsets[id + 1] = length;
     text(
@@ -127,7 +132,7 @@ export function imagePagesPdf(pages: Uint8Array[], width: number, height: number
     );
     raw(jpg);
     text("\nendstream\nendobj\n");
-    const commands = "q 595.276 0 0 841.89 0 0 cm /Im0 Do Q\n";
+    const commands = "q 595.276 0 0 841.89 0 0 cm /Im0 Do Q\n" + layer.commands(textPages[i] ?? []);
     obj(id + 2, `<< /Length ${encoder.encode(commands).length} >>\nstream\n${commands}endstream`);
   });
   if (attachment) {
@@ -136,6 +141,18 @@ export function imagePagesPdf(pages: Uint8Array[], width: number, height: number
     raw(attachment);
     text("\nendstream\nendobj\n");
     obj(fileId + 1, `<< /Type /Filespec /F (dossier-complet.json) /EF << /F ${fileId} 0 R >> >>`);
+  }
+  if (layer.fonts.length) {
+    const glyph = "1000 0 d0\n";
+    obj(glyphId, "<< /Length "+encoder.encode(glyph).length+" >>\nstream\n"+glyph+"endstream");
+    layer.fonts.forEach((font,index) => {
+      const id=fontBase+index*2;
+      const names=Array.from({length:font.count},(_,i)=>"/g"+(i+1));
+      obj(id,"<< /Type /Font /Subtype /Type3 /FontBBox [0 -200 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] /FirstChar 1 /LastChar "+font.count+
+        " /Widths ["+names.map(()=>"1000").join(" ")+"] /Encoding << /Type /Encoding /Differences [1 "+names.join(" ")+"] >> /CharProcs << "+
+        names.map(name=>name+" "+glyphId+" 0 R").join(" ")+" >> /Resources << >> /ToUnicode "+(id+1)+" 0 R >>");
+      obj(id+1,"<< /Length "+encoder.encode(font.cmap).length+" >>\nstream\n"+font.cmap+"endstream");
+    });
   }
   const xref = length;
   text(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);

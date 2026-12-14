@@ -154,8 +154,9 @@ export default function CandidateThumbnailScene({
         >
           {content}
         </SharedThumbnailCanvas>
-      ) : (
+      ) : hostWidth > 0 && host.current ? (
         <Canvas
+          eventSource={host.current}
           orthographic
           camera={{
             zoom,
@@ -177,7 +178,7 @@ export default function CandidateThumbnailScene({
         >
           {content}
         </Canvas>
-      )}
+      ) : null}
       {rule ? (
         <div className="candidate-thumb-rule" aria-hidden="true">
           <span

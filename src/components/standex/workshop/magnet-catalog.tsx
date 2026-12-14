@@ -134,7 +134,7 @@ export default function MagnetCatalog({
                       </div>
                       <div>
                         <dt>{t("Boîtier")}</dt>
-                        <dd>{packaged.housingMaterial}</dd>
+                        <dd>{t(packaged.housingMaterial === "PBT glass fiber reinforced" ? "PBT renforcé de fibres de verre" : packaged.housingMaterial === "Brass" ? "Laiton" : packaged.housingMaterial === "Plastic" ? "Plastique" : packaged.housingMaterial)}</dd>
                       </div>
                       {packaged.momentTypE6Vscm != null && (
                         <div>

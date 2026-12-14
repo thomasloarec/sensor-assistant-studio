@@ -20,6 +20,8 @@ export interface MachineAssembly {
   unitScale: number;
   /** Whole-model presentation only, XYZ degrees in quarter turns. Absent = file orientation. */
   modelOrientation?: Vec3;
+  /** Type choisi pour le prochain placement ; annulable sans déplacer les pièces. */
+  mountingKinds?: { sensor: "surface" | "through"; magnet: "surface" | "through" };
   /** Premier élément de la sélection mobile : conservé pour les anciens lecteurs. */
   movingNode: string;
   sensorPosition: Vec3;
@@ -365,6 +367,13 @@ export function parseMachine(value: unknown): MachineAssembly | null {
   )
     return null;
   const out = Object.fromEntries(LEGACY_KEYS.map((k) => [k, x[k]])) as unknown as MachineAssembly;
+  if (x["mountingKinds"] !== undefined) {
+    const kinds = x["mountingKinds"] as Record<string, unknown> | null;
+    if (!kinds || typeof kinds !== "object" ||
+      !["surface", "through"].includes(kinds["sensor"] as string) ||
+      !["surface", "through"].includes(kinds["magnet"] as string)) return null;
+    out.mountingKinds = { sensor: kinds["sensor"] as "surface" | "through", magnet: kinds["magnet"] as "surface" | "through" };
+  }
   if (x["modelOrientation"] !== undefined) {
     if (!validModelOrientation(x["modelOrientation"])) return null;
     out.modelOrientation = [...x["modelOrientation"]];

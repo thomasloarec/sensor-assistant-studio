@@ -145,6 +145,9 @@ const anyMatch = (frags: Fragment[], patterns: readonly RegExp[]): Fragment[] =>
 
 /** Intention EXPLICITE de faire passer la charge dans le capteur. */
 const DIRECT_SWITCH = [
+  // Commande directe de puissance : « commander » n'est pas « commuter ».
+  // La charge chiffrée, les négations et le câblage sûr sont vérifiés séparément.
+  /\b(command(?:er|e|es|ons|ez|ent)|pilot(?:er|e|es)|actionn(?:er|e)|control(?:s|ling)?|driv(?:e|es|ing))\b[^.]{0,40}\b(directement|directly|direct)\b[^.]{0,50}\b(moteur|motor|pompe|pump|charge|load|puissance)\b/,
   /(passe|passer|passage|circule|circuler|pass|passing|flow|flows|route|routed)[^.]{0,80}(directement|direct|directly)[^.]{0,80}\b(capteur|reed|ils|sensor|interrupteur|contact)\b/,
   /(directement|directly)[^.]{0,40}(par|via|through|dans|in|into)[^.]{0,30}(le |la |the )?\b(capteur|reed|sensor|contact)\b/,
   /\b(capteur|reed|sensor|contact)\b[^.]{0,60}(coupe|couper|commute|commuter|alimente|alimenter|switch|switches|switching|carry|carries|power|powers)[^.]{0,40}(directement|direct|directly)?[^.]{0,30}(moteur|motor|charge|load|puissance)/,

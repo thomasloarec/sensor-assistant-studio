@@ -6,10 +6,11 @@ import { mergeLevelEdits } from "@/lib/level/resume";
 import { dossierForReport } from "@/lib/leadmagnet/report-revision";
 import { ConnectorPreferenceFields } from "./connector-preference-fields";
 import { CableConnectionPanel } from "./cable-connection-panel";
+import { CustomCableLength } from "./custom-cable-length";
 import { ProjectContactFields } from "./project-contact-fields";
 import { ProjectTitle } from "./project-title";
 import { trackUsage, setUsageFlow, bindUsageSubmission, usageChoice, subscribeUsage } from "@/lib/usage/client";
-import { useSyncExternalStore } from "react";
+import { useId, useSyncExternalStore } from "react";
 import { useProjectIdentity } from "./use-project-identity";
 import { currentClientTrace, recordClientTrace } from "@/lib/standex/client-pedagogical";
 import { NeedExamples } from "./need-examples";
@@ -247,7 +248,7 @@ import { DEFAULT_WORKSHOP, applyPairSelection, parseWorkshopConfig } from "@/lib
 import { reviewIllustrativeNote } from "@/lib/standex/workshop-guide";
 import type { WorkshopConfig } from "@/lib/standex/magnetic-workshop";
 import { ProjectContextFields } from "./project-context-fields";
-import { standardLengthsMm, customLengthMm } from "@/lib/leadmagnet/cable-options";
+import { standardLengthsMm } from "@/lib/leadmagnet/cable-options";
 import { BrandLogo, documentLogoSource } from "@/components/standex/brand-logo";
 import { usePublishedHeaderHeight } from "@/components/standex/app-header";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -434,6 +435,7 @@ export function DesignSpace({
   reviewOnly,
 }: DesignSpaceProps) {
   useLocale();
+  const formId = useId();
   const [dossier, setDossier] = useState<DesignDossier>(() => reviewOnly?.dossier ?? createDossier());
   const activeReview = reviewOnly?.dossier.id === dossier.id ? reviewOnly : undefined;
   const restoredLevel = Boolean(dossier.levelStudy && !activeReview);
@@ -3797,8 +3799,9 @@ export function DesignSpace({
                 <div className="grid gap-2 md:grid-cols-2">
                   {NDA_FIELD_LABELS.map(([key, label]) => (
                     <div key={key}>
-                      <Label className="t-label">{t(label)}</Label>
+                      <Label htmlFor={formId + "-nda-" + key} className="t-label">{t(label)}</Label>
                       <Input
+                        id={formId + "-nda-" + key}
                         value={nda.fields[key]}
                         onChange={(e) =>
                           setNda((n) => ({
@@ -3902,8 +3905,9 @@ export function DesignSpace({
    *  dépliant « Plus de détails sur le projet ». Même état, même écriture. */
   const extraConstraintsField = (
     <div>
-      <Label className="t-label">{t("Contraintes supplémentaires")}</Label>
+      <Label htmlFor={formId + "-constraints"} className="t-label">{t("Contraintes supplémentaires")}</Label>
       <Textarea
+        id={formId + "-constraints"}
         rows={3}
         className="mt-2"
         value={extraConstraints}
@@ -4155,11 +4159,10 @@ export function DesignSpace({
           </select>
           <p className="t-caption">{standardLengthsMm(dossier.selectedSensorId ?? "").length ? t("Selon la version du capteur, à confirmer par Standex.") : t("Aucune longueur standard documentée pour cette gamme. À définir avec Standex.")}</p>
         </div> : null}
-        {cabling.lengthChoice === "custom_to_confirm" ? <div className="mt-3">
-          <Label htmlFor="custom-length">{t("Longueur sur mesure (cm)")}</Label>
-          <Input id="custom-length" type="number" min="0.1" max="10000" step="0.1" value={dossier.workshop?.cableLengthMm != null ? dossier.workshop.cableLengthMm / 10 : ""}
-            onChange={e => applyWorkshopConfig({...workshopDraftRef.current ?? workshop ?? dossier.workshop ?? DEFAULT_WORKSHOP, cableLengthMm:customLengthMm(e.target.value)})} />
-        </div> : null}
+        {cabling.lengthChoice === "custom_to_confirm" ? <CustomCableLength
+          value={dossier.workshop?.cableLengthMm ?? null}
+          onChange={cableLengthMm => applyWorkshopConfig({...workshopDraftRef.current ?? workshop ?? dossier.workshop ?? DEFAULT_WORKSHOP, cableLengthMm})}
+        /> : null}
       </>}
       connectorChoice={connectorPreference ? "preference" : noConnectorChosen ? "bare" : "undecided"}
       onConnectorChoice={choice => {
@@ -4351,7 +4354,7 @@ export function DesignSpace({
             {projectContextFields}
             {extraConstraintsField}
           </section>
-          <Button variant="outline" disabled={Boolean(volumeError)} onClick={() => void downloadTechnicalSummary()}>{t("Télécharger le rapport complet du projet (PDF)")}</Button>
+          <Button variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal py-3" disabled={Boolean(volumeError)} onClick={() => void downloadTechnicalSummary()}>{t("Télécharger le rapport complet du projet (PDF)")}</Button>
           {summaryMessage ? <p className="notice notice-info">{summaryMessage}</p> : null}
         </div>
 
