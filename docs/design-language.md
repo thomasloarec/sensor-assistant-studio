@@ -1882,3 +1882,21 @@ Un seul bouton rond Aide de l’atelier (48 px, nom accessible et focus visible)
 L’aide utilise les surfaces, élévations et styles typographiques existants. Les réponses sont du texte simple avec des liens vers les étapes connues du guide. L’envoi est explicite et annonce le transfert de la conversation à Claude : ni fichier 3D ni dossier ne sont joints. Les projets sous confidentialité conservent le guide sans assistant externe. Indisponibilité, limite de requêtes et annulation laissent le guide accessible et ne modifient jamais le montage. Les libellés sont traduits dans les huit langues.
 
 Une nouvelle réponse se lit depuis son début : seul le journal de conversation défile, sans déplacer le panneau ni le focus. Fermer puis rouvrir l’aide conserve la position de lecture ; effacer la conversation la réinitialise. Le contexte de l’assistant distingue le couple capteur/aimant seul d’un modèle importé : Caractéristiques de l’aimant est disponible dans les deux cas, tandis que les étapes de placement sur une face sont réservées au modèle chargé.
+### Recette Azure du 14 décembre 2026 — formulaires et exports
+
+Les parcours position et niveau peuvent rester montés simultanément : chaque
+instance de leurs champs partageables utilise son propre `useId` pour associer
+libellé, contrôle et aide. Les champs NDA et contraintes suivent la même règle.
+Le lieu et la date de signature ne sont plus saisis dans le formulaire NDA ; ils
+relèvent de la signature future. Le modèle juridique original reste intact.
+
+Le bouton d'export du rapport peut revenir à la ligne à faible largeur, avec une
+hauteur minimale de 44 px. La longueur de câble sur mesure conserve une saisie
+invalide visible, accompagnée d'une `notice-warning`, d'un message traduit et de
+`aria-invalid`/`aria-describedby`, sans enregistrer une longueur invalide.
+
+Le choix du type de montage appartient à l'historique de l'atelier. Une vignette
+Canvas individuelle attend un hôte mesuré et conserve une source d'événements
+DOM explicite. Le brief PDF conserve son rendu paginé et ajoute une couche de
+texte Unicode pour la recherche et la copie ; il n'est pas présenté comme un
+document PDF/UA. Aucun jeton visuel nouveau n'est introduit par ce lot.

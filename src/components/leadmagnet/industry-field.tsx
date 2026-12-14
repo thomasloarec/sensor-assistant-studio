@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { t } from "@/lib/i18n/core";
 import { useLocale } from "@/lib/i18n/react";
 import { industryDisplayName } from "@/lib/leadmagnet/industry-labels";
@@ -12,13 +13,14 @@ export function IndustryField({
   onChange: (patch: Partial<BusinessMeta>) => void;
 }) {
   useLocale();
+  const id = useId();
   return (
     <div className="space-y-2">
-      <Label htmlFor="project-industry" className="t-label">
+      <Label htmlFor={id + "-project-industry"} className="t-label">
         {t("Industrie")} *
       </Label>
       <select
-        id="project-industry"
+        id={id + "-project-industry"}
         required
         value={business.industry ?? ""}
         className="t-body min-h-11 w-full rounded-[var(--r-sm)] bg-[var(--surface-sunken)] p-3"

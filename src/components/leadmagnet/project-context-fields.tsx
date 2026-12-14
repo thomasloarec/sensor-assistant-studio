@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { t } from "@/lib/i18n/core";
 import { parseAnnualVolume, type BusinessMeta } from "@/lib/leadmagnet/dossier";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ export function ProjectContextFields({
   onInvalid: (message: string | null) => void;
 }) {
   useLocale();
+  const id = useId();
   const [raw, setRaw] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const defer = (key: string) => {
@@ -53,11 +54,11 @@ export function ProjectContextFields({
   return (
     <div className="grid gap-5 md:grid-cols-2">
       <div>
-        <Label className="t-label" htmlFor="annual-volume">
+        <Label className="t-label" htmlFor={id + "-annual-volume"}>
           {t("Volume annuel de capteurs")}
         </Label>
         <Input
-          id="annual-volume"
+          id={id + "-annual-volume"}
           inputMode="numeric"
           value={
             raw ??
@@ -83,11 +84,11 @@ export function ProjectContextFields({
         {unknownButton("annualVolume")}
       </div>
       <div>
-        <Label className="t-label" htmlFor="project-phase">
+        <Label className="t-label" htmlFor={id + "-project-phase"}>
           {t("Phase du projet")}
         </Label>
         <select
-          id="project-phase"
+          id={id + "-project-phase"}
           className="t-body min-h-11 w-full"
           value={
             business.projectPhase === "unknown" && !business.undefinedFields?.includes("projectPhase")
@@ -129,11 +130,11 @@ export function ProjectContextFields({
         ] as const
       ).map(([key, label]) => (
         <div key={key}>
-          <Label className="t-label" htmlFor={key}>
+          <Label className="t-label" htmlFor={id + "-" + key}>
             {t(label)}
           </Label>
           <Input
-            id={key}
+            id={id + "-" + key}
             type="date"
             value={business[key] ?? ""}
             onChange={(e) => patch(key, e.target.value || null)}
@@ -142,11 +143,11 @@ export function ProjectContextFields({
         </div>
       ))}
       <div>
-        <Label className="t-label" htmlFor="series-duration">
+        <Label className="t-label" htmlFor={id + "-series-duration"}>
           {t("Durée de série (années)")}
         </Label>
         <Input
-          id="series-duration"
+          id={id + "-series-duration"}
           type="number"
           min={0.5}
           max={100}

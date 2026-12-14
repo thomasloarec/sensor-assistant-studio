@@ -907,13 +907,15 @@ export default function MachineGuide({
               role="radio"
               aria-checked={kind === v}
               disabled={v === "through" && !canThrough}
-              onClick={() =>
+              onClick={() => {
+                if (kind === v) return;
+                (onChangeAtTime ?? onChange)({ mountingKinds: { ...state.kind, [target]: v } });
                 setState((s) => ({
                   ...s,
                   kind: { ...s.kind, [target]: v },
                   incompatible: (s.incompatible ?? []).filter((w) => w !== target),
-                }))
-              }
+                }));
+              }}
             >
               {t(label)}
             </Button>

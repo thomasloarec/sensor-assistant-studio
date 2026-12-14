@@ -70,6 +70,8 @@ interface VariableField {
   /** Vidé explicitement quand aucune valeur n'est fournie : sans cela la valeur
    * d'origine du modèle resterait dans la copie remise au client. */
   blankWhenEmpty?: boolean;
+  /** Renseigné au moment de la signature (DocuSign), jamais demandé au client ici. */
+  signatureOnly?: boolean;
 }
 
 /** Les seuls emplacements que le remplissage a le droit de toucher. */
@@ -125,6 +127,7 @@ export const VARIABLE_FIELDS: readonly VariableField[] = [
   {
     key: "clientPlaceDate",
     label: "Lieu et date de signature du client",
+    signatureOnly: true,
     paragraph: 86,
     expectedParagraph: "Place/date:Stamp/Signature:   ____________________",
     // Un espace après le libellé, un espace de séparation après la valeur.
@@ -341,7 +344,7 @@ export interface FilledNda {
 /** Champs manquants réellement demandés au client : la date côté Standex
  * n'en fait pas partie, elle est apposée par Standex à la signature. */
 export function missingNdaFields(values: NdaVariableValues): string[] {
-  return VARIABLE_FIELDS.filter((f) => !f.standexOnly && !values[f.key].trim()).map((f) => f.label);
+  return VARIABLE_FIELDS.filter((f) => !f.standexOnly && !f.signatureOnly && !values[f.key].trim()).map((f) => f.label);
 }
 
 /** Vérifie l'empreinte du modèle puis produit une copie remplie et non signée. */

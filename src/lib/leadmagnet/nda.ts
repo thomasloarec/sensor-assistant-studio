@@ -31,7 +31,7 @@ export const STANDEX_ONLY_NDA_FIELDS = VARIABLE_FIELDS.filter((f) => f.standexOn
 );
 
 /** Libellés des champs variables saisis par le client, dans l'ordre du document. */
-export const NDA_FIELD_LABELS = VARIABLE_FIELDS.filter((f) => !f.standexOnly).map(
+export const NDA_FIELD_LABELS = VARIABLE_FIELDS.filter((f) => !f.standexOnly && !f.signatureOnly).map(
   (f) => [f.key, f.label] as const,
 );
 
@@ -137,7 +137,7 @@ export function planNdaToggle(
 
 
 export function missingNdaFields(f: NdaVariableFields): (keyof NdaVariableFields)[] {
-  return (Object.keys(f) as (keyof NdaVariableFields)[]).filter((k) => !f[k].trim());
+  return NDA_FIELD_LABELS.map(([key]) => key).filter((key) => !f[key].trim());
 }
 
 export type NdaPreparation =

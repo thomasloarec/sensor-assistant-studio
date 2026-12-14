@@ -489,6 +489,12 @@ export default function MagneticWorkshop({
     [showSpace, setShowSpace] = useState(true);
   const machine = config.machine;
   const [guideState, setGuideState] = useState<GuideState>(INITIAL_GUIDE);
+  useEffect(() => {
+    setGuideState(state => ({ ...state, kind: machine?.mountingKinds ?? {
+      sensor: machine?.sensorAttach?.kind ?? "surface",
+      magnet: machine?.magnetAttach?.kind ?? "surface",
+    }}));
+  }, [machine?.assetKey, machine?.mountingKinds, machine?.sensorAttach?.kind, machine?.magnetAttach?.kind]);
   /** Montages issus d'un réglage fait « à l'instant affiché » (alignement) : leur
    *  annulation/rétablissement conserve le temps courant. */
   const timedChanges = useRef(new WeakSet<MachineAssembly>());
@@ -662,8 +668,8 @@ export default function MagneticWorkshop({
   }
   function machineChange(patch: Partial<MachineAssembly>, opts: { keepTime?: boolean } = {}) {
     if (!machine) return;
-    const presentationOnly = Object.keys(patch).length === 1 && "modelOrientation" in patch;
-    const keepTime = opts.keepTime ?? ["sensorAttach", "magnetAttach", "sensorPosition", "magnetPosition", "sensorRotation", "magnetRotation", "closedAtEnd", "modelOrientation"]
+    const presentationOnly = Object.keys(patch).length === 1 && ("modelOrientation" in patch || "mountingKinds" in patch);
+    const keepTime = opts.keepTime ?? ["sensorAttach", "magnetAttach", "sensorPosition", "magnetPosition", "sensorRotation", "magnetRotation", "closedAtEnd", "modelOrientation", "mountingKinds"]
       .some(key => key in patch);
     const { freed, ...clean } = freePosePatch(patch);
     // Changement d'unités : repères, attaches et course liés au modèle sont
@@ -740,7 +746,10 @@ export default function MagneticWorkshop({
     // Défaire/refaire un réglage horodaté reste au même instant ; les autres
     // réglages gardent leur règle habituelle (retour au début du cycle).
     const keepTime = timedChanges.current.has(direction === "undo" ? machine : target);
-    if (onlyModelOrientationChanged(machine, target)) setConfig(c => ({ ...c, machine: target }));
+    const { mountingKinds: currentKinds, ...currentRest } = machine;
+    const { mountingKinds: targetKinds, ...targetRest } = target;
+    const onlyMountingKindChanged = JSON.stringify(currentRest) === JSON.stringify(targetRest);
+    if (onlyModelOrientationChanged(machine, target) || onlyMountingKindChanged) setConfig(c => ({ ...c, machine: target }));
     else update({ machine: target }, { keepTime });
   }
   // Changer de capteur ou d'aimant garde les attaches : la pose est recalculée

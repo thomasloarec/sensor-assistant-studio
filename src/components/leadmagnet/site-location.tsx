@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { t, getLocale } from "@/lib/i18n/core";
 import { useLocale } from "@/lib/i18n/react";
 import { COUNTRY_CODES } from "@/lib/leadmagnet/sales-contact";
@@ -23,6 +23,7 @@ export function SiteLocation({
   onChange: (patch: Partial<BusinessMeta>) => void;
 }) {
   useLocale();
+  const id = useId();
   const [cities, setCities] = useState<GeoCity[]>([]),
     [busy, setBusy] = useState(false);
   const [contact, setContact] = useState<ContactResult | null>(null);
@@ -76,11 +77,11 @@ export function SiteLocation({
   return (
     <div className="space-y-3">
       <div>
-        <Label htmlFor="site-country" className="t-body">
+        <Label htmlFor={id + "-site-country"} className="t-body">
           {t("Pays du site")} *
         </Label>
         <select
-          id="site-country"
+          id={id + "-site-country"}
           required
           className="t-body min-h-11 w-full rounded-[var(--r-sm)] bg-[var(--surface-sunken)] p-3"
           value={business.siteCountry ?? ""}
@@ -101,21 +102,21 @@ export function SiteLocation({
         </select>
       </div>
       <div>
-        <Label htmlFor="site-city" className="t-body">
+        <Label htmlFor={id + "-site-city"} className="t-body">
           {t("Ville du site")} *
         </Label>
         <Input
-          id="site-city"
+          id={id + "-site-city"}
           autoComplete="off"
           required
           maxLength={160}
           disabled={!business.siteCountry}
           value={business.siteCity ?? ""}
           onChange={(e) => onChange({ siteCity: e.target.value || null, ...clearCityResolution })}
-          aria-describedby={cities.length ? "city-help" : undefined}
+          aria-describedby={cities.length ? id + "-city-help" : undefined}
         />
         {cities.length ? (
-          <p id="city-help" className="t-caption">
+          <p id={id + "-city-help"} className="t-caption">
             {t("Choisissez votre ville dans les résultats pour confirmer sa région.")}
           </p>
         ) : null}
