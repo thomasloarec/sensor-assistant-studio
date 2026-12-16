@@ -146,7 +146,8 @@ describe("Couverture des langues de l'interface", () => {
     // + 11 entries: visible import phases, direct workshop access and opened Display guide.
     // + 18 entries: unified workshop help and consented assistant conversation.
     // + 2 entries: invalid custom cable length and translated plastic housing.
-    expect(Object.keys(dictionary)).toHaveLength(5023);
+    // + 1 entry: complete unavailable-backend submission message.
+    expect(Object.keys(dictionary)).toHaveLength(5024);
     const broken = Object.entries(dictionary).filter(
       ([, v]) => v.length !== 7 || v.some((x) => typeof x !== "string" || x.trim() === ""),
     );

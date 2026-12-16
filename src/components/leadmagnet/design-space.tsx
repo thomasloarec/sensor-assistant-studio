@@ -3989,7 +3989,7 @@ export function DesignSpace({
               />
               {t("J'autorise l'envoi de ce projet aux ingénieurs Standex.")}
             </label>
-            {consentNotice && submissionStatusKind(lastSent, binding) !== "sent" ? <p className="notice notice-warning">{consentNotice}</p> : null}
+            {consentNotice && submissionStatusKind(lastSent, binding) !== "sent" ? <p className="notice notice-warning">{t(consentNotice)}</p> : null}
 
             {/* Traduction externe COUPÉE pour ce parcours : ni case d'accord, ni
                 détails, ni relance, et aucun texte transmis à un service de

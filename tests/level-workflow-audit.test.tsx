@@ -26,7 +26,15 @@ test("CFG007/CFG008/CFG009: invalid cable cannot bypass through the stepper, and
     expect((view.getByRole("button",{name:"Continuer avec Standex →"}) as HTMLButtonElement).disabled).toBe(true);
     expect(view.queryByRole("heading",{name:"Détails du projet"})).toBeNull();
     expect(view.getByRole("alert").textContent).toContain("longueur positive");
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(field.getAttribute("aria-describedby")).toBe(view.getByRole("alert").id);
+    expect(view.getByRole("alert").id).not.toBe("");
   }
+  await change(field,"20,5");
+  expect(field.getAttribute("aria-invalid")).toBeNull();
+  expect(field.getAttribute("aria-describedby")).toBeNull();
+  expect(view.queryByRole("alert")).toBeNull();
+  expect((view.getByRole("button",{name:"Continuer avec Standex →"}) as HTMLButtonElement).disabled).toBe(false);
   await act(async()=>fireEvent.click(within(view.getByRole("group",{name:"Longueur de câble"})).getByRole("button",{name:"Je ne sais pas"})));
   await click("4. Avec Standex");expect(await view.findByRole("heading",{name:"Détails du projet"})).toBeTruthy();
 });

@@ -15731,6 +15731,15 @@
     "Il collegamento con il team Standex non è ancora attivo: la vostra pratica non è stata inviata.",
     "Standexチームとの接続がまだ有効化されていません。ケースファイルは送信されませんでした。"
   ],
+  "La liaison avec l'équipe Standex n'est pas encore activée : votre projet n'a pas été envoyé. Il reste intact dans cet onglet et vous pouvez l'exporter.": [
+    "The connection with the Standex team is not yet active: your project has not been sent. It remains intact in this tab and you can export it.",
+    "与 Standex 团队的连接尚未启用：您的项目尚未发送。项目完整保留在此标签页中，您可以将其导出。",
+    "Die Verbindung zum Standex-Team ist noch nicht aktiv: Ihr Projekt wurde nicht gesendet. Es bleibt in diesem Tab unverändert erhalten und Sie können es exportieren.",
+    "La conexión con el equipo de Standex aún no está activa: su proyecto no se ha enviado. Permanece intacto en esta pestaña y puede exportarlo.",
+    "Связь с командой Standex ещё не активна: ваш проект не отправлен. Он остаётся без изменений в этой вкладке, и вы можете его экспортировать.",
+    "Il collegamento con il team Standex non è ancora attivo: il progetto non è stato inviato. Rimane intatto in questa scheda ed è possibile esportarlo.",
+    "Standexチームとの接続はまだ有効になっていないため、プロジェクトは送信されていません。このタブ内にそのまま残っており、エクスポートできます。"
+  ],
   "La longueur comparée inclut les terminaisons quand la fiche les cote (MK24-A-J : 5,5 mm avec ses connexions, et non 5 mm). Un champ laissé vide ne filtre rien : une cote non documentée n'est jamais ramenée à zéro.": [
     "The compared length includes terminations when the datasheet dimensions them (MK24-A-J: 5.5 mm with its connections, not 5 mm). An empty field filters nothing: an undocumented dimension is never treated as zero.",
     "比较的长度在数据手册标注端子时包含端子（MK24-A-J：含连接为 5.5 mm，而非 5 mm）。留空的字段不作筛选：未记载的尺寸绝不当作零。",

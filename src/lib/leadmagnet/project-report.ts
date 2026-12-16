@@ -246,7 +246,9 @@ export function projectReportSections(
   add("Confidentialité · NDA", [
     entry("NDA", nda["requis"] === true ? tr("Oui") : tr("Non")),
     entry("Statut", typeof nda["statut"] === "string" ? tr(nda["statut"]) : nda["statut"]),
-    ...VARIABLE_FIELDS.filter((f) => (nda["requis"] === true && !f.standexOnly) || fields[f.key]).map((f) =>
+    // Signature-only fields belong to the signing process, not the client brief.
+    // Historical values remain untouched in the attached JSON.
+    ...VARIABLE_FIELDS.filter((f) => !f.signatureOnly && ((nda["requis"] === true && !f.standexOnly) || fields[f.key])).map((f) =>
       entry(f.label, fields[f.key]),
     ),
     entry("Contraintes supplémentaires", nda["contraintesComplementaires"] ?? nda["contraintes"]),

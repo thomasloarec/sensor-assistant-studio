@@ -1,5 +1,18 @@
 # Langage de design Standex DETECT
 
+### Recette Azure du 16 décembre 2026 - messages et câble niveau
+
+Le message de renouvellement d'accord reste canonique dans l'état du projet et
+se traduit au rendu, y compris si la langue change après son apparition.
+L'erreur d'envoi lorsque la liaison métier est absente possède une traduction
+complète dans les huit langues. Les règles d'autorisation restent inchangées.
+
+Le champ de longueur de câble niveau associe son erreur visible par un identifiant
+propre à l'instance et expose son état invalide aux technologies d'assistance.
+Une correction valide retire ces indications. Aucun nouveau jeton visuel.
+Le brief PDF omet les champs réservés à la signature ; leurs éventuelles valeurs
+historiques restent dans le JSON joint et le modèle juridique NDA reste intact.
+
 ### Mesure libre hors du modèle — 10 décembre 2026
 
 La distance entre les deux repères apparaît dans une ligne réservée sous la

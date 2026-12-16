@@ -1,4 +1,3 @@
-import { t } from "@/lib/i18n/core";
 import { submissionBinding, type SubmissionInput } from "./submission";
 import { pruneStaleConsents, type ConsentBinding, type PrivacyState } from "./privacy";
 
@@ -15,7 +14,7 @@ import { pruneStaleConsents, type ConsentBinding, type PrivacyState } from "./pr
 export interface BindingCycleResult {
   binding: ConsentBinding;
   privacy: PrivacyState;
-  /** Message à afficher, déjà traduit, ou null si aucun accord n'a été consommé. */
+  /** Message canonique, traduit au rendu, ou null si aucun accord n'a été consommé. */
   consentNotice: string | null;
   /** La relecture doit-elle être redemandée ? */
   resetAcknowledged: boolean;
@@ -48,9 +47,7 @@ export async function applyBindingCycle(params: {
 /** Message affiché quand des accords sont consommés : jamais une accusation
  * d'édition après un envoi confirmé. */
 export function consentNoticeFor(afterCommit: boolean): string {
-  return t(
-    afterCommit
-      ? "Votre envoi est confirmé. Pour transmettre de nouvelles modifications, relisez le résumé et confirmez à nouveau votre accord d'envoi."
-      : "Le contenu, le dossier visé ou les fichiers ont changé : relisez le résumé et confirmez à nouveau votre accord d'envoi.",
-  );
+  return afterCommit
+    ? "Votre envoi est confirmé. Pour transmettre de nouvelles modifications, relisez le résumé et confirmez à nouveau votre accord d'envoi."
+    : "Le contenu, le dossier visé ou les fichiers ont changé : relisez le résumé et confirmez à nouveau votre accord d'envoi.";
 }
