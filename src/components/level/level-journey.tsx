@@ -53,10 +53,10 @@ function SelectField({ label, value, onChange, options, disabled = false }: {
     {options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
   </select><ChevronDown size={18} aria-hidden="true" /></span></Field>;
 }
-function DimensionInput({ value, onChange }: { value: string; onChange: (mm: string) => void }) {
+function DimensionInput({ value, onChange, invalid, describedBy }: { value: string; onChange: (mm: string) => void; invalid?: boolean; describedBy?: string | undefined }) {
   const [draft, setDraft] = useState(dimensionInCm(value));
   useEffect(() => setDraft(dimensionInCm(value)), [value]);
-  return <Input inputMode="decimal" value={draft} placeholder={t("À définir")}
+  return <Input inputMode="decimal" value={draft} placeholder={t("À définir")} aria-invalid={invalid || undefined} aria-describedby={describedBy}
     onChange={e => { setDraft(e.target.value); onChange(dimensionFromCm(e.target.value)); }} />;
 }
 function PercentInput({ value, heightMm, label, onChange, commitOnBlur = false, describedBy }: { value: string; heightMm: number; label?: string; onChange: (mm: string) => void; commitOnBlur?: boolean; describedBy?: string | undefined }) {
@@ -186,6 +186,7 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
   const intakeProblems = intakeErrors(context);
   const questionProblems = question === 2 ? intakeErrors({ ...context, detectionGoal: "unknown" }) : intakeProblems;
   const cableInvalid = lengthChoice === "custom_to_confirm" && cableLength.trim() !== "" && (!Number.isFinite(Number(cableLength)) || Number(cableLength) <= 0);
+  const cableErrorId = useId();
   const selected = customRequest ? null : assessment.selected;
   const family = selected?.family ?? architectureFamily(config);
   const issues = configurationIssues(config, family);
@@ -326,8 +327,8 @@ export default function LevelJourney({ embedded = false, active = true, onClassi
     onLengthChoice={choice => { setLengthChoice(choice); }}
     lengthFields={<>
       {lengthChoice === "standard_to_confirm" ? <div className="mt-3">{customRequest ? <p className="t-body">{t("Câble")} : {standardLength ? formatCm(Number(standardLength)) + " cm" : t("À définir")}</p> : <SelectField label={t("Longueurs standard documentées")} value={chosenLength} onChange={setStandardLength} options={[["",t("À définir")],...standardLengths.map(mm => [String(mm),formatCm(mm) + " cm"] as const)]} />}<p className="t-caption mt-2">{t(customRequest ? "Longueur souhaitée, à confirmer avec Standex." : standardLengths.length ? "Selon la version du capteur, à confirmer par Standex." : "Aucune longueur standard documentée pour cette gamme. À définir avec Standex.")}</p></div> : null}
-      {lengthChoice === "custom_to_confirm" ? <div className="mt-3"><Field label={t("Longueur sur mesure (cm)")}><DimensionInput value={cableLength} onChange={value => {setCableLength(value);}} /></Field>
-        {cableInvalid ? <p className="notice-danger t-body" role="alert">{t("Saisissez une longueur positive ou laissez ce point à définir.")}</p> : null}</div> : null}
+      {lengthChoice === "custom_to_confirm" ? <div className="mt-3"><Field label={t("Longueur sur mesure (cm)")}><DimensionInput value={cableLength} onChange={value => {setCableLength(value);}} invalid={cableInvalid} describedBy={cableInvalid ? cableErrorId : undefined} /></Field>
+        {cableInvalid ? <p id={cableErrorId} className="notice-danger t-body" role="alert">{t("Saisissez une longueur positive ou laissez ce point à définir.")}</p> : null}</div> : null}
     </>}
     connectorChoice={connectorChoice} onConnectorChoice={choice => { setConnectorChoice(choice); setConnectorError(null); if(choice === "bare") setTermination(DEFAULT_TERMINATION); }}
     connectorFields={connectorChoice === "preference" ? <ConnectorPreferenceFields termination={termination} draft={connectorDraft} error={connectorError}
