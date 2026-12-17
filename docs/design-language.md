@@ -1386,17 +1386,39 @@ Les variantes N42 des trois modèles Press fit utilisent, sur demande utilisateu
 Un indicateur circulaire sans texte visible est placé en haut à gauche de la scène, sous les commandes de vue. Il apparaît dès le changement de paramètres et disparaît après calcul ou erreur ; les résultats anciens ne sont pas réaffichés. Son nom accessible annonce le calcul aux lecteurs d’écran. Surfaces, contraste et animation utilisent les jetons existants ; mouvement neutralisé si demandé par le système. La sensibilité n’est affichée que si des classes sont documentées pour le couple. Le MK07 partage son profil à pointe lisse et écrou entre scène, plan et STEP simplifié ; le câble est visuellement raccourci.
 
 
-### Circuit inverseur et passage latéral Custom — 30 octobre 2026
+### Forme du contact dans le catalogue et l’atelier — 17 décembre 2026
 
-Le MK01 Form C affiche un contact mobile et deux branches repérées A et B,
-avec deux lampes : A est active au repos, B lorsque l'aimant est détecté.
-Une seule branche s'allume à la fois, selon le même état illustratif que les
-trois lames visibles. Une position indisponible ou indéterminée n'allume aucune
-branche. Les autres capteurs conservent le circuit ouvert/fermé. Légendes,
-couleurs et typographie utilisent les huit langues et les jetons existants ;
-aucune nouvelle commande ni animation n'est ajoutée. Sur un écran de bureau
-peu haut, la scène conserve au moins 340 px pour ne pas couper les deux
-branches et leur légende ; la colonne existante reste défilante.
+Chaque carte de capteur et chaque proposition de couple indique les contacts
+possibles avec leur désignation complète. Les tailles du MK06 ont leur propre
+liste. Le MK01 affiche uniquement « Inverseur SPDT · forme C ». Les boîtiers
+NO et NC des MK15 et MK24 restent réunis par gamme. La forme sélectionnée
+détermine le boîtier affiché et enregistré.
+
+Dans l’atelier, le groupe « Forme du contact » propose les boutons radio NO,
+NC et SPDT disponibles. Le libellé complet et le comportement au repos et à
+la détection accompagnent le choix. Une forme unique est en lecture seule.
+Sans choix sur un produit à plusieurs formes, « Aperçu NO · à préciser »
+signale la convention de dessin. Le dossier garde le statut « À préciser ».
+La classe de sensibilité magnétique est présentée séparément.
+
+Une même détection commande le schéma et les lames dans les vues 2D et 3D.
+Au repos, le NO est ouvert, le NC fermé et le commun COM relié à NC pour le
+SPDT. À la détection, les deux premiers changent d’état et COM rejoint NO.
+Une seule des deux lampes de l’inverseur s’allume à la fois. Si la réponse
+est indéterminée ou indisponible, aucune branche ne s’allume. Les étiquettes
+et la position du contact permettent de lire le circuit indépendamment de la
+couleur. La légende, les noms accessibles et le récapitulatif du projet
+suivent les huit langues de l’interface et les jetons existants. Sur un écran
+de bureau peu haut, la scène conserve au moins 340 px et la colonne de
+commandes reste défilante. Sur mobile, la légende et le circuit sont côte à
+côte au pied de la scène pour garder les trois bornes lisibles. Dans les
+vignettes du catalogue, des suggestions et du résultat, la vue 2D et le rendu
+3D partagent la forme illustrée. Le cache des images distingue les formes
+afin de ne jamais réutiliser un dessin à deux fils pour un inverseur.
+
+Voir [l’audit des fiches et les exceptions](audit-formes-contact.md).
+
+### Passage latéral Custom — 30 octobre 2026
 
 Le préréglage de passage latéral est plafonné à la demi-course de 50 mm
 acceptée par l'atelier. Le PCB Custom ne produit plus une configuration

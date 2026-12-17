@@ -13,7 +13,11 @@ describe("Product specifications and manufacturer qualifications", () => {
     )) {
       const s = specs[model.id]!;
       expect(s, model.id).toBeDefined();
-      expect(s.electrical.length).toBeGreaterThan(0);
+      if (["MK15-NC", "MK24-B-J"].includes(model.id)) {
+        // Only the envelope is dimensioned for these variants. Never imply NO ratings.
+        expect(s.electrical).toEqual([]);
+        expect(s.electricalNote).toContain("forme B");
+      } else expect(s.electrical.length).toBeGreaterThan(0);
       expect(s.temperatures.every((v) => v.min < v.max)).toBe(true);
       for (const text of [s.strength, s.integration, s.electricalNote, s.cableNote].filter(Boolean))
         expect(localized[text!]?.length, text).toBe(7);

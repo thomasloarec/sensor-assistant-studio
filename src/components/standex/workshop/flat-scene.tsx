@@ -1,3 +1,4 @@
+import { illustratedForm } from "@/lib/standex/contact-forms";
 import { workshopHousingYawDeg, workshopMagnetHousingYawDeg } from "@/lib/standex/housing-pose";
 import { pairedMagnetModel } from "@/lib/standex/paired-magnets";
 import { t } from "@/lib/i18n/core";
@@ -80,7 +81,7 @@ export default function FlatScene({
         <g
           transform={`rotate(${config.sensorAngle - workshopHousingYawDeg(config.sensorId, config.geometry, model.cableSide)})`}
         >
-          <SensorPlan model={model} contact={sample.contact} xray={xray} />
+          <SensorPlan model={model} form={illustratedForm(config)} contact={sample.contact} xray={xray} />
           {showNames && (
             <text
               x="0"

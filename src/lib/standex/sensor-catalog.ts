@@ -17,6 +17,7 @@ export interface SensorModel {
   sourceFile: string | null;
   sourcePage: number;
   description: string;
+  /** Legacy reference-distance eligibility only. Product options live in contact-forms.ts. */
   contact: "A" | "unsupported";
   cableSide?: -1 | 1;
   /** Section transversale documentée : `one_flat` = cylindre à un méplat
@@ -33,8 +34,9 @@ export interface SensorModel {
   insertionMount?: { noseDiameter:number; insertionLength:number; threadLength:number; threadDiameter:number; pitch:number; nutThickness:number; nutWidth:number; rearHexWidth:number; shoulderLength:number };
   reedOffsetZ?: number;
   reedOffsetX?: number;
+  /** Legacy MK01 preview hint. Query sensorForms for documented contacts. */
   contactForm?: "C";
-  productFamily?: "MK06";
+  productFamily?: "MK06" | "MK15" | "MK24";
   sizeVariant?: number;
   pinPitch?: number;
   pinLength?: number;
@@ -133,7 +135,7 @@ const pressfit = (id: string, l: number, d: number): SensorModel => ({
   sourcePage: 2,
   description: "Boîtier à collerette pour montage encastré",
   contact: "A",
-  note: "Diamètre de la collerette : 10,7 mm. Version sans adaptateur, contact normalement ouvert.",
+  note: "Diamètre de la collerette : 10,7 mm. Version sans adaptateur.",
 });
 /** Schéma pédagogique sur mesure : cotes d'illustration, aucune référence commandable. */
 export const CUSTOM_SENSOR_ID = "CUSTOM";
@@ -161,8 +163,9 @@ const surfaceMounted = (
   note: "Enveloppe de la variante dessinée dans la fiche source ; connexions représentées de manière simplifiée. Vérifier la variante avant conception du circuit.",
 });
 export const SENSOR_CATALOG: readonly SensorModel[] = [
-  { ...surfaceMounted("MK01", 18, 3.4, 3.7, 18.8), name: "MK01 · Form C", contact: "unsupported", contactForm: "C" },
-  surfaceMounted("MK15", 16, 2.5, 2.5, 19.5),
+  { ...surfaceMounted("MK01", 18, 3.4, 3.7, 18.8), contact: "unsupported", contactForm: "C" },
+  { ...surfaceMounted("MK15", 16, 2.5, 2.5, 19.5), productFamily: "MK15" },
+  { ...surfaceMounted("MK15", 16, 3.75, 2.5, 19.5), id: "MK15-NC", productFamily: "MK15", contact: "unsupported" },
   surfaceMounted("MK16", 11.6, 2.3, 2.3, 15.6),
   surfaceMounted("MK17", 8.5, 2.1, 2.1, 12.3),
   surfaceMounted("MK22", 11.6, 2.3, 2.95, 15.6),
@@ -207,6 +210,7 @@ export const SENSOR_CATALOG: readonly SensorModel[] = [
 
   {
     id: "MK24-A-J",
+    productFamily: "MK24",
     name: "MK24",
     category: "CMS",
     shape: "smd",
@@ -218,6 +222,14 @@ export const SENSOR_CATALOG: readonly SensorModel[] = [
     description: "Reed miniature surmoulé, connexions repliées sous le boîtier",
     contact: "A",
     note: "Corps 5 × 2,2 × 1,6 mm ; encombrement avec connexions J : 5,5 mm. Les autres connexions et Form B ont d'autres encombrements.",
+  },
+  {
+    ...surfaceMounted("MK24", 5, 2.5, 2.2, 7),
+    id: "MK24-B-J",
+    productFamily: "MK24",
+    contact: "unsupported",
+    description: "Reed miniature surmoulé, connexions repliées sous le boîtier",
+    note: "Forme B avec connexions J. Encombrement de 7 mm et hauteur de 2,5 mm.",
   },
   cylindrical("MK03", 25.5, 5.8),
   {
@@ -256,7 +268,7 @@ export const SENSOR_CATALOG: readonly SensorModel[] = [
     [-6.225, 3.05, 9, 3.1],
     [6.225, 3.05, 9, 3.1],
   ]),
-  { ...cylindrical("MK14", 25.5, 4), color: "#171717", leads: "wires", wireColor: "#1674d1", description: "Boîtier cylindrique avec deux fils isolés bleus" },
+  { ...cylindrical("MK14", 25.5, 4), color: "#171717", leads: "wires", wireColor: "#1674d1", description: "Boîtier cylindrique avec fils isolés bleus" },
   { ...cylindrical("MK18", 17, 5, 4.6), section: "one_flat", leads: "wires", description: "Corps Ø 5 mm avec un méplat, deux fils séparés" },
   { ...cylindrical("MK20_1", 10, 3, 2.7), section: "one_flat", leads: "wires", description: "Boîtier unique à un méplat, deux fils isolés" },
   { ...cylindrical("MK20_2", 7.5, 2.7, 2.5), section: "one_flat", leads: "wires", description: "Boîtier unique à un méplat, deux fils isolés" },
@@ -399,6 +411,14 @@ export function sizeLabel(s: SensorModel): string {
 export const sensorSource = (s: SensorModel) =>
   s.sourceFile ? `/datasheets/${s.sourceFile}#page=${s.sourcePage}` : null;
 export const sensorDrawingSource = (s: SensorModel) => s.drawingFile ? `/datasheets/${s.drawingFile}` : sensorSource(s);
+/** Simplified solder tabs viewed from above. MK01 sheet, pp. 1–2: two
+ * contacts on the left, common on the right, each tab 0.6 mm wide. */
+export function smdTabs(model: SensorModel) {
+  const width = model.body[2];
+  return model.id === "MK01"
+    ? [{ side: -1, z: -width / 4, width: 0.6 }, { side: -1, z: width / 4, width: 0.6 }, { side: 1, z: 0, width: 0.6 }]
+    : [-1, 1].map(side => ({ side, z: 0, width: width * 0.65 }));
+}
 /** Blade centre is illustrative, inside the raised part; this is not a CAD datum. */
 export const bladeOffsetZ = (s: SensorModel) =>
   s.reedOffsetZ ?? (s.shape === "flange" ? -s.body[2] / 2 + (s.raisedDepth ?? s.body[2]) / 2 : 0);
@@ -423,6 +443,8 @@ export function overallEnvelope(s: SensorModel): readonly [number, number, numbe
  *  source et la géométrie restent inchangés (ex. MK24-A-J). */
 /* i18n-canonical */
 export const SENSOR_DISPLAY: Readonly<Record<string, { title: string; variant: string }>> = {
+  "MK15-NC": { title: "MK15", variant: "Forme B · hauteur 3,75 mm" },
+  "MK24-B-J": { title: "MK24", variant: "Forme B · connexions J — configuration illustrée" },
   "MK24-A-J": { title: "MK24", variant: "Forme A · connexions J — configuration illustrée" },
 };
 export const sensorDisplayTitle = (id: string, fallback: string = id) => (id.startsWith("MK06-") ? "MK06" : SENSOR_DISPLAY[id]?.title) ?? fallback;

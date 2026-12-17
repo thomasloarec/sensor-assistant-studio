@@ -6,7 +6,7 @@
     {
       "id": "MK01",
       "fileName": "MK01.step",
-      "bytes": 3392,
+      "bytes": 3383,
       "pedagogical": false,
       "sourceLabel": "MK01.pdf, page 1",
       "sourceUrl": "/datasheets/MK01.pdf#page=1",
@@ -20,6 +20,15 @@
       "sourceLabel": "MK15.pdf, page 1",
       "sourceUrl": "/datasheets/MK15.pdf#page=1",
       "dimensionsLabel": "corps 16×2.5×2.5 mm, terminaisons 19.5 mm, enveloppe 19.5×2.5×2.5 mm"
+    },
+    {
+      "id": "MK15-NC",
+      "fileName": "MK15-NC.step",
+      "bytes": 3402,
+      "pedagogical": false,
+      "sourceLabel": "MK15.pdf, page 1",
+      "sourceUrl": "/datasheets/MK15.pdf#page=1",
+      "dimensionsLabel": "corps 16×3.75×2.5 mm, terminaisons 19.5 mm, enveloppe 19.5×3.75×2.5 mm"
     },
     {
       "id": "MK16",
@@ -128,6 +137,15 @@
       "sourceLabel": "MK24.pdf, page 1",
       "sourceUrl": "/datasheets/MK24.pdf#page=1",
       "dimensionsLabel": "corps 5×1.6×2.2 mm, terminaisons 5.5 mm, enveloppe 5.5×1.6×2.2 mm"
+    },
+    {
+      "id": "MK24-B-J",
+      "fileName": "MK24-B-J.step",
+      "bytes": 3389,
+      "pedagogical": false,
+      "sourceLabel": "MK24.pdf, page 1",
+      "sourceUrl": "/datasheets/MK24.pdf#page=1",
+      "dimensionsLabel": "corps 5×2.5×2.2 mm, terminaisons 7 mm, enveloppe 7×2.5×2.2 mm"
     },
     {
       "id": "MK03",

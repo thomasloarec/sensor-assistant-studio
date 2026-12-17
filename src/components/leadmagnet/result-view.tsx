@@ -1,3 +1,5 @@
+import { ContactOptions } from "@/components/standex/workshop/contact-options";
+import { contactSummary, illustratedForm, sensitivityLabel } from "@/lib/standex/contact-forms";
 import { type ClientPedagogicalResult } from "@/lib/standex/client-pedagogical";
 import { CATALOGUE_LABELS } from '@/lib/standex/catalogue-pedagogical';
 import { ILLUSTRATIVE_NOTE, GUIDE_UNPUBLISHED_NOTE } from "@/lib/standex/workshop-guide";
@@ -144,10 +146,13 @@ export function ResultView({
   if(pedagogicalResult)return <section className="space-y-4" data-testid="client-pedagogical-result">
     {fitPanel}
     <h2 className="t-display-m">{t(CATALOGUE_LABELS.notice)}</h2>
-    <p className="t-title-m">{pedagogicalResult.sensorId} + {pedagogicalResult.magnetId} · {pedagogicalResult.sensitivity}</p>
+    <p className="t-title-m">{pedagogicalResult.sensorId} + {pedagogicalResult.magnetId}</p>
+    <p className="t-body" data-testid="result-contact">{t("Forme du contact")} · {contactSummary(pedagogicalResult, t)}</p>
+    <p className="t-caption">{t(sensitivityLabel(pedagogicalResult))} · {pedagogicalResult.sensitivity}</p>
     <div className="max-w-xl">
       <PairThumbnail key={pedagogicalResult.sensorId + ':' + pedagogicalResult.magnetId}
-        sensorId={pedagogicalResult.sensorId} magnetId={pedagogicalResult.magnetId}/>
+        sensorId={pedagogicalResult.sensorId} magnetId={pedagogicalResult.magnetId}
+        form={illustratedForm(pedagogicalResult)} />
     </div>
     {pedagogicalResult.reasons.filter(reason => ![
       CATALOGUE_LABELS.notice, CATALOGUE_LABELS.datum, CATALOGUE_LABELS.proxy,
@@ -316,6 +321,7 @@ export function ResultView({
           <dl className="pair-card-facts">
             {testedMagnetMaterial ? <div><dt>{t("Matériau de l'aimant")}</dt><dd>{t(testedMagnetMaterial)}</dd></div> : null}
             <div><dt>{t("Montage du capteur")}</dt><dd>{t(card.fixingLabel)}</dd></div>
+            <div><dt>{t("Formes de contact")}</dt><dd><ContactOptions sensorId={pair.sensorId} /></dd></div>
             <div><dt>{t("Dimensions du capteur")}</dt><dd className="t-metric">{sizeLabel(sensorById(pair.sensorId))}</dd></div>
           </dl>
           {housingMaterial(sensorById(pair.sensorId)) ? <p className="t-caption">{t(housingMaterial(sensorById(pair.sensorId)))}</p> : null}

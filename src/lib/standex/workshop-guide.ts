@@ -1,3 +1,4 @@
+import { illustratedForm } from "./contact-forms";
 import { guideSelectionFor, hasGuideData, type GuideRange } from "./activation-guide";
 import type { WorkshopConfig } from "./magnetic-workshop";
 import { documentedMagnetAngleDeg } from "./mounting/profiles";
@@ -11,7 +12,7 @@ import {
  *  approach actually drawn. No implicit fall back to the first printed row: when
  *  the stored variant publishes nothing for this approach, there is no range. */
 export function workshopGuideRange(c: WorkshopConfig): GuideRange | null {
-  if (!c.guideReference) return null;
+  if (!c.guideReference || illustratedForm(c) !== "A") return null;
   const selection = guideSelectionFor(c.sensorId, c.magnetModel, c.geometry, c.guideReference);
   return selection && selection.reference === c.guideReference ? selection.range : null;
 }
@@ -82,6 +83,7 @@ export function illustrationSourceFor(
   guideReference: string | null,
   registry = effectivePublishedRegistry(),
 ): IllustrationSource {
+  if (illustratedForm(c) !== "A") return { kind: "none", bounds: null };
   const row = c.sensitivity
     ? nominalSensitivityRowsFor(c.sensorId, c.magnetModel, c.geometry as PublishedApproach, registry).find(
         (r) => r.sensitivityClass === c.sensitivity,

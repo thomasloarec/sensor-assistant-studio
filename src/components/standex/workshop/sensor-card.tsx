@@ -1,3 +1,5 @@
+import { ContactOptions } from "./contact-options";
+import { type ContactForm, contactLabel, productForms, sensorForForm, sensorForms } from "@/lib/standex/contact-forms";
 import { threadOf } from "@/lib/leadmagnet/candidates";
 import { msg, t } from "@/lib/i18n/core";
 import { documentedLabel, thermalWarning } from "@/lib/leadmagnet/thermal-fit";
@@ -27,6 +29,7 @@ import "./sensor-card.css";
 export default function SensorCard({
   sensorId,
   contact,
+  form,
   onClose,
   onSelect,
   requestedRangeC,
@@ -34,6 +37,7 @@ export default function SensorCard({
   requestedRangeC?: { min: number | null; max: number | null } | null;
   sensorId: string;
   contact?: Contact;
+  form?: ContactForm;
   onClose: () => void;
   onSelect?: (id: string) => void;
 }) {
@@ -48,6 +52,9 @@ export default function SensorCard({
     [variant, setVariant] = useState(0);
   useEffect(()=>{setSelectedSize(sensorId);setVariant(0);},[sensorId]);
   const rating = specs?.electrical[variant];
+  const previewForm = (model.id === sensorId && form) || sensorForms(model.id)[0]!;
+  const liveContact = model.id === sensorId ? contact : undefined;
+  const packageChoice = model.productFamily === "MK15" || model.productFamily === "MK24";
   const step = stepEnvelopeFor(model.id);
   useEffect(() => {
     const el = dialog.current,
@@ -86,7 +93,16 @@ export default function SensorCard({
             {t(sensorDisplayTitle(model.id,model.name))}
           </h2>
           <p>{t(model.description)}</p>
-          {model.contactForm === "C" && <p className="t-body">{t("Form C : un contact mobile bascule du contact normalement fermé (NC) vers le contact normalement ouvert (NO) à l’approche de l’aimant.")}</p>}
+          <ContactOptions sensorId={model.id} />
+          {packageChoice && <label className="mw-select-label">
+            {t("Boîtier illustré")}
+            <select value={previewForm} onChange={event => {
+              const next = sensorForForm(model.id, event.currentTarget.value as ContactForm);
+              if (next) { setSelectedSize(next); setVariant(0); }
+            }}>
+              {productForms(model.id).map(f => <option key={f} value={f}>{contactLabel(f, t)}</option>)}
+            </select>
+          </label>}
           {model.productFamily === "MK06" && <label className="mw-select-label">{t("Taille du MK06")}<select aria-label={t("Taille du MK06")} value={model.id} onChange={e=>{setSelectedSize(e.target.value);setVariant(0);}}>{SENSOR_CATALOG.filter(v=>v.productFamily==="MK06").map(v=><option key={v.id} value={v.id}>{msg("Taille {0}",[String(v.sizeVariant)])} · {sizeLabel(v)}</option>)}</select></label>}
           {model.id === "MK18" ? <div className="panel-block"><p>{t("Vue de l’embout : Ø 5 mm, un méplat à 4,6 mm")}</p><svg viewBox="-4 -4 8 8" width="100" height="100" role="img" aria-label={t("Embout avec un méplat")}><path d={`${oneFlatProfile(model.body[1], model.body[2]).map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(" ")} Z`} fill="currentColor" /><circle cx="0" cy="-0.7" r="0.35" fill="var(--surface)"/><circle cx="0" cy="0.7" r="0.35" fill="var(--surface)"/></svg></div> : null}
           <div className="sc-drawing">
@@ -95,7 +111,7 @@ export default function SensorCard({
               role="img"
               aria-label={t(`Illustration du capteur ${model.name}`)}
             >
-              <SensorPlan model={model} xray={xray} contact={contact ?? "open"} />
+              <SensorPlan model={model} form={previewForm} xray={xray} contact={liveContact ?? (previewForm === "B" ? "closed" : "open")} />
               <g
                 stroke="var(--standex-blue)"
                 strokeWidth={0.15 * drawingUnit}
@@ -124,7 +140,7 @@ export default function SensorCard({
           {xray && (
             <small className="sc-contact-note">
               {t(
-                contact
+                liveContact
                   ? "Contacts symboliques · état du montage"
                   : "Contacts symboliques · illustration",
               )}
@@ -225,6 +241,9 @@ export default function SensorCard({
                     <ChevronRight size={17} />
                   </button>
                 </>
+              )}
+              {tab === "electrical" && !rating && specs.electricalNote && (
+                <p className="notice-info">{t(specs.electricalNote)}</p>
               )}
               {tab === "electrical" && rating && (
                 <>

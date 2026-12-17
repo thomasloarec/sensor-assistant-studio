@@ -1,3 +1,5 @@
+import { ContactFormField } from "./contact-form-field";
+import { electricalContact, illustratedForm, switchModelForm } from "@/lib/standex/contact-forms";
 import { WorkshopHelp } from "./workshop-help";
 import { WorkshopOnboarding } from "@/components/leadmagnet/workshop-onboarding";
 import { ModelImportProgress } from "./model-import-progress";
@@ -476,7 +478,9 @@ export default function MagneticWorkshop({
     ? sectionVolume(sampled.volume,CATALOGUE_CUT_PLANE_Z,layerThresholds) : cutSampled.volume,
     [catalogue,playing,sampled.volume,layerThresholds,pedagogicalPose,cutSampled.volume,view]);
   // Circuit de principe : même instant et même moteur que le bandeau ; jamais le calcul binaire historique.
-  const circuitContact = illustrativeContact(placement,layerClassName);
+  const detectedContact = illustrativeContact(placement,layerClassName);
+  const contactForm = illustratedForm(config);
+  const circuitContact = electricalContact(contactForm, detectedContact);
   /** Vitesse de lecture. Par défaut un aller-retour dure 6 s : la lecture
    * ralentie reste disponible dans les réglages avancés, elle ne disparaît pas. */
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
@@ -1004,7 +1008,7 @@ export default function MagneticWorkshop({
   const dataStatus = useDetectionDataStatus();
   const guideDemoRange = useMemo(() => {
     return workshopGuideRange(config);
-  }, [config.sensorId, config.magnetModel, config.guideReference, config.geometry, dataRevision]);
+  }, [contactForm, config.sensorId, config.magnetModel, config.guideReference, config.geometry, dataRevision]);
   /** Source identifiable de la commutation illustrative : ligne nominale
    *  publiée de la classe choisie, sinon plage du guide choisie, sinon aucune. */
   const illustration = useMemo(
@@ -1015,7 +1019,7 @@ export default function MagneticWorkshop({
         guideDemoRange?.sensorReference ?? null,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [config.sensorId, config.magnetModel, config.geometry, config.sensitivity, guideDemoRange, dataRevision],
+    [contactForm, config.sensorId, config.magnetModel, config.geometry, config.sensitivity, guideDemoRange, dataRevision],
   );
   const illustrativeBounds = illustration.bounds;
   const guidedSim = useMemo(
@@ -1099,14 +1103,17 @@ export default function MagneticWorkshop({
           )
         : t("Démonstration · distances fictives");
   /** Classes réellement publiées pour le couple : aucune interpolation. */
-  const sensitivityChoices = publishedClasses(config.sensorId, config.magnetModel);
+  const sensitivityChoices = publishedClasses(config.sensorId, config.magnetModel).filter(value => {
+    const model = switchModelForm(config.sensorId, value);
+    return !model || model === contactForm;
+  });
   /** Nature de la colonne publiée : classe de sensibilité ou modèle de contact. */
   const classKind = publishedClassKind(config.sensorId, config.magnetModel);
   const activationChoices = nominalSensitivityRowsFor(
     config.sensorId,
     config.magnetModel,
     config.geometry,
-  );
+  ).filter(row => row.contactForm === "1" + contactForm);
   // Le choix déjà enregistré reste lisible même hors politique ; il n'est pas
   // reproposé ailleurs et rien n'est réécrit à la relecture d'un dossier.
   const magnetChoices = magnetOptionsFor(config.sensorId, undefined, config.magnetModel);
@@ -1204,7 +1211,7 @@ export default function MagneticWorkshop({
     const merged = { ...config, ...patch };
     const next = clientPedagogical&&!exploring?clientDiscoveryConfig(merged):merged;
     if(clientPedagogical&&!exploring&&(patch.magnetModel!==undefined||patch.sensitivity!==undefined||patch.geometry!==undefined))
-      next.guideReference=guideReferenceForClass(next.sensorId,next.magnetModel,next.geometry,next.sensitivity,next.guideReference);
+      next.guideReference=illustratedForm(next) !== "A" ? null : guideReferenceForClass(next.sensorId,next.magnetModel,next.geometry,next.sensitivity,next.guideReference);
     if (next.end >= next.start) {
       if (patch.start !== undefined) next.end = Math.max(1, next.start - 1);
       else next.start = Math.min(60, next.end + 1);
@@ -1377,8 +1384,8 @@ export default function MagneticWorkshop({
      doivent être distinguées dans le texte, sans jamais promouvoir une plage en
      seuil. */
   const guideRangesAvailable = useMemo(
-    () => guideRangesFor(config.sensorId, config.magnetModel).length > 0,
-    [config.sensorId, config.magnetModel],
+    () => contactForm === "A" && guideRangesFor(config.sensorId, config.magnetModel).length > 0,
+    [contactForm, config.sensorId, config.magnetModel],
   );
   const verdictSentence =
     verdictKind === "expected"
@@ -1786,13 +1793,17 @@ export default function MagneticWorkshop({
           )}
         </div>
         {sensor.note && <p className="mw-help">{t(sensor.note)}</p>}
-        {reference && classKind === "switch_model" && sensitivityChoices.length > 0 && (
+        <ContactFormField config={config} update={patch => update(patch, { keepTime: true })} />
+        {reference && classKind === "switch_model" && sensitivityChoices.length > 1 && (
           <label className="mw-select-label">
             {t(classKind === "switch_model" ? "Configuration du contact" : "Classe de sensibilité")}
             <select
               value={config.sensitivity}
               onChange={(e) =>
-                update({ sensitivity: e.target.value as WorkshopConfig["sensitivity"] })
+                update({
+                  sensitivity: e.target.value as WorkshopConfig["sensitivity"],
+                  contactForm: switchModelForm(config.sensorId, e.target.value) ?? config.contactForm,
+                })
               }
             >
               {sensitivityChoices.map((x) => (
@@ -1856,7 +1867,7 @@ export default function MagneticWorkshop({
             )}
           </p>
         )}
-          {guideMaterialsBlock}
+        {contactForm === "A" && guideMaterialsBlock}
         {/* Point de départ documentaire : le mode fictif n'est proposé que pour
             les références explicitement fictives (GENERIC / CUSTOM). */}
         {fictitious && !machine && (
@@ -2380,7 +2391,7 @@ export default function MagneticWorkshop({
     </details>
   );
 
-  const placementInformation = (catalogue ? <ClientPlacementStatus contact={circuitContact} cause={placement.cause} playing={playing}>
+  const placementInformation = (catalogue ? <ClientPlacementStatus contact={detectedContact} cause={placement.cause} playing={playing}>
     {pivotT!==null&&playing&&orientationTransition&&<span className="t-caption">{t('La forme varie rapidement près de cette orientation. Mettre en pause pour affiner les zones.')}</span>}
     <PivotNotes failed={prepFailed} hidden={pivotHidden} />
   </ClientPlacementStatus> : pedagogical ? <PedagogicalBanner evidence={placement} diagnosis={diagnosis} remedy={remedy} onPropose={r=>{if(r.kind==="verified")setSuggestion(r.config);}}/> : verdictBanner);
@@ -2428,6 +2439,7 @@ export default function MagneticWorkshop({
           key={sensor.id}
           sensorId={sensor.id}
           contact={sample.contact}
+          form={contactForm}
           onClose={() => setProductCard(false)}
         />
       )}
@@ -2478,7 +2490,7 @@ export default function MagneticWorkshop({
                 undo: () => travelHistory("undo"),
                 redo: () => travelHistory("redo"),
               }}
-              sample={pedagogical ? {...sample,contact:"unknown"} : sample}
+              sample={pedagogical ? {...sample,contact:circuitContact??"unknown"} : sample}
               progress={progress}
               setProgress={(v) => {
                 stopPreparation();
@@ -2660,7 +2672,7 @@ export default function MagneticWorkshop({
                 : reference
                   ? t(config.geometry)
                   : t(motionLabels[config.motion]),
-              t(clientPedagogical?clientPlacementTitle(circuitContact,placement.cause):pedagogical?PLACEMENT_LABEL[placement.state]:contactLabel[sample.contact]),
+              t(clientPedagogical?clientPlacementTitle(detectedContact,placement.cause):pedagogical?PLACEMENT_LABEL[placement.state]:contactLabel[sample.contact]),
             ])}
           >
             {importPhase && <ModelImportProgress key={importSeqRef.current} phase={importPhase} fileName={importFileName}
@@ -2707,7 +2719,7 @@ export default function MagneticWorkshop({
             </div>
             {/* Circuit de principe réintégré pour le parcours client (demande du 28/10) : même instant,
                 même moteur que le bandeau ; le banc staff conserve son rendu sans circuit. */}
-            {clientPedagogical ? <div className="mw-circuit-ped" data-testid="pedagogical-circuit"><span className="t-caption">{t(layerClassName==='A'?"Circuit de principe · état indicatif":"Contact illustratif · exemplaire très sensible")}</span><ContactCircuit contact={circuitContact??'open'} unavailable={circuitContact===null} formC={sensor.contactForm==='C'} /></div> : !pedagogical ? <ContactCircuit contact={sample.contact} formC={sensor.contactForm==='C'} /> : null}
+            {clientPedagogical ? <div className="mw-circuit-ped" data-testid="pedagogical-circuit"><span className="t-caption">{t(layerClassName==='A'?"Circuit de principe · état indicatif":"Contact illustratif · exemplaire très sensible")}</span><ContactCircuit contact={circuitContact??'open'} unavailable={circuitContact===null} formC={contactForm==='C'} /></div> : !pedagogical ? <ContactCircuit contact={sample.contact} formC={contactForm==='C'} /> : null}
             {/* Outil de pointage du câble : seulement quand le pointage est
                 réellement actif. Les trajets existants restent intacts. */}
             {!exploring && cableRouting && tool === "cable" ? (
@@ -2816,9 +2828,9 @@ export default function MagneticWorkshop({
             ) : view === "top" ? (
               <FlatScene
                 config={config}
-                sample={pedagogical ? {...sample,contact:"unknown"} : sample}
+                sample={pedagogical ? {...sample,contact:circuitContact??"unknown"} : sample}
                 samples={pedagogical ? result.samples.map(s=>({...s,contact:"unknown" as const})) : result.samples}
-                xray={pedagogical ? false : xray}
+                xray={pedagogical ? catalogue && circuitContact !== null && xray : xray}
                 dimensions={dimensions}
                 showNames={showNames}
                 showMagnetName={showMagnetName}
@@ -2836,9 +2848,9 @@ export default function MagneticWorkshop({
                     </p>
                     <FlatScene
                       config={config}
-                      sample={pedagogical ? {...sample,contact:"unknown"} : sample}
+                      sample={pedagogical ? {...sample,contact:circuitContact??"unknown"} : sample}
                       samples={pedagogical ? result.samples.map(s=>({...s,contact:"unknown" as const})) : result.samples}
-                      xray={pedagogical ? false : xray}
+                      xray={pedagogical ? catalogue && circuitContact !== null && xray : xray}
                       dimensions={dimensions}
                       showNames={showNames}
                       showMagnetName={showMagnetName}
@@ -2962,6 +2974,7 @@ export default function MagneticWorkshop({
       {catalogOpen && (
         <SensorCatalog
           selected={config.sensorId}
+          selectedForm={contactForm}
           onClose={() => setCatalogOpen(false)}
           onSelect={(sensorId) => {
             selectSensor(sensorId);

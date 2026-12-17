@@ -1,3 +1,4 @@
+import { type ContactForm, selectedContact } from "./contact-forms";
 /** Client boundary: versioned catalogue modelling hypotheses; no frozen field/threshold changes.
  * Evidence: docs/detection-lab/RAPPORT_COHERENCE_2026-10-26.md §§ MK03/MK13;
  * docs/detection-lab-pass3/RAPPORT_PASS3_2026-10-27.md (documentary datums).
@@ -40,6 +41,7 @@ export interface ClientPedagogicalResult {
   /** Exact product configuration, NOT the exploratory capsule. Conservative local trace. */
   dossierId?: string;
   configKey: string; sensorId: string; magnetId: string; sensitivity: string;
+  contactForm?: ContactForm | null;
   state: PlacementState; qualified: false; reasons: string[];
   indicative?: {version:string;progress:number;state:PlacementState;family:string;status:string;lengthMm:number;centre:number[];axis:number[];magnetMethod:string;reference:string};
 }
@@ -49,7 +51,7 @@ export function clientPedagogicalResult(config: WorkshopConfig,progress=0): Clie
   const evidence=config.machine?null:cataloguePlacement(config,catalogueFrame(config,t).pose);
   return { kind: 'client-pedagogical-result', version: 1, adapterVersion: adapter.version,
     profileVersion: CATALOGUE_RESPONSE.id+'@'+CATALOGUE_RESPONSE.version, configKey: JSON.stringify(config), sensorId: config.sensorId,
-    magnetId: config.magnetModel, sensitivity: config.sensitivity, state: 'unavailable', qualified: false,
+    magnetId: config.magnetModel, sensitivity: config.sensitivity, contactForm: selectedContact(config), state: 'unavailable', qualified: false,
     reasons: [...adapter.reasons],indicative:{version:CATALOGUE_MODEL_VERSION,progress:t,state:evidence?.state??'unavailable',family:model.family,status:model.status,lengthMm:model.lengthMm,centre:model.centre,axis:model.axis,magnetMethod:model.magnetGeometry,reference:model.reference} };
 }
 
@@ -58,6 +60,15 @@ export function currentClientTrace(d: DesignDossier): ClientPedagogicalResult | 
   const r=d.clientPedagogical;
   return r && d.workshop && r.dossierId===d.id && r.configKey===JSON.stringify(d.workshop)
     ? {...clientPedagogicalResult(d.workshop,r.indicative?.progress),dossierId:d.id} : null;
+}
+/** Cable length can be edited in Result. Only carry over a current illustration
+ * when its exact configuration (including contact) is otherwise unchanged. */
+export function traceForWorkshopEdit(d: DesignDossier, next: WorkshopConfig): ClientPedagogicalResult | null {
+  const prior = d.clientPedagogical;
+  if (!prior || !d.workshop || prior.dossierId !== d.id || prior.configKey !== JSON.stringify(d.workshop)) return null;
+  if (prior.configKey === JSON.stringify(next)) return prior;
+  if (prior.configKey !== JSON.stringify({ ...next, cableLengthMm: d.workshop.cableLengthMm })) return null;
+  return { ...clientPedagogicalResult(next, prior.indicative?.progress), dossierId: d.id };
 }
 export function recordClientTrace(d: DesignDossier, config: WorkshopConfig,progress=d.clientPedagogical?.indicative?.progress??0): DesignDossier {
   return {...d,workshop:config,selectedSensorId:config.sensorId,workshopSensorId:config.sensorId,sensorSyncConfirmed:true,

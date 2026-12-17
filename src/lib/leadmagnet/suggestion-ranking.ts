@@ -19,7 +19,8 @@
  * Le matériau n'intervient pas non plus : MK26 est en PBT renforcé de fibres de
  * verre (fiche de série), il n'est ni inox ni « premium ».
  */
-import { signalVoltageV } from "./requirement-context";
+import { sensorForms } from "../standex/contact-forms";
+import { requestedContactForm, signalVoltageV } from "./requirement-context";
 import { thermalWarning, type SiteRangeC } from "./thermal-fit";
 import { VALIDATION_POINT, type FitAssessment } from "./application-fit";
 import type { CandidateResult } from "./candidates";
@@ -122,23 +123,27 @@ export function rankSuggestions(
   preferredSensorId: string | null = null,
 ): RankedSuggestion[] {
   const site = ctx.fit.sensorSiteC;
+  const form = requestedContactForm(ctx.requirements, ctx.freeConstraints) ?? "A";
   const rows = candidates.map((c, index) => {
     const promoted = specialtyReason(c.id, ctx);
     // MK26 n'est PAS réservé : correction utilisateur du 2026-10-13 (remarque
     // MK26 retirée, confusion avec MK27). Il reste classé sur ses critères
     // ordinaires ; une tension élevée vérifiée ne fait que le promouvoir.
-    const reserved = !!SPECIALIZED[c.id] && !UNRESERVED.has(c.id) && !promoted;
+    // Keep every product explorable, but never promote a form-incompatible housing,
+    // even for a previous choice. Default to the simple NO contact for suggestions.
+    const incompatible = !sensorForms(c.id).includes(form);
+    const reserved = incompatible || (!!SPECIALIZED[c.id] && !UNRESERVED.has(c.id) && !promoted);
     const w = site ? thermalWarning(c.id, site) : null;
     const thermal = !w ? 0 : w.status === "conditional" ? 1 : w.status === "unknown" ? 2 : 3;
     const retention = c.retention === "documented" ? 0 : c.retention === "adapter_required" ? 1 : 0;
     const status = c.status === "kept" ? 0 : c.status === "to_verify" ? 1 : 2;
     let tier: number = (promoted ? 0 : 10) + thermal * 3 + retention + status * 0.5 + (reserved ? 100 : 0);
     let reason: string | null = promoted ? RANK_REASON[promoted] : null;
-    if (preferredSensorId && c.id === preferredSensorId) {
+    if (!incompatible && preferredSensorId && c.id === preferredSensorId) {
       tier = -1;
       reason = RANK_REASON.kept_choice;
     }
-    return { id: c.id, tier, reason, reserved: reserved && c.id !== preferredSensorId, index };
+    return { id: c.id, tier, reason, reserved: incompatible || (reserved && c.id !== preferredSensorId), index };
   });
   return rows
     .sort((a, b) => a.tier - b.tier || a.index - b.index)

@@ -1,9 +1,11 @@
+import { type ContactForm, customContactPads, sensorForms, wireLanes } from "@/lib/standex/contact-forms";
 import { changeoverBlades } from "@/lib/standex/changeover-contacts";
 import { insertionParts } from '@/lib/standex/insertion-profile';
 import { cableConstruction } from "@/lib/leadmagnet/product-presentation";
 import type { SensorModel } from "@/lib/standex/sensor-catalog";
 import {
   bladeLength,
+  smdTabs,
   bladeOffsetX,
   bladeOffsetZ,
   electricalDetailsAllowed,
@@ -14,11 +16,13 @@ import type { Contact } from "@/lib/standex/magnetic-workshop";
 /** Plan projection in real body mm, reused by catalogue and flat scene. */
 export function SensorPlan({
   model,
-  contact = "open",
+  form = sensorForms(model.id)[0] ?? "A",
+  contact = form === "B" ? "closed" : "open",
   xray = true,
   showCable = true,
 }: {
   model: SensorModel;
+  form?: ContactForm;
   contact?: Contact;
   xray?: boolean;
   showCable?: boolean;
@@ -31,17 +35,18 @@ export function SensorPlan({
   const cableSide = model.cableSide ?? -1;
   const electrical = electricalDetailsAllowed(model);
   const revealContacts = electrical && xray;
+  const changeoverPath = (width: number) => changeoverBlades(length,Math.max(.17,width*.1),contact).map(points=>points.map((p,i)=>`${i?"L":"M"}${p[0]} ${p[2]}`).join(" ")).join(" ");
   const custom = customLayout(model);
   if (custom) {
     const { reedLength: rl, reedDiameter: rd, notchDepth: nd, notchWidth: nw } = custom;
     return <g data-body="custom-pcb">
       <path d={`M${-l/2+w/4} ${-w/2} H${l/2} V${-nw/2} H${l/2-nd} V${nw/2} H${l/2} V${w/2} H${-l/2+w/4} L${-l/2} ${w/4} V${-w/4} Z`} fill={model.color}/>
-      {[-1,1].map(sign=><g key={sign}>
-        <path d={`M${-l/2+w/4} ${sign*2.2} H${sign*(rl/2+rd*.9)} L${sign*(rl/2+rd*.5)} 0 H${sign*rl/2}`} fill="none" stroke="var(--chart-5)" strokeWidth="0.6"/>
-        <circle cx={-l/2+w/3} cy={sign*w*.3} r={custom.tabRadius} fill="var(--standex-blue-10)"/>
-      </g>)}
+      {customContactPads(form).map(({side,offset,pin}) => (
+        <path key={offset} d={`M${-l/2+w/4} ${offset} H${side*(rl/2+rd*.9)} L${side*(rl/2+rd*.5)} ${pin} H${side*rl/2}`} fill="none" stroke="var(--chart-5)" strokeWidth="0.6"/>
+      ))}
+      {[-1,1].map(sign=><circle key={sign} cx={-l/2+w/3} cy={sign*w*.3} r={custom.tabRadius} fill="var(--standex-blue-10)"/>)}
       <rect x={-rl/2} y={-rd/2} width={rl} height={rd} rx="0.4" fill="var(--standex-deep)" fillOpacity={revealContacts ? .25 : 1}/>
-      {revealContacts && <path d={`M${-length/2} ${closed?0:-rd*.12} H${length*.03} M${length/2} ${closed?0:rd*.12} H${-length*.03}`} fill="none" stroke={color} strokeWidth="0.35"/>}
+      {revealContacts && <path d={form === "C" ? changeoverPath(rd) : `M${-length/2} ${closed?0:-rd*.12} H${length*.03} M${length/2} ${closed?0:rd*.12} H${-length*.03}`} fill="none" stroke={color} strokeWidth="0.35"/>}
     </g>;
   }
   if (model.shape === "glass")
@@ -89,13 +94,13 @@ export function SensorPlan({
   return (
     <g>
       {electrical && model.shape === "smd" ? (
-        [-1, 1].map((sign) => (
+        model.productFamily !== "MK06" && smdTabs(model).map(({side, z, width}, i) => (
           <rect
-            key={sign}
-            x={sign < 0 ? -(model.terminalSpan ?? l) / 2 : l / 2 - 0.4}
-            y={-w * 0.32}
+            key={i}
+            x={side < 0 ? -(model.terminalSpan ?? l) / 2 : l / 2 - 0.4}
+            y={z - width / 2}
             width={Math.max(0.65, ((model.terminalSpan ?? l) - l) / 2 + 0.4)}
-            height={w * 0.64}
+            height={width}
             rx={0.08}
             fill="#aab5be"
           />
@@ -103,8 +108,8 @@ export function SensorPlan({
       ) : electrical && showCable && cableConstruction(model) !== "none" ? (
         <g transform={`translate(${cableSide * l / 2}, ${z}) scale(${cableSide},1)`} fill="none">
           {cableConstruction(model) !== "wires" ? <path d="M0 0 H2 Q3 -1.2 4 0 T6 0 H7" stroke={model.jacketColor ?? "#60727d"} strokeWidth="1.6" /> : null}
-          {[-1,1].map(sign => <g key={sign}>
-            <path d={cableConstruction(model) === "wires" ? `M0 ${sign * 0.5} H2 Q3 ${sign * 0.5 - 1.2} 4 ${sign * 0.5} T6 ${sign * 0.5} H9` : `M7 ${sign * 0.35} L9 ${sign * 0.7}`} stroke={model.wireColors?.[sign === -1 ? 0 : 1] ?? model.wireColor ?? "#60727d"} strokeWidth="0.5" />
+          {wireLanes(form).map(sign => <g key={sign}>
+            <path d={cableConstruction(model) === "wires" ? `M0 ${sign * 0.5} H2 Q3 ${sign * 0.5 - 1.2} 4 ${sign * 0.5} T6 ${sign * 0.5} H9` : `M7 ${sign * 0.35} L9 ${sign * 0.7}`} stroke={(sign !== 0 ? model.wireColors?.[sign === -1 ? 0 : 1] : null) ?? model.wireColor ?? "#60727d"} strokeWidth="0.5" />
             <path d={`M9 ${sign * (cableConstruction(model) === "wires" ? 0.5 : 0.7)} h2`} stroke="#a7b5bd" strokeWidth="0.3" />
           </g>)}
         </g>
@@ -211,12 +216,12 @@ export function SensorPlan({
       {revealContacts && (
         <g transform={`translate(${bladeOffsetX(model)} ${z})`}>
           <path
-            d={model.contactForm==="C" ? changeoverBlades(length,Math.max(.17,w*.1),contact).map(points=>points.map((p,i)=>`${i?"L":"M"}${p[0]} ${p[2]}`).join(" ")).join(" ") : `M${-length / 2} ${closed ? 0 : -w * 0.12} L${length * 0.03} ${closed ? 0 : -w * 0.12} M${length / 2} ${closed ? 0 : w * 0.12} L${-length * 0.03} ${closed ? 0 : w * 0.12}`}
+            d={form==="C" ? changeoverPath(w) : `M${-length / 2} ${closed ? 0 : -w * 0.12} L${length * 0.03} ${closed ? 0 : -w * 0.12} M${length / 2} ${closed ? 0 : w * 0.12} L${-length * 0.03} ${closed ? 0 : w * 0.12}`}
             stroke={color}
             strokeWidth={Math.max(0.12, Math.min(0.8, w * 0.12))}
             strokeLinecap="round"
           />
-          <circle r={Math.max(0.12, w * 0.1)} fill={color} />
+          {form !== "C" && <circle r={Math.max(0.12, w * 0.1)} fill={color} />}
         </g>
       )}
     </g>

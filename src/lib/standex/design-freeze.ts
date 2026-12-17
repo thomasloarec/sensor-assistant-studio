@@ -1,3 +1,4 @@
+import { contactSummary, illustratedForm } from "./contact-forms";
 import { stableStringify } from "../leadmagnet/dossier";
 import { DOSSIER_FIELDS } from "./application-dossier";
 import { parseWorkshopConfig } from "./magnetic-workshop";
@@ -149,6 +150,7 @@ export async function createDesignFreeze(input: FreezeInput): Promise<DesignFree
   const { config: c, study: s } = input;
   const chosen = effectivePublishedRegistry().rows.find(
     (r) =>
+      illustratedForm(c) === "A" && r.contactForm === "1A" &&
       [r.sensorFamily, r.sensitivityClass, r.magnetId, r.approachId].join("/") ===
         s.selectedSolutionId && r.approachId === (s.comparisonApproach ?? "D1"),
   );
@@ -169,7 +171,7 @@ export async function createDesignFreeze(input: FreezeInput): Promise<DesignFree
     .filter((f) => s.fields[f.id])
     .map((f) => ({ label: f.labelFr, value: s.fields[f.id]!.value }));
   const spec =
-    chosen?.sensorFamily === "MK03" && c.sensorId === "MK03"
+    illustratedForm(c) === "A" && chosen?.sensorFamily === "MK03" && c.sensorId === "MK03"
       ? SENSOR_SPECIFICATIONS[c.sensorId]
       : null;
   const electrical = spec?.electrical.find((e) => e.model === "66");
@@ -240,6 +242,7 @@ export async function createDesignFreeze(input: FreezeInput): Promise<DesignFree
       value: i.value === null ? "À caractériser" : val(i.value),
     })),
     [
+      { label: "Forme du contact", value: contactSummary(c) },
       {
         label: "Limites électriques",
         value: electrical

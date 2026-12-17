@@ -598,6 +598,46 @@ describe("rendu du questionnaire guidé", () => {
     );
   }
 
+  test("a simple NO request never suggests MK01 and leaves its SPDT sheet available", async () => {
+    setWebGLSupportForTests(false);
+    const view = renderQuestionnaire(390);
+    await reveal(view, "Détecter la fermeture du couvercle par un aimant", "Contact normalement ouvert, forme A");
+    const cards = view.queryAllByTestId("pair-card");
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      expect(card.dataset.sensorId).not.toBe("MK01");
+      expect(card.textContent).toContain("Normalement ouvert (NO)");
+    }
+    await act(async () => fireEvent.click(view.getByRole("button", { name: /Voir tous les couples possibles/ })));
+    const mk01 = view.getAllByTestId("pair-card").find(c => c.dataset.sensorId === "MK01");
+    expect(mk01?.textContent).toContain("Inverseur SPDT · forme C");
+    expect(mk01?.textContent).not.toContain("Normalement ouvert");
+    expect(mk01?.textContent).not.toContain("Recommandé");
+  }, 30_000);
+
+  test("the workshop choice overrides an initial request and is visible in Result and With Standex", async () => {
+    setWebGLSupportForTests(false);
+    const view = renderQuestionnaire(390);
+    await reveal(view, "Détecter la fermeture du couvercle par un aimant", "Je souhaite un contact inverseur SPDT");
+    const suggested = view.getAllByTestId("pair-card");
+    for (const card of suggested) expect(card.textContent).toContain("SPDT");
+    const card = suggested.find(c => c.textContent?.includes("Normalement fermé"));
+    if (!card) throw new Error("Missing multi-contact suggestion");
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Tester ce couple →" })));
+    const body = within(document.body);
+    const field = await waitFor(() => body.getByTestId("contact-form-field"), {timeout: 15_000});
+    expect(field.querySelector<HTMLInputElement>("input:checked")?.value).toBe("C");
+    const nc = field.querySelector<HTMLInputElement>('input[value="B"]')!;
+    await act(async () => fireEvent.click(nc));
+    expect(nc.checked).toBe(true);
+    const confirm = document.querySelector<HTMLElement>('[data-tour="result"]')!;
+    await act(async () => fireEvent.click(confirm));
+    await waitFor(() => expect(body.queryByTestId("result-contact")?.textContent).toContain("Normalement fermé (NC)"));
+    await act(async () => fireEvent.click(view.getByRole("button", {name:/5\. Avec Standex/})));
+    expect(view.getByTestId("review-config-contact").textContent).toContain("Normalement fermé (NC)");
+    expect(view.getByTestId("review-config-contact").textContent).not.toContain("SPDT");
+  }, 30_000);
+
   test("P0 C01 : courant moteur direct dans le reed sans contacteur → aucune carte", async () => {
     const view = renderQuestionnaire(390);
     await reveal(

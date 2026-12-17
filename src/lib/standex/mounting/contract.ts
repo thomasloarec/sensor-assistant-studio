@@ -1,3 +1,4 @@
+import { type ContactForm, supportsContact } from "../contact-forms";
 import type { Vec3, Pose } from "./geometry";
 import { finiteVec, fingerprint } from "./geometry";
 
@@ -16,6 +17,7 @@ export interface MountingCouple {
   sensorId: string;
   magnetId: string;
   sensitivityClass: string;
+  contactForm?: ContactForm;
   approachId: string;
   /** Aimantation et polarité déclarées : hors gabarit, la source ne couvre rien. */
   magnetization: Magnetization;
@@ -150,6 +152,8 @@ export function parseGuidedMounting(raw: unknown): GuidedMounting | null {
     [c.sensorId, c.magnetId, c.sensitivityClass, c.approachId].some((s) => !s || s.length > 64)
   )
     return null;
+  if (c.contactForm !== undefined && !supportsContact(c.sensorId, c.sensitivityClass, c.contactForm))
+    return null;
   const mo = x.motion;
   if (
     !mo ||
@@ -223,6 +227,7 @@ export function parseGuidedMounting(raw: unknown): GuidedMounting | null {
       sensorId: c.sensorId,
       magnetId: c.magnetId,
       sensitivityClass: c.sensitivityClass,
+      ...(c.contactForm ? { contactForm: c.contactForm } : {}),
       approachId: c.approachId,
       magnetization: c.magnetization,
       polarity: c.polarity,

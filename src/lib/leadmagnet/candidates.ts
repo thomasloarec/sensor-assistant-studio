@@ -230,6 +230,7 @@ export function evaluateCandidates(
     /** Réponse en texte libre sur le montage, telle qu'elle a été écrite. */
     mountingText?: string | null;
     requirements?: readonly Requirement[];
+    freeConstraints?: string;
   },
   catalog: readonly SensorModel[] = SENSOR_CATALOG,
 ): CandidateResult[] {
@@ -255,7 +256,9 @@ export function evaluateCandidates(
     }
     if (sensor.contact === "unsupported") {
       reasons.push(
-        "Principe de détection différent d'un reed + aimant externe : à confirmer par R&D.",
+        sensor.id === "MK02"
+          ? "Principe de détection différent d'un reed + aimant externe : à confirmer par R&D."
+          : "Commutation illustrative. Les distances de cette forme de contact restent à valider avec Standex.",
       );
       status = worst(status, "to_verify");
     }
@@ -273,7 +276,7 @@ export function evaluateCandidates(
     } else {
       reasons.push("Gamme documentée ; la référence exacte est fixée après revue R&D.");
     }
-    const electricalIncompatible=mk06ElectricalFits(sensor.id,dossier.requirements??[])===false;
+    const electricalIncompatible=mk06ElectricalFits(sensor.id,dossier.requirements??[],dossier.freeConstraints)===false;
     if(electricalIncompatible){status="excluded";reasons.push("Cette taille du MK06 ne couvre pas les valeurs électriques indiquées avec un même contact documenté.");}
     return {
       ...(electricalIncompatible?{electricalIncompatible:true as const}:{}),

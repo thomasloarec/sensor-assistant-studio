@@ -1,3 +1,4 @@
+import { illustratedForm } from "../standex/contact-forms";
 import { isPcbSensor } from "./product-presentation";
 /** Lead Magnet — dossier vivant partagé entre conversation, atelier 3D et revue.
  * Logique métier pure : aucun accès réseau, aucun stockage, aucune UI ici.
@@ -334,7 +335,7 @@ export function currentMounting(d: DesignDossier) {
       : null;
   const result=withComputed({ ...base, cable });
   // No binary result is exported as current when the product estimate is unavailable.
-  return currentClientTrace(d)?{...result,computed:null}:result;
+  return currentClientTrace(d) || illustratedForm(d.workshop) !== "A" ? { ...result, computed: null } : result;
 }
 
 export function toClientDto(d: DesignDossier): ClientDossierDto {

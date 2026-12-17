@@ -2,6 +2,7 @@
  * Quantities retain their subject: travel/cable/remote placement are not a gap,
  * and a motor's supply is not the signal switched by the sensor.
  */
+import type { ContactForm } from "../standex/contact-forms";
 import type { Requirement } from "./dossier";
 
 export const normalizeRequirement = (value: string) =>
@@ -22,6 +23,22 @@ export function requirementClauses(text: string): string[] {
     .split(/(?<!\d)[.,](?!\d)|[;!?\n]|\b(?:mais|but|whereas|alors que)\b/)
     .map((s) => s.trim())
     .filter(Boolean);
+}
+
+/** A narrow preference from explicit switch wording. Never read a current (1 A),
+ * an AT class, a switch code suffix or an English negation as a contact choice. */
+export function requestedContactForm(requirements: readonly Requirement[], freeConstraints = ""): ContactForm | null {
+  const found = new Set<ContactForm>();
+  const texts = requirements.filter(r => r.state === "confirmed").map(r => r.value);
+  for (const raw of [...texts, freeConstraints]) {
+    for (const s of requirementClauses(raw.replace(/\bforme\s+à/gi, "forme-à").replace(/\bNO\b(?=\s*(?:\/|ou\b|or\b|,|$))/g, "formA"))) {
+      if (/\b(?:sans|pas|aucun[e]?|non|ni|not|without|avoid|never|sauf|eviter|interdit\w*|kein\w*|ohne)\b|\bno\s+(?:spdt|change[- ]?over|form|normally|nc)\b/.test(s)) continue;
+      if (/\b(?:forme?\s*(?:1)?c|1c|spdt|inverseur|change[- ]?over|wechsler|conmutador)\b|转换型|切替接点|переключающ/.test(s)) found.add("C");
+      if (/\b(?:forme?\s*(?:1)?b|1b|nc|nf|normalement fermee?|normally closed|offner|normalmente (?:cerrado|chiuso))\b|常闭|常閉|нормально замкнут/.test(s)) found.add("B");
+      if (/\b(?:forme?\s*(?:1)?a|normalement ouverte?|normally open|schliesser|normalmente (?:abierto|aperto))\b|^no$|\b(?:contact|switch|reed|capteur|interrupteur)\s+(?:no|1a)\b|常开|常開|нормально разомкнут/.test(s)) found.add("A");
+    }
+  }
+  return found.size === 1 ? [...found][0]! : null;
 }
 
 export function signalVoltageV(requirements: readonly Requirement[]): number | null {

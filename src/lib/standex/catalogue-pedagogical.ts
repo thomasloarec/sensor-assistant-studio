@@ -4,6 +4,7 @@
  */
 import { insertionParts } from './insertion-profile';
 import { workshopHousingYawDeg } from './housing-pose';
+import { illustratedForm } from './contact-forms';
 import { SENSOR_CATALOG, sensorById, customLayout, bladeOffsetX, bladeOffsetY, overallEnvelope } from './sensor-catalog';
 import { BARE_MAGNETS, packagedMagnet, ACTIVATION_BROCHURE } from './magnet-catalog';
 import { guideRangesFor, guideSensitivityClasses } from './activation-guide';
@@ -21,7 +22,7 @@ import { magnetObb, obstacleOverlap, prepareObstacleOverlap, obstacleCacheData, 
 import { publishedRowsForCouple, publishedRowsSourceUrl, PUBLISHED_REGISTRY } from './magnetics/registries';
 import { CATALOGUE_RESPONSE, catalogueThresholds as classThresholds, catalogueScenarios, catalogueNominalScenario as nominalScenario } from './catalogue-response';
 
-export const CATALOGUE_MODEL_VERSION='catalogue-c1-analogy-4.2.1';
+export const CATALOGUE_MODEL_VERSION='catalogue-c1-analogy-4.3.0';
 /* i18n-canonical: internal diagnostic codes, never UI labels. */
 const INTERNAL={missing:'catalogue_profile_missing',prior:'catalogue_modelling_prior',source:'catalogue_illustrative',leads:'length_only_analogy_leads_uncharacterized'};
 /* i18n-canonical: model status, not product qualification. */
@@ -30,12 +31,14 @@ type Family='66-capable'|'other'|'illustrative';
 /** Each entry is intentional. The length is a bounded modelling prior, NOT glass specification. */
 export const CATALOGUE_PROFILES:Record<string,{family:Family;lengthMm:number;method:string}>= {
  MK01:{family:'other',lengthMm:12,method:'board-centre'}, MK15:{family:'other',lengthMm:10,method:'body-centre'},
+ 'MK15-NC':{family:'other',lengthMm:10,method:'body-centre'},
  MK16:{family:'other',lengthMm:8,method:'body-centre'}, MK17:{family:'other',lengthMm:6,method:'body-centre'},
  MK22:{family:'other',lengthMm:8,method:'body-centre'}, MK30:{family:'other',lengthMm:14,method:'board-centre'},
  MK31:{family:'other',lengthMm:4,method:'board-centre'}, 'MK06-4':{family:'other',lengthMm:8,method:'body-centre'},
  'MK06-5':{family:'other',lengthMm:8,method:'body-centre'}, 'MK06-6':{family:'other',lengthMm:10,method:'body-centre'},
  'MK06-7':{family:'66-capable',lengthMm:14,method:'body-centre'}, 'MK06-8':{family:'66-capable',lengthMm:14,method:'body-centre'}, 'MK06-10':{family:'66-capable',lengthMm:14,method:'body-centre'},
- 'MK24-A-J':{family:'other',lengthMm:3,method:'miniature-centre'}, MK03:{family:'66-capable',lengthMm:14,method:'body-centre'},
+ 'MK24-A-J':{family:'other',lengthMm:3,method:'miniature-centre'},
+ 'MK24-B-J':{family:'other',lengthMm:3,method:'miniature-centre'}, MK03:{family:'66-capable',lengthMm:14,method:'body-centre'},
  MK07:{family:'66-capable',lengthMm:14,method:'nose-datum-estimate-2mm-cover'},
  MK02:{family:'other',lengthMm:14,method:'body-centre'}, MK04:{family:'66-capable',lengthMm:14,method:'body-centre'},
  MK05:{family:'66-capable',lengthMm:14,method:'body-centre'}, MK13:{family:'66-capable',lengthMm:14,method:'body-centre'},
@@ -52,10 +55,26 @@ export const CATALOGUE_PROFILES:Record<string,{family:Family;lengthMm:number;met
 export function catalogueModel(c:WorkshopConfig){
  const p=CATALOGUE_PROFILES[c.sensorId];if(!p)throw Error(INTERNAL.missing);
  const sensor=sensorById(c.sensorId),rows=guideRangesFor(c.sensorId,c.magnetModel),publishedRows=publishedRowsForCouple(c.sensorId,c.magnetModel,PUBLISHED_REGISTRY);
- const publishedSelection=publishedRows.find(r=>r.sensitivityClass===c.sensitivity);
- const selected=c.guideReference??publishedSelection?.sensorReference??'';
- const family=selected.includes('GP501')?'GP501':selected.includes('85')?'85':selected.includes('90')?'90':(selected.includes('66')||sensor.productFamily==='MK06')&&p.family==='66-capable'?'66':p.family==='66-capable'&&!selected&&c.sensorId!=='MK38'?'66-assumed':'analogy';
- const status=family==='66'||family==='66-assumed'?'form66':rows.length||publishedRows.length?'documented':'analogy';
+ const form = illustratedForm(c);
+ const publishedSelection=publishedRows.find(r=>r.sensitivityClass===c.sensitivity && r.contactForm==="1"+form);
+ const selected=(form==="A" ? c.guideReference : null)??publishedSelection?.sensorReference??'';
+ // Keep the illustrative magnetic thresholds unchanged. Do not attribute a
+ // normally-open reed or its documentary distances to another switch form.
+ const illustrativeSwitch = form !== "A" && !publishedSelection;
+ const family = (() => {
+   if (illustrativeSwitch) return c.sensorId==="MK01" || c.sensorId==="MK06-8" ? "90" : "analogy";
+   if (selected.includes("GP501")) return "GP501";
+   if (selected.includes("85")) return "85";
+   if (selected.includes("90")) return "90";
+   if (p.family === "66-capable") {
+     if (selected.includes("66") || sensor.productFamily === "MK06") return "66";
+     if (!selected && c.sensorId !== "MK38") return "66-assumed";
+   }
+   return "analogy";
+ })();
+ const status = illustrativeSwitch ? "analogy"
+   : family === "66" || family === "66-assumed" ? "form66"
+   : rows.length || publishedRows.length ? "documented" : "analogy";
  const lengthMm=family==='GP501'?Math.min(10,sensor.body[0]*.7):p.lengthMm;
  const bare=BARE_MAGNETS.find(m=>m.id===c.magnetModel),pack=packagedMagnet(c.magnetModel);
  const body=magnetSize(c);
