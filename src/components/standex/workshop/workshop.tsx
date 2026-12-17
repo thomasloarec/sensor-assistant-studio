@@ -997,8 +997,8 @@ export default function MagneticWorkshop({
    * reconstruit qui ignore le mouvement, donc un aimant emporté à 100 mm de côté
    * pouvait s'afficher fermé.
    *
-   * Les positions issues de `simulateCycle` sont conservées pour l'animation du
-   * modèle importé. */
+   * Le mode catalogue anime le modèle importé à l'instant exact du curseur.
+   * Les autres parcours conservent les positions issues de `simulateCycle`. */
   /** Repères d'animation ILLUSTRATIVE : bornes de la plage du guide choisie
    *  explicitement (référence + approche), sinon 15 / 18 mm. Ces bornes ne
    *  touchent ni la couverture, ni la preuve, ni le verdict. */
@@ -1080,10 +1080,21 @@ export default function MagneticWorkshop({
         (machine && !machineAsset ? "Fichier 3D non chargé : aucun contact n'est affiché." : null),
     };
   }, [config, guidedSim, machineBlocked, machine, machineAsset]);
-  const sample =
-    result.samples[
-      Math.min(result.samples.length - 1, Math.round(progress * (result.samples.length - 1)))
-    ]!;
+  // A long pivot can cross the detection boundary between two historical
+  // cycle samples. Pose the imported scene, guides and meter at the exact
+  // instant already used for the magnet, mechanical checks and circuit.
+  const sample = catalogue && machine
+    ? {
+        t: progress,
+        position: pedagogicalPose.world.center,
+        angle: 0,
+        distance: Math.hypot(...pedagogicalPose.pose.center),
+        contact: circuitContact ?? ("unknown" as const),
+        signal: null,
+      }
+    : result.samples[
+        Math.min(result.samples.length - 1, Math.round(progress * (result.samples.length - 1)))
+      ]!;
   const timelineContacts = [
     result.samples[0]?.contact ?? "unknown",
     result.samples[Math.round((result.samples.length - 1) / 2)]?.contact ?? "unknown",
@@ -2394,7 +2405,12 @@ export default function MagneticWorkshop({
     </details>
   );
 
-  const placementInformation = (catalogue ? <ClientPlacementStatus contact={detectedContact} cause={placement.cause} playing={playing}>
+  const placementInformation = (catalogue ? <ClientPlacementStatus
+    contact={detectedContact}
+    cause={placement.cause}
+    playing={playing}
+    showAlignmentHint={!!machine && !!placement.nominal?.ok}
+  >
     {pivotT!==null&&playing&&orientationTransition&&<span className="t-caption">{t('La forme varie rapidement près de cette orientation. Mettre en pause pour affiner les zones.')}</span>}
     <PivotNotes failed={prepFailed} hidden={pivotHidden} />
   </ClientPlacementStatus> : pedagogical ? <PedagogicalBanner evidence={placement} diagnosis={diagnosis} remedy={remedy} onPropose={r=>{if(r.kind==="verified")setSuggestion(r.config);}}/> : verdictBanner);
@@ -2735,7 +2751,17 @@ export default function MagneticWorkshop({
             </div>
             {/* Circuit de principe réintégré pour le parcours client (demande du 28/10) : même instant,
                 même moteur que le bandeau ; le banc staff conserve son rendu sans circuit. */}
-            {clientPedagogical ? <div className="mw-circuit-ped" data-testid="pedagogical-circuit">{layerClassName==='A' && <span className="t-caption">{t("Circuit de principe · état indicatif")}</span>}<ContactCircuit contact={circuitContact??'open'} unavailable={circuitContact===null} formC={contactForm==='C'} /></div> : !pedagogical ? <ContactCircuit contact={sample.contact} formC={contactForm==='C'} /> : null}
+            {clientPedagogical ? (
+              <div className="mw-circuit-ped" data-testid="pedagogical-circuit">
+                {layerClassName === "A" && <span className="t-caption">{t("Circuit de principe · état indicatif")}</span>}
+                <ContactCircuit
+                  contact={circuitContact ?? "unknown"}
+                  unavailable={circuitContact === null}
+                  formC={contactForm === "C"}
+                  detection={machine && detectedContact !== null ? t(clientPlacementTitle(detectedContact, placement.cause)) : null}
+                />
+              </div>
+            ) : !pedagogical ? <ContactCircuit contact={sample.contact} formC={contactForm === "C"} /> : null}
             {/* Outil de pointage du câble : seulement quand le pointage est
                 réellement actif. Les trajets existants restent intacts. */}
             {!exploring && cableRouting && tool === "cable" ? (

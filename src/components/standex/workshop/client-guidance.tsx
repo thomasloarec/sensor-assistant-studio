@@ -25,11 +25,13 @@ export function ClientPlacementStatus({
   contact,
   cause,
   playing,
+  showAlignmentHint = false,
   children,
 }: {
   contact: "open" | "closed" | null;
   cause: PlacementEvidence["cause"];
   playing: boolean;
+  showAlignmentHint?: boolean;
   children?: ReactNode;
 }) {
   const blocked = [
@@ -44,7 +46,9 @@ export function ClientPlacementStatus({
     contact !== null
       ? playing
         ? "Le circuit suit la position de l’aimant."
-        : "Lancez le mouvement et observez le circuit."
+        : showAlignmentHint && contact === "open"
+          ? "Faites pivoter la vue pour vérifier si le centre de l’aimant entre dans la zone de détection."
+          : "Lancez le mouvement et observez le circuit."
       : blocked
         ? "Vérifiez l’espace autour du capteur et de l’aimant."
         : cause === "motion" || cause === "clip"

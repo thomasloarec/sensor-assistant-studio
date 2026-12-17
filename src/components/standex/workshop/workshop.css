@@ -2669,8 +2669,18 @@
     justify-self: end;
     overflow-wrap: anywhere;
   }
+  /* Keep the circuit opposite Orient even without a class-A note. */
   .mw-circuit-ped .mw-contact-circuit {
+    grid-column: 2;
     inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+  .mw-canvas:has(.mw-model-orientation) .mw-circuit-ped > .t-caption {
+    align-self: start;
+  }
+  .mw-stage .mw-model-orientation:not([open]) {
+    max-inline-size: 40%;
+    overflow-wrap: anywhere;
   }
   .mw-circuit-ped .mw-contact-circuit text {
     font: var(--t-title-s);

@@ -38572,6 +38572,15 @@
     "Il circuito reagisce alla posizione del magnete.",
     "回路は磁石の位置に応じて変化します。"
   ],
+  "Faites pivoter la vue pour vérifier si le centre de l’aimant entre dans la zone de détection.": [
+    "Check whether the centre of the magnet is inside the detection zone. Rotate the view to check alignment.",
+    "请检查磁铁中心是否位于检测区域内。旋转视图以检查对齐情况。",
+    "Entscheidend ist die Lage der Magnetmitte im Erfassungsbereich. Drehen Sie die Ansicht, um die Ausrichtung zu prüfen.",
+    "Comprueba si el centro del imán está en la zona de detección. Gira la vista para comprobar la alineación.",
+    "Проверьте, находится ли центр магнита в зоне обнаружения. Поверните модель, чтобы проверить выравнивание.",
+    "Verifica se il centro del magnete si trova nella zona di rilevamento. Ruota la vista per controllare l’allineamento.",
+    "磁石の中心が検出領域内にあるか確認してください。表示を回転させて位置合わせを確認できます。"
+  ],
   "Lancez le mouvement et observez le circuit.": [
     "Start the movement and watch the circuit.",
     "启动运动并观察电路。",

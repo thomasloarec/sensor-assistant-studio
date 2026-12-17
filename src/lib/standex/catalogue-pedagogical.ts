@@ -22,7 +22,7 @@ import { magnetObb, obstacleOverlap, prepareObstacleOverlap, obstacleCacheData, 
 import { publishedRowsForCouple, publishedRowsSourceUrl, PUBLISHED_REGISTRY } from './magnetics/registries';
 import { CATALOGUE_RESPONSE, catalogueThresholds as classThresholds, catalogueScenarios, catalogueNominalScenario as nominalScenario } from './catalogue-response';
 
-export const CATALOGUE_MODEL_VERSION='catalogue-c1-analogy-4.3.0';
+export const CATALOGUE_MODEL_VERSION='catalogue-c1-analogy-4.3.1';
 /* i18n-canonical: internal diagnostic codes, never UI labels. */
 const INTERNAL={missing:'catalogue_profile_missing',prior:'catalogue_modelling_prior',source:'catalogue_illustrative',leads:'length_only_analogy_leads_uncharacterized'};
 /* i18n-canonical: model status, not product qualification. */
@@ -185,17 +185,69 @@ export function catalogueNominalSampler(c:WorkshopConfig,axis:Vec3,frame:Frame,o
   return {response:e?.ok?e.response:null,blocked};
  };
 }
-export function cataloguePlacement(c:WorkshopConfig,pose:CataloguePose,obstacles:readonly Obb[]=[],model=catalogueModel(c),nominalOnly=false):PlacementEvidence{
+/** The calibration domain is not a switch. Beyond it, only establish rest
+ * when even an upper bound is below the illustrative threshold. Never invent
+ * a field sample, activation or operating distance outside that domain. */
+export type CataloguePlacementEvidence = PlacementEvidence & { nominalUpperBoundMt?: number };
+
+function distantPlacement(
+  model: ReturnType<typeof catalogueModel>,
+  center: Vec3,
+  thresholds: { low: number | null; high: number },
+  nominalOnly: boolean,
+): CataloguePlacementEvidence | null {
+  const field = model.field;
+  const cylinder = field.kind === "cylinder";
+  const radius = cylinder
+    ? Math.hypot(field.radiusMm, field.lengthMm / 2)
+    : Math.hypot(...field.dims) / 2;
+  const volume = cylinder
+    ? Math.PI * field.radiusMm ** 2 * field.lengthMm
+    : field.dims[0] * field.dims[1] * field.dims[2];
+  const polarizationMt = cylinder ? field.jT * 1000 : field.brMt;
+  const distance = Math.hypot(...center.map((v, i) => v - model.centre[i]!));
+  if (!Number.isFinite(distance) || distance <= PROFILE.domain.maxCenterMm) return null;
+
+  // For a uniformly magnetized volume the dipole kernel has norm 2/(4π r³).
+  // On one blade every point is at least r from the source, on the other
+  // at least r - half. C1% can only reduce the mean of these two bounds.
+  const ceiling = (scenario: ReedScenario) => {
+    const r = distance - radius - Math.hypot(...scenario.shift) * model.scale;
+    const half = PROFILE.reed.effectiveLengthMm * scenario.lengthFactor * model.scale / 2;
+    if (r <= half) return Infinity;
+    return Math.abs(polarizationMt * scenario.momentFactor) * volume / (4 * Math.PI)
+      * (1 / r ** 3 + 1 / (r - half) ** 3);
+  };
+  const nominalUpperBoundMt = ceiling(nominalScenario());
+  if (!(nominalUpperBoundMt < (thresholds.low ?? thresholds.high))) return null;
+  const low = thresholds.low;
+  const allBelow = !nominalOnly && low !== null && catalogueScenarios().every(s => ceiling(s) < low);
+  return {
+    state: allBelow ? "unfavorable" : "variable", cause: "distance",
+    nominal: null, nominalUpperBoundMt, scenarios: [], zone: 0, partial: low === null,
+  };
+}
+
+export function cataloguePlacement(c:WorkshopConfig,pose:CataloguePose,obstacles:readonly Obb[]=[],model=catalogueModel(c),nominalOnly=false):CataloguePlacementEvidence{
  const m=model,th=classThresholds(m.className);
  const unavailable=(cause:PlacementEvidence['cause']):PlacementEvidence=>({state:'unavailable',cause,nominal:null,scenarios:[],zone:0,partial:false});
  if(!th)return unavailable('missing');
- if(!(Math.hypot(...pose.axis)>0)||!pose.center.every(Number.isFinite))return unavailable('domain');
  const frame=pose.frame??magnetBodyFrame(c,c.magnetAngle);
+ const axisLength = Math.hypot(...pose.axis);
+ if(!Number.isFinite(axisLength)||axisLength===0||!pose.center.every(Number.isFinite)||
+    !frame.every(row=>row.every(Number.isFinite)))return unavailable('domain');
  const realMagnet:Obb={path:'magnet',c:[...pose.center],a:frame,h:m.magnetBody.map(n=>n/2) as Vec3};
  if(catalogueBodyObbs(c).some(o=>obstacleOverlap(realMagnet,o))||obstacles.some(o=>obstacleOverlap(realMagnet,o)))return unavailable('overlap');
  // Actual pose for both mechanical exclusion and response. No morphology map.
  const nominal=catalogueEvaluate(m,pose,nominalScenario(),frame);
- if(!nominal.ok)return unavailable(nominal.reason==='domain'?'domain':'collision');
+ if(!nominal.ok) {
+  // Imported motion and clip readiness are checked before posing the loaded
+  // meshes. The worker receives the same posed obstacles as the live view.
+  if(nominal.reason==='domain' && c.machine && obstacles.length) {
+   return distantPlacement(m,pose.center,th,nominalOnly) ?? unavailable('domain');
+  }
+  return unavailable(nominal.reason==='domain'?'domain':'collision');
+ }
  const scenarios=nominalOnly?[]:catalogueScenarios().map(s=>({id:s.id,result:catalogueEvaluate(m,pose,s,frame)}));
  const responses=scenarios.flatMap(s=>s.result.ok?[s.result.response]:[]);
  const partial=th.low===null;
