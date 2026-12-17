@@ -1,3 +1,4 @@
+import { mk06Part } from "@/lib/standex/mk06";
 import { useId } from "react";
 import { sensorById, sizeLabel } from "@/lib/standex/sensor-catalog";
 import { t } from "@/lib/i18n/core";
@@ -22,6 +23,7 @@ export function ContactFormField({
   const model = sensorById(config.sensorId);
   const form = illustratedForm(config);
   const selected = selectedContact(config);
+  const part = selected && mk06Part(config.sensorId, selected, config.sensitivity);
   const heading = t(config.sensorId === "CUSTOM" ? "Forme souhaitée" : "Forme du contact");
   return (
     <fieldset className="mw-contact-choice" data-testid="contact-form-field">
@@ -62,11 +64,7 @@ export function ContactFormField({
           {t("Boîtier illustré")} · {sizeLabel(model)}
         </span>
       )}
-      {config.sensorId === "MK06-8" && form === "C" && (
-        <p className="t-caption">
-          {t("SPDT en taille 8. Disponibilité et brochage à confirmer avec Standex.")}
-        </p>
-      )}
+      {part && <span className="t-caption t-metric">{part.part}</span>}
     </fieldset>
   );
 }

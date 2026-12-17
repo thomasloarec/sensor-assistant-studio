@@ -162,7 +162,8 @@ const surfaceMounted = (
   contact: "A",
   note: "Enveloppe de la variante dessinée dans la fiche source ; connexions représentées de manière simplifiée. Vérifier la variante avant conception du circuit.",
 });
-export const SENSOR_CATALOG: readonly SensorModel[] = [
+/** Includes discontinued sizes for exact lookup when reopening a saved project. */
+export const SENSOR_MODELS: readonly SensorModel[] = [
   { ...surfaceMounted("MK01", 18, 3.4, 3.7, 18.8), contact: "unsupported", contactForm: "C" },
   { ...surfaceMounted("MK15", 16, 2.5, 2.5, 19.5), productFamily: "MK15" },
   { ...surfaceMounted("MK15", 16, 3.75, 2.5, 19.5), id: "MK15-NC", productFamily: "MK15", contact: "unsupported" },
@@ -361,12 +362,15 @@ export const SENSOR_CATALOG: readonly SensorModel[] = [
     note: "Schéma pédagogique uniquement : reed surmoulé de type MK15 sur circuit imprimé. Ce n’est pas une référence commandable ; les dimensions sont illustratives et aucune distance de commutation n’est validée.",
   },
 ];
+/** New searches, selections and recommendations use only the current range. */
+export const SENSOR_CATALOG = SENSOR_MODELS.filter((s) => s.id !== "MK06-10");
+export const isSelectableSensor = (id: string) => SENSOR_CATALOG.some((s) => s.id === id);
 export function sensorById(id: string): SensorModel {
-  return SENSOR_CATALOG.find((s) => s.id === id) ?? SENSOR_CATALOG.find((s) => s.id === "GENERIC")!;
+  return SENSOR_MODELS.find((s) => s.id === id) ?? SENSOR_MODELS.find((s) => s.id === "GENERIC")!;
 }
 /** Existe-t-il réellement une entrée pour cet identifiant ? Un repli silencieux sur
  * un autre capteur (MK03, GENERIC) ne doit jamais passer pour le choix du client. */
-export const isKnownSensorId = (id: string) => SENSOR_CATALOG.some((s) => s.id === id);
+export const isKnownSensorId = (id: string) => SENSOR_MODELS.some((s) => s.id === id);
 /** Cotes pédagogiques du schéma sur mesure, dérivées du reed et jamais saisies à la main.
  * Longueur du PCB = 3 × la longueur du corps ; largeur = 5 × son diamètre. */
 export function customLayout(s: SensorModel): {

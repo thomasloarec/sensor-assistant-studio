@@ -152,6 +152,7 @@ export function parseGuidedMounting(raw: unknown): GuidedMounting | null {
     [c.sensorId, c.magnetId, c.sensitivityClass, c.approachId].some((s) => !s || s.length > 64)
   )
     return null;
+  if (c.sensitivityClass === "H" && c.contactForm === undefined) return null;
   if (c.contactForm !== undefined && !supportsContact(c.sensorId, c.sensitivityClass, c.contactForm))
     return null;
   const mo = x.motion;

@@ -615,6 +615,31 @@ describe("rendu du questionnaire guidé", () => {
     expect(mk01?.textContent).not.toContain("Recommandé");
   }, 30_000);
 
+  test("MK06-8-H keeps its individual PDF and changeover in the project review", async () => {
+    setWebGLSupportForTests(false);
+    const view = renderQuestionnaire(390);
+    await reveal(view, "Détecter la fermeture du couvercle par un aimant", "Inverseur SPDT");
+    await act(async () => fireEvent.click(view.getByRole("button", { name: /Voir tous les couples possibles/ })));
+    const chosen = () => {
+      const row = view.getAllByTestId("pair-card").find(c => c.dataset.sensorId === "MK06-8");
+      if (!row) throw new Error("Missing size 8 changeover option");
+      return within(row);
+    };
+    await act(async () => fireEvent.click(chosen().getByTestId("pair-details")));
+    const body = within(document.body);
+    const files = await body.findByTestId("product-files");
+    expect(files.querySelector(".sc-file-links a[target]")?.getAttribute("href")).toBe("/datasheets/MK06-8-H.pdf");
+    await act(async () => fireEvent.click(body.getByRole("button", { name: "Utiliser ce capteur" })));
+    await act(async () => fireEvent.click(chosen().getByRole("button", { name: "Tester ce couple →" })));
+    const field = await waitFor(() => body.getByTestId("contact-form-field"), {timeout: 15_000});
+    expect(field.querySelector<HTMLInputElement>("input:checked")?.value).toBe("C");
+    expect(field.textContent).toContain("MK06-8-H");
+    await act(async () => fireEvent.click(document.querySelector<HTMLElement>('[data-tour="result"]')!));
+    await waitFor(() => expect(body.queryByTestId("result-contact")?.textContent).toContain("MK06-8-H"));
+    await act(async () => fireEvent.click(view.getByRole("button", {name:/5\. Avec Standex/})));
+    expect(view.getByTestId("review-config-contact").textContent).toContain("MK06-8-H");
+  }, 30_000);
+
   test("the workshop choice overrides an initial request and is visible in Result and With Standex", async () => {
     setWebGLSupportForTests(false);
     const view = renderQuestionnaire(390);

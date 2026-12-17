@@ -11,6 +11,7 @@ import {
 import {
   DEFAULT_WORKSHOP,
   applySensorSelection,
+  applyMk06Part,
   applyPairSelection,
   contactSelectionPatch,
   parseWorkshopConfig,
@@ -21,7 +22,12 @@ import {
   unavailableReason,
   type WorkshopConfig,
 } from "@/lib/standex/magnetic-workshop";
-import { SENSOR_CATALOG, overallEnvelope, sensorById } from "@/lib/standex/sensor-catalog";
+import {
+  SENSOR_CATALOG,
+  SENSOR_MODELS,
+  overallEnvelope,
+  sensorById,
+} from "@/lib/standex/sensor-catalog";
 import { EMPTY_CATALOG_FILTERS, filterCatalog } from "@/lib/standex/catalog-filters";
 import {
   catalogueFrame,
@@ -51,6 +57,10 @@ import { mk06ElectricalFits } from "@/lib/leadmagnet/mk06-electrical";
 import { mountingFromWorkshop, workshopPatchFromMounting } from "@/lib/standex/mounting/bridge";
 import { parseGuidedMounting } from "@/lib/standex/mounting/contract";
 import { simulateMounting } from "@/lib/standex/mounting/simulate";
+import { mk06Part, mk06Pins, MK06_PARTS } from "@/lib/standex/mk06";
+import { specificationsFor } from "@/lib/standex/sensor-specifications";
+import { thermalWarning } from "@/lib/leadmagnet/thermal-fit";
+import { pairCards } from "@/lib/leadmagnet/pair-cards";
 import { workshopGuideRange } from "@/lib/standex/workshop-guide";
 import { COFFEE_ASSEMBLY } from "@/lib/standex/machine-assembly";
 import { exportWorkshopBundle, importWorkshopBundle } from "@/lib/standex/workshop-bundle";
@@ -90,7 +100,7 @@ describe("Contact forms from local product documentation", () => {
       AB: "MK07 MK37",
       ABC: "MK02 MK03 MK04 MK05 MK11-M5 MK11-M8 MK11-P-M8 MK11-B-M6 MK13 MK14 MK21 MK21PR MK26 MK27 MK38 CUSTOM",
     };
-    expect(Object.keys(CONTACT_FORMS).sort()).toEqual(SENSOR_CATALOG.map((s) => s.id).sort());
+    expect(Object.keys(CONTACT_FORMS).sort()).toEqual(SENSOR_MODELS.map((s) => s.id).sort());
     expect(Object.values(groups).join(" ").split(" ").sort()).toEqual(
       Object.keys(CONTACT_FORMS).sort(),
     );
@@ -171,6 +181,9 @@ describe("Contact forms from local product documentation", () => {
     expect(requestedContactForm([req("24 V, 1A")])).toBeNull();
     expect(mk06ElectricalFits("MK06-8", [req("178 V, SPDT")])).toBe(false);
     expect(mk06ElectricalFits("MK06-8", [req("178 V, NO")])).toBe(true);
+    expect(mk06ElectricalFits("MK06-8", [req("MK06-8-H 178 V")])).toBe(false);
+    expect(mk06ElectricalFits("MK06-8", [req("MK06-8-B 178 V")])).toBe(true);
+    expect(mk06ElectricalFits("MK06-8", [req("MK06-8-H 12-178 V")])).toBeNull();
     expect(unavailableReason(applySensorSelection(DEFAULT_WORKSHOP, "MK01"))).not.toContain("MK02");
   });
   test("MK15 and MK24 switch together with the illustrated envelope, without moving the mechanism", () => {
@@ -377,5 +390,116 @@ describe("Project, Standex handoff and reopening", () => {
     } finally {
       clearMemoryMachineFiles();
     }
+  });
+});
+
+describe("Exact MK06 references", () => {
+  test("the B suffix is not NC and each of the six sheets has its own limits", () => {
+    expect(MK06_PARTS.map((p) => p.part)).toEqual([
+      "MK06-4-B",
+      "MK06-5-B",
+      "MK06-6-B",
+      "MK06-7-B",
+      "MK06-8-B",
+      "MK06-8-H",
+    ]);
+    const limits = [
+      [170, 0.5, 0.5],
+      [200, 0.4, 0.5],
+      [200, 0.4, 0.5],
+      [180, 0.5, 1.5],
+      [180, 0.5, 1],
+      [175, 0.5, 1],
+    ];
+    for (const [i, p] of MK06_PARTS.entries()) {
+      const c = applyMk06Part(applySensorSelection(DEFAULT_WORKSHOP, p.id), p);
+      expect(c.contactForm).toBe(p.part.endsWith("-H") ? "C" : "A");
+      expect(c.sensitivity).toBe(p.part.at(-1)!);
+      expect(contactSummary(c)).toContain(p.part);
+      expect(sensorForms(p.id)).not.toContain("B");
+      const s = specificationsFor(p.id, p)!;
+      expect(s.electrical.map((v) => [v.voltage, v.switching, v.carry])).toEqual([limits[i]]);
+      expect(s.electrical[0]!.power).toBe(10);
+      expect(thermalWarning(p.id, { min: -20, max: 85 }, p)).toBeNull();
+      expect(thermalWarning(p.id, { min: -20, max: 86 }, p)?.status).toBe("exceeded");
+      const matches = filterCatalog({ ...EMPTY_CATALOG_FILTERS, query: p.part.toLowerCase() });
+      expect(matches.filter((s) => s.sourceFile).map((s) => s.id)).toEqual([p.id]);
+    }
+    expect(mk06Part("MK06-8", "A", "C")).toBeUndefined();
+    expect(mk06Part("MK06-4", "C")).toBeUndefined();
+    expect(mk06Part("MK06-8", "B")).toBeUndefined();
+    expect(thermalWarning("MK06-8", { min: 0, max: 90 }, null)).toBeNull();
+    expect(requestedContactForm([req("MK06-8-H")])).toBe("C");
+    expect(requestedContactForm([req("MK06-8-B")])).not.toBe("B");
+    expect(suggestions("MK06-8-H").filter((s) => s.startsWith("MK06"))).toEqual(["MK06-8"]);
+  });
+  test("the size 8 changeover has its own footprint, reference and schematic", () => {
+    const no = select(applySensorSelection(DEFAULT_WORKSHOP, "MK06-8"), "A");
+    const c = select(no, "C");
+    expect(mk06Pins(sensorById(c.sensorId), "C").map((pin) => [pin.name, pin.x])).toEqual([
+      ["NO", -10.16],
+      ["NC", -7.62],
+      ["COM", 10.16],
+    ]);
+    expect(mk06Pins(sensorById(no.sensorId), "A")).toHaveLength(2);
+    expect(c.sensitivity).toBe("H");
+    expect(c.guideReference).toBeNull();
+    expect(workshopGuideRange(c)).toBeNull();
+    expect(catalogueModel(c)).toMatchObject({ family: "90", status: "analogy" });
+    expect(parseWorkshopConfig({ ...c, sensitivity: "B" })?.sensitivity).toBe("H");
+    expect(parseWorkshopConfig({ ...c, contactForm: "A" })).toBeNull();
+    expect(parseWorkshopConfig({ ...DEFAULT_WORKSHOP, sensitivity: "H" })).toBeNull();
+    expect(parseGuidedMounting(mountingFromWorkshop(c))?.couple.sensitivityClass).toBe("H");
+    expect(applyPairSelection(c, c.sensorId, "M04").sensitivity).toBe("H");
+    expect(applySensorSelection(c, "MK07").sensitivity).not.toBe("H");
+    expect(select(c, "A")).toMatchObject({ contactForm: "A", sensitivity: "B" });
+    expect(select(no, "C").magnetModel).toBe(no.magnetModel);
+    expect(() => select(c, "B")).toThrow();
+    expect(() => select(applySensorSelection(c, "MK07"), "C")).toThrow();
+  });
+  test("part codes survive project and Standex round trips without losing the saved size 10", async () => {
+    for (const c of [
+      select(applySensorSelection(DEFAULT_WORKSHOP, "MK06-8"), "A"),
+      select(applySensorSelection(DEFAULT_WORKSHOP, "MK06-8"), "C"),
+      applySensorSelection(DEFAULT_WORKSHOP, "MK06-10"),
+    ]) {
+      const d = recordClientTrace(createDossier(), c, 0.44);
+      const snapshot = await buildSnapshot({
+        dossier: d,
+        nda: INITIAL_NDA,
+        consents: [],
+        reviewAcknowledged: false,
+        additionalConstraints: "",
+      });
+      const ref = c.sensorId === "MK06-10" ? null : "MK06-8-" + c.sensitivity;
+      if (ref) {
+        expect(technicalSummary(d)).toContain(ref);
+        expect(englishReportBody(snapshot.dto, { revision: 1 })).toContain(ref);
+        expect(
+          projectReportSections(d)
+            .flatMap((s) => s.entries)
+            .some((e) => e.value.includes(ref)),
+        ).toBe(true);
+      }
+      for (const restored of [
+        parseServerSnapshot(snapshot.dto),
+        parseDossierExport(buildDossierExport(d)),
+      ]) {
+        if (!restored.ok) throw new Error("Cannot reopen " + c.sensorId);
+        expect(restored.dossier.selectedSensorId).toBe(c.sensorId);
+        expect(restored.dossier.workshop?.sensorId).toBe(c.sensorId);
+        expect(restored.dossier.workshop?.contactForm).toBe(c.contactForm);
+        expect(restored.dossier.workshop?.sensitivity).toBe(c.sensitivity);
+        expect(currentClientTrace(restored.dossier)?.indicative?.progress).toBe(0.44);
+      }
+    }
+    const legacy = { ...DEFAULT_WORKSHOP, sensorId: "MK06-10", contactForm: undefined };
+    expect(selectedContact(parseWorkshopConfig(legacy)!)).toBe("A");
+    expect(sensorById("MK06-10").body[0]).toBe(28.5);
+    expect(suggestions("NO", "MK06-10")).not.toContain("MK06-10");
+    expect(
+      filterCatalog({ ...EMPTY_CATALOG_FILTERS, query: "MK06-10" }).filter((s) => s.sourceFile),
+    ).toEqual([]);
+    expect(pairCards(["MK06-10", "MK06-8"]).map((p) => p.sensorId)).toEqual(["MK06-8"]);
   });
 });

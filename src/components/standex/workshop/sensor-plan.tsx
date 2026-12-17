@@ -1,4 +1,5 @@
 import { type ContactForm, customContactPads, sensorForms, wireLanes } from "@/lib/standex/contact-forms";
+import { mk06Pins } from "@/lib/standex/mk06";
 import { changeoverBlades } from "@/lib/standex/changeover-contacts";
 import { insertionParts } from '@/lib/standex/insertion-profile';
 import { cableConstruction } from "@/lib/leadmagnet/product-presentation";
@@ -20,14 +21,17 @@ export function SensorPlan({
   contact = form === "B" ? "closed" : "open",
   xray = true,
   showCable = true,
+  front = false,
 }: {
   model: SensorModel;
   form?: ContactForm;
   contact?: Contact;
   xray?: boolean;
   showCable?: boolean;
+  front?: boolean;
 }) {
-  const [l, , w] = model.body,
+  const [l, height, width] = model.body,
+    w = front ? height : width,
     length = bladeLength(model),
     z = bladeOffsetZ(model);
   const closed = contact === "closed",
@@ -94,7 +98,12 @@ export function SensorPlan({
   return (
     <g>
       {electrical && model.shape === "smd" ? (
-        model.productFamily !== "MK06" && smdTabs(model).map(({side, z, width}, i) => (
+        model.productFamily === "MK06" ? (
+          front && mk06Pins(model, form).map(pin => (
+            <rect key={pin.name} data-pin={pin.name} x={pin.x - pin.diameter / 2}
+              y={w / 2} width={pin.diameter} height={pin.length} fill="var(--standex-blue)" />
+          ))
+        ) : smdTabs(model).map(({side, z, width}, i) => (
           <rect
             key={i}
             x={side < 0 ? -(model.terminalSpan ?? l) / 2 : l / 2 - 0.4}

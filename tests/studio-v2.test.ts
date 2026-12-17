@@ -91,7 +91,7 @@ test("T2.4/T6.5 removing actual published data removes all product results inclu
       true,
     );
     const solutions = exploreSolutions(need, "D1", domain);
-    expect(solutions).toHaveLength(37);
+    expect(solutions).toHaveLength(36);
     expect(
       solutions.every(
         (s) => s.reference.verdict === "unavailable" && s.physical.verdict === "unavailable",
@@ -109,9 +109,9 @@ test("T6 expanded catalogue retains four MK03 classes and refuses physical predi
   // MK07 adds one uncharacterized housing; no published switching row is invented.
   // Five MK06 size variants add uncharacterized entries, without invented registry rows.
   // MK15 and MK24 add distinct NC envelopes, without borrowing NO distances.
-  expect(rows).toHaveLength(81);
-  expect(new Set(rows.map((r) => r.id)).size).toBe(81);
-  expect(new Set(rows.map((r) => r.sensorFamily)).size).toBe(37);
+  expect(rows).toHaveLength(80);
+  expect(new Set(rows.map((r) => r.id)).size).toBe(80);
+  expect(new Set(rows.map((r) => r.sensorFamily)).size).toBe(36);
   expect(
     new Set(rows.filter((r) => r.sensorFamily === "MK03").map((r) => r.sensitivityClass)).size,
   ).toBe(4);

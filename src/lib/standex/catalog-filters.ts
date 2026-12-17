@@ -1,3 +1,4 @@
+import { mk06Query } from "./mk06";
 import { type ContactForm, contactLabel, sensorForms } from "./contact-forms";
 import { t } from "@/lib/i18n/core";
 import {
@@ -86,6 +87,7 @@ export function catalogContactFilter(query: string): ContactForm | undefined {
 export function filterCatalog(f: CatalogFilters): SensorModel[] {
   const needle = f.query.trim().toLocaleLowerCase();
   const form = catalogContactFilter(needle);
+  const part = mk06Query(needle);
   return SENSOR_CATALOG.filter((s) => {
     if (s.id === CUSTOM_SENSOR_ID) return true;
     const [length, height, width] = overallEnvelope(s);
@@ -106,7 +108,7 @@ export function filterCatalog(f: CatalogFilters): SensorModel[] {
       withinLimit(length, f.maxLength) &&
       withinLimit(width, f.maxWidth) &&
       withinLimit(height, f.maxHeight) &&
-      (form ? forms.includes(form) : haystack.includes(needle))
+      (part ? s.id === part.id : form ? forms.includes(form) : haystack.includes(needle))
     );
   });
 }

@@ -125,6 +125,7 @@ import {
   magnetSize,
   distanceBasis,
   isFictitiousSensor,
+  applyMk06Part,
   applySensorSelection,
   workshopPair,
 } from "@/lib/standex/magnetic-workshop";
@@ -170,6 +171,7 @@ import SensorCatalog from "./sensor-catalog";
 import ContactIndicator from "./contact-indicator";
 import ContactCircuit from "./contact-circuit";
 import { SensorPlan } from "./sensor-plan";
+import { mk06Part, partPdf, type Mk06Part } from "@/lib/standex/mk06";
 import { sensorById, sizeLabel, sensorSource } from "@/lib/standex/sensor-catalog";
 import { partEnvelopes, reedObstaclesAt, pedagogicalTimelineKey } from "@/lib/standex/pedagogical-envelopes";
 import { onlyModelOrientationChanged, withoutModelOrientation } from "@/lib/standex/model-orientation";
@@ -480,6 +482,7 @@ export default function MagneticWorkshop({
   // Circuit de principe : même instant et même moteur que le bandeau ; jamais le calcul binaire historique.
   const detectedContact = illustrativeContact(placement,layerClassName);
   const contactForm = illustratedForm(config);
+  const part = mk06Part(config.sensorId, contactForm, config.sensitivity);
   const circuitContact = electricalContact(contactForm, detectedContact);
   /** Vitesse de lecture. Par défaut un aller-retour dure 6 s : la lecture
    * ralentie reste disponible dans les réglages avancés, elle ne disparaît pas. */
@@ -1256,8 +1259,8 @@ export default function MagneticWorkshop({
   }
   /** Sélection réelle d'un capteur : une seule logique centrale, partagée avec
    * l'espace de conception. */
-  function selectSensor(sensorId: string) {
-    const next=applySensorSelection(config,sensorId);
+  function selectSensor(sensorId: string, part?: Mk06Part) {
+    const next = applyMk06Part(applySensorSelection(config, sensorId), part);
     update(catalogue&&!config.machine?{...next,...discoveryPatch(next,{motion:'approach'})}:next);
   }
 
@@ -1787,7 +1790,7 @@ export default function MagneticWorkshop({
             {t("Voir les capteurs")}
           </button>
           {sensorSource(sensor) && (
-            <a href={sensorSource(sensor)!} target="_blank" rel="noreferrer">
+            <a href={part ? partPdf(part) : sensorSource(sensor)!} target="_blank" rel="noreferrer">
               {t("Voir la fiche et le plan Standex ↗")}
             </a>
           )}
@@ -2440,6 +2443,7 @@ export default function MagneticWorkshop({
           sensorId={sensor.id}
           contact={sample.contact}
           form={contactForm}
+          sensitivity={config.sensitivity}
           onClose={() => setProductCard(false)}
         />
       )}
@@ -2975,9 +2979,10 @@ export default function MagneticWorkshop({
         <SensorCatalog
           selected={config.sensorId}
           selectedForm={contactForm}
+          selectedSensitivity={config.sensitivity}
           onClose={() => setCatalogOpen(false)}
-          onSelect={(sensorId) => {
-            selectSensor(sensorId);
+          onSelect={(sensorId, choice) => {
+            selectSensor(sensorId, choice);
             setCatalogOpen(false);
             setField(false);
           }}

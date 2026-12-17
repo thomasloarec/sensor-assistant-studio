@@ -1,3 +1,4 @@
+import { mk06Part } from "@/lib/standex/mk06";
 import { t } from "@/lib/i18n/core";
 import { contactLabel, productForms } from "@/lib/standex/contact-forms";
 
@@ -11,19 +12,16 @@ export function ContactOptions({
   grouped?: boolean;
 }) {
   const family = grouped && sensorId.startsWith("MK06-");
+  const changeover = mk06Part(family ? "MK06-8" : sensorId, "C");
   return (
     <span className="block space-y-1" data-testid="contact-options">
       {productForms(family ? "MK06-8" : sensorId).map((form) => (
         <span key={form} className="block t-caption" data-form={form}>
           {contactLabel(form, t)}
+          {changeover && form === "C" && <> · {changeover.part}</>}
           {family && form === "C" && <> · {t("Taille 8 uniquement")}</>}
         </span>
       ))}
-      {(family || sensorId === "MK06-8") && (
-        <span className="block t-caption">
-          {t("SPDT en taille 8. Disponibilité et brochage à confirmer avec Standex.")}
-        </span>
-      )}
     </span>
   );
 }

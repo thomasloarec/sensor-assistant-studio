@@ -705,8 +705,8 @@ Une seule commande de barre est montée à la fois lors d’un redimensionnement
 le guide Essai conserve son accès supplémentaire.
 Le témoin de calcul se trouve à 8 px du bord supérieur de la scène.
 Le sélecteur 3D/coupe est masqué uniquement dans l’atelier ; les outils de coupe
-restent disponibles aux autres consommateurs. La fiche MK06 regroupe les six
-tailles dans un champ rempli, avec dimensions et caractéristiques mises à jour
+restent disponibles aux autres consommateurs. La fiche MK06 regroupe les cinq
+tailles actives dans un champ rempli, avec dimensions et caractéristiques mises à jour
 ensemble. Les badges techniques répétitifs ont été retirés de la grille catalogue.
 
 Référence contraignante. Les règles opérationnelles condensées sont dans
@@ -1417,6 +1417,23 @@ vignettes du catalogue, des suggestions et du résultat, la vue 2D et le rendu
 afin de ne jamais réutiliser un dessin à deux fils pour un inverseur.
 
 Voir [l’audit des fiches et les exceptions](audit-formes-contact.md).
+
+### Téléchargements des fiches produit et références MK06 — 17 décembre 2026
+
+Deux liens compacts avec pictogrammes permettent de télécharger le STEP simplifié
+et de consulter la fiche PDF. Ils restent au-dessus de l’action « Utiliser ce
+capteur ». Un bouton d’information déplie les limites du STEP, les révisions et
+les éventuelles sources complémentaires. Il est utilisable au clavier et au
+toucher. La ligne utilise les jetons existants de légende, de contraste et de
+focus. Les cibles mesurent au moins 44 px. Quand le panneau offre au plus
+300 px, les libellés visuels se limitent à STEP et PDF. Les noms accessibles
+restent complets.
+
+La taille MK06 et, pour la taille 8, la forme du contact pilotent la vue de
+face, le brochage, les caractéristiques et les deux fichiers. Les cinq fiches
+NO portent le suffixe de sensibilité B. La fiche SPDT porte la référence
+MK06-8-H. Pour une autre sensibilité NO, la fiche de série est proposée en
+premier. La taille 10 reste consultable dans les anciens dossiers.
 
 ### Passage latéral Custom — 30 octobre 2026
 

@@ -1,5 +1,6 @@
 import { type ContactForm, customContactPads, illustratedForm, sensorForms, wireLanes } from "@/lib/standex/contact-forms";
 import { SceneReady } from "./scene-ready";
+import { mk06Pins } from "@/lib/standex/mk06";
 import { changeoverBlades } from "@/lib/standex/changeover-contacts";
 import { insertionParts } from '@/lib/standex/insertion-profile';
 import { cableConstruction } from "@/lib/leadmagnet/product-presentation";
@@ -374,10 +375,9 @@ function StandardBody({
         </mesh>
       )}
       {electrical && model.productFamily === "MK06" ? (
-        // The size 8 drawing only specifies the NO pins. Do not invent an SPDT footprint.
-        form !== "C" && [-1, 1].map((sign) => (
-          <mesh key={sign} position={[sign * (model.pinPitch ?? 10.16)/2, -h / 2 - (model.pinLength ?? 2.9)/2, 0]}>
-            <cylinderGeometry args={[(model.pinDiameter ?? .3)/2,(model.pinDiameter ?? .3)/2,model.pinLength ?? 2.9,12]} />
+        mk06Pins(model, form).map(({ name, x, length, diameter }) => (
+          <mesh key={name} name={name} position={[x, -(h + length) / 2, 0]}>
+            <cylinderGeometry args={[diameter / 2, diameter / 2, length, 12]} />
             <meshStandardMaterial color="#a7b5bd" metalness={0.8} roughness={0.25} />
           </mesh>
         ))

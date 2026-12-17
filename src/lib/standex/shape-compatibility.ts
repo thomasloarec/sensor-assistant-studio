@@ -26,7 +26,7 @@
  * prétendre être actives. Aucune valeur n'est convertie d'une forme à l'autre.
  */
 import { BARE_MAGNETS, packagedMagnet } from "./magnet-catalog";
-import { SENSOR_CATALOG, type SensorShape } from "./sensor-catalog";
+import { SENSOR_MODELS, type SensorShape } from "./sensor-catalog";
 
 /** Classe de forme partagée par un capteur et son aimant. */
 export type ShapeClass = "tubular" | "block";
@@ -45,7 +45,7 @@ export function shapeClassOfSensorShape(shape: SensorShape): ShapeClass {
 
 /** Classe de forme d'un capteur du catalogue, ou `null` s'il est inconnu. */
 export function sensorShapeClass(sensorId: string): ShapeClass | null {
-  const shape = SENSOR_CATALOG.find((s) => s.id === sensorId)?.shape;
+  const shape = SENSOR_MODELS.find((s) => s.id === sensorId)?.shape;
   return shape ? shapeClassOfSensorShape(shape) : null;
 }
 

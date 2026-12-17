@@ -6,7 +6,7 @@
 
 La recherche s’appuyait sur la géométrie, le montage et les caractéristiques électriques sans vérifier la fonction du contact. Le catalogue utilisait surtout un indicateur d’éligibilité au calcul. L’atelier traitait l’inverseur comme un cas propre au MK01. Le projet ne disposait pas d’un choix de forme indépendant de la sensibilité magnétique.
 
-Les 29 fiches MK de [public/datasheets](../public/datasheets) ont été relues, y compris les plans et les tableaux en image. Elles couvrent 37 configurations géométriques après ajout des deux boîtiers NC. Les dessins de connexion, les codes de modèle et les tableaux de commande propres à chaque taille priment sur un glossaire générique A/B/C ou sur une courbe d’endurance commune. La lettre d’une **classe de sensibilité** ne détermine jamais la forme du contact.
+Les 29 fiches MK initiales et les six fiches individuelles MK06 de [public/datasheets](../public/datasheets) ont été relues, y compris les plans et les tableaux en image. Le catalogue actif couvre 36 configurations commerciales et 69 combinaisons de capteur et de forme. La taille 10 du MK06 reste lisible pour les projets existants. Les dessins de connexion, les codes de modèle et les tableaux de commande propres à chaque taille priment sur un glossaire générique A/B/C ou sur une courbe d’endurance commune. La lettre d’une **classe de sensibilité** ne détermine jamais la forme du contact.
 
 | Forme | Désignation | Au repos | À la détection |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ Les liens pointent sur les PDF conservés avec le logiciel. La colonne « Formes
 | [MK01](../public/datasheets/MK01.pdf) | **C uniquement** | Règle produit confirmée pour Sensor Studio. Montage à trois bornes p. 2, modèle 90 uniquement. Voir la divergence ci-dessous. |
 | [MK02](../public/datasheets/MK02.pdf) | A, B, C | Tableau de commande p. 1. Détecteur de métal ferreux avec aimant intégré. L’activation par aimant externe reste hors modèle. |
 | [MK03](../public/datasheets/MK03.pdf), [MK04](../public/datasheets/MK04.pdf), [MK05](../public/datasheets/MK05.pdf) | A, B, C | Tableau de commande p. 1 de chaque fiche. |
-| [MK06](../public/datasheets/MK06.pdf) | A pour les tailles 4, 5, 6, 7, 8 et 10. C pour la taille 8 uniquement. | Modèle 90 en taille 8 p. 1, classes H/I/K associées à C p. 2 et 1C90 p. 3. Brochage et disponibilité à confirmer. |
+| [MK06](../public/datasheets/MK06.pdf) | A pour les tailles 4, 5, 6, 7 et 8. C pour la taille 8 uniquement. | La fiche individuelle du MK06-8-H confirme le modèle 90, l’inverseur et le brochage. Voir le relevé ci-dessous. |
 | [MK07](../public/datasheets/MK07.pdf) | A, B | Tableau de commande p. 1. L’essai du 1C90 p. 3 ne suffit pas pour ajouter C. |
 | MK11 [inox](../public/datasheets/MK11-Stainless.pdf), [plastique](../public/datasheets/MK11-Plastic.pdf), [laiton](../public/datasheets/MK11-Brass.pdf) | A, B, C | Tableau de commande p. 1 de chaque fiche. Variantes inox M5 et M8, plastique M8 et laiton M6. |
 | [MK13](../public/datasheets/MK13.pdf), [MK14](../public/datasheets/MK14.pdf) | A, B, C | Tableau de commande p. 1. |
@@ -42,11 +42,26 @@ Les liens pointent sur les PDF conservés avec le logiciel. La colonne « Formes
 | [MK37](../public/datasheets/MK37.pdf) | A, B | Modèles 1A et 1B p. 1, lus sur le plan. |
 | [MK38](../public/datasheets/MK38.pdf) | A, B, C | Modèles 1A66B et 1A85C pour A, 1B90C pour B, 1C90C pour C, p. 1. |
 
+## Références individuelles MK06
+
+Le nombre entre les deux tirets indique la taille. Pour le NO, B désigne la sensibilité magnétique. Les autres sensibilités NO restent disponibles avec la fiche de série. La référence SPDT proposée est MK06-8-H. Le schéma de face, broches vers le bas, montre de gauche à droite NO, NC, COM. L’écart entre NO et NC est de 2,54 mm et celui entre NO et COM de 20,32 mm. Le modèle 3D, la vue de face et les STEP simplifiés utilisent les mêmes positions nominales.
+
+| Fiche, page 1 | Forme | Broches | Entraxe extérieur | Tension commutée max. | Courant commuté max. | Courant traversant max. |
+| --- | --- | --- | --- | --- | --- | --- |
+| [MK06-4-B](../public/datasheets/MK06-4-B.pdf) | A | 2 | 10,16 mm | 170 V | 0,5 A | 0,5 A |
+| [MK06-5-B](../public/datasheets/MK06-5-B.pdf) | A | 2 | 12,70 mm | 200 V | 0,4 A | 0,5 A |
+| [MK06-6-B](../public/datasheets/MK06-6-B.pdf) | A | 2 | 15,24 mm | 200 V | 0,4 A | 0,5 A |
+| [MK06-7-B](../public/datasheets/MK06-7-B.pdf) | A | 2 | 17,78 mm | 180 V | 0,5 A | 1,5 A |
+| [MK06-8-B](../public/datasheets/MK06-8-B.pdf) | A | 2 | 20,32 mm | 180 V | 0,5 A | 1 A |
+| [MK06-8-H](../public/datasheets/MK06-8-H.pdf) | C | 3 | 20,32 mm | 175 V | 0,5 A | 1 A |
+
+Les six fiches indiquent 10 W maximum et une température ambiante de −20 à +85 °C. Respecter les limites simultanément. La fiche de gamme indique +130 °C et 1,25 A de courant traversant pour le modèle 66. Les données individuelles priment pour les six références décrites ici. La fiche de série reste la source pour les autres sensibilités. La classe H correspond à l’intervalle de 15 à 20 AT dans le glossaire de gamme, p. 2. Les distances du NO ne sont jamais reprises pour le SPDT.
+
 ## Divergences et limites
 
 - **MK01**. La fiche locale mentionne plusieurs modèles et la [page de série Standex](https://standexdetect.com/products/reed-switches/mk01/) décrit une offre plus large. La consigne produit du 17 décembre 2026 fixe la gamme de Sensor Studio à C uniquement, y compris à la reprise d’un dossier. Les caractéristiques du modèle 66 ont été écartées pour ce produit.
-- **MK06**. La [page de série Standex](https://standexdetect.com/products/reed-switches/mk06/) indique 1A. La possibilité SPDT en taille 8 est issue du PDF du projet. Elle est signalée comme restant à confirmer. Le plan du modèle NO ne permet pas de déduire le brochage de l’inverseur.
-- **MK07**. La [page publique](https://standexdetect.com/products/sensors/proximity-sensors/mk07) inclut aussi C. Le périmètre retenu suit le tableau de commande du projet, A et B.
+- La [page de série MK06](https://standexdetect.com/products/reed-switches/mk06/) mentionne le NO. Le dessin du [MK06-8-H](../public/datasheets/MK06-8-H.pdf) établit directement la forme C. La taille 10 est conservée à la réouverture et écartée des nouvelles sélections.
+- Pour le MK07, la [page publique](https://standexdetect.com/products/sensors/proximity-sensors/mk07) inclut aussi C. Le périmètre confirmé suit le tableau de commande du projet, A et B uniquement.
 - **MK15 et MK24**. Les dessins établissent deux enveloppes. Les pages de série [MK15](https://standexdetect.com/products/reed-switches/mk15/) et [MK24](https://standexdetect.com/products/reed-switches/mk24/) confirment A et B. Les limites électriques propres à B ne sont pas établies par ces fiches. Elles restent à confirmer. Les identifiants internes `MK15-NC` et `MK24-B-J` servent à distinguer les géométries, sans valeur de référence de commande.
 - **Reed pédagogique et sur mesure**. Ces deux éléments sans fiche commerciale servent respectivement à illustrer A et à exprimer un souhait A, B ou C. Aucun résultat de qualification n’en est déduit.
 

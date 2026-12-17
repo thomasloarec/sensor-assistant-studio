@@ -2,6 +2,7 @@ import {
   type ContactForm, contactSummary, electricalContact, illustratedForm, sensorForForm,
   sensorForms, supportsContact, switchModelFor, switchModelForm,
 } from "./contact-forms";
+import type { Mk06Part } from "./mk06";
 import { housingYawDeg, transverseApproach, workshopHousingYawDeg } from "./housing-pose";
 import { BARE_MAGNETS, PACKAGED_MAGNET_IDS } from "./magnet-catalog";
 import { pairedMagnetModel } from "./paired-magnets";
@@ -11,7 +12,6 @@ import { isShapeIncompatible } from "./shape-compatibility";
  * Reference distances are typical published values; education is NOT a product model.
  */
 import {
-  SENSOR_CATALOG,
   isKnownSensorId,
   sensorById,
   sizeLabel,
@@ -209,9 +209,18 @@ export function parseWorkshopConfig(value: unknown): WorkshopConfig | null {
   }
   if (typeof x["sensorId"] !== "string" || !isKnownSensorId(x["sensorId"])) return null;
   if (typeof x["sensitivity"] !== "string") return null;
+  let sensitivity = x["sensitivity"];
   if (x["contactForm"] === undefined)
-    x["contactForm"] = switchModelForm(x["sensorId"], x["sensitivity"]);
-  if (x["contactForm"] !== null && !supportsContact(x["sensorId"], x["sensitivity"], x["contactForm"]))
+    x["contactForm"] = switchModelForm(x["sensorId"], sensitivity);
+  // Early workshop files saved the illustrative class separately from the SPDT
+  // choice. Only the MK06-8 changeover has the H suffix in the current range.
+  if (x["sensorId"] === "MK06-8" && x["contactForm"] === "C" && /^[A-FH]$/.test(sensitivity)) {
+    sensitivity = "H";
+    x["sensitivity"] = sensitivity;
+    x["guideReference"] = null;
+  }
+  if (sensitivity === "H" && x["contactForm"] === null) return null;
+  if (x["contactForm"] !== null && !supportsContact(x["sensorId"], sensitivity, x["contactForm"]))
     return null;
   // V1/V2 did not save a magnet choice: preserve their historical generated
   // default. V3 stores an explicit choice and must never replace it by shape.
@@ -223,7 +232,7 @@ export function parseWorkshopConfig(value: unknown): WorkshopConfig | null {
     mode: ["reference", "education"],
     // La colonne publiée acceptée : classes Academy A–E, plus tout libellé
     // réellement présent au registre (modèles de contact des fiches produit).
-    sensitivity: PUBLISHED_CLASS_VALUES,
+    sensitivity: x["sensorId"] === "MK06-8" && x["contactForm"] === "C" ? ["H"] : PUBLISHED_CLASS_VALUES,
     geometry: ["D1", "D3", "F1"],
 
     motion: ["approach", "slide", "pivot"],
@@ -279,20 +288,29 @@ export function parseWorkshopConfig(value: unknown): WorkshopConfig | null {
 }
 
 export { documentedMagnetAngleDeg };
-/** Changing the contact must preserve pose, magnet, assembly, playback and AT class.
- * Only the two dimensioned packages and the published switch codes depend on it. */
+/** Changing the contact preserves pose, magnet, assembly, playback and independent
+ * AT classes. The MK06-8-H and published switch codes depend on the chosen form. */
 export function contactSelectionPatch(c: WorkshopConfig, contactForm: ContactForm): Partial<WorkshopConfig> {
   const sensorId = sensorForForm(c.sensorId, contactForm);
   if (!sensorId) throw new RangeError("Forme de contact incompatible");
   const model = switchModelFor(sensorId, contactForm, c.sensitivity);
+  const sensitivity = sensorId === "MK06-8" && contactForm === "C" ? "H"
+    : c.sensitivity === "H" ? DEFAULT_WORKSHOP.sensitivity : model ?? c.sensitivity;
   return {
     contactForm,
     ...(sensorId !== c.sensorId ? { sensorId } : {}),
     guideReference: contactForm === "A"
-      ? guideReferenceForClass(sensorId, c.magnetModel, c.geometry, c.sensitivity, c.guideReference)
+      ? guideReferenceForClass(sensorId, c.magnetModel, c.geometry, sensitivity, c.guideReference)
       : null,
-    ...(model && model !== c.sensitivity ? { sensitivity: model } : {}),
+    ...(sensitivity !== c.sensitivity ? { sensitivity } : {}),
   };
+}
+
+/** A click on a specific part must select the reference shown next to its PDF. */
+export function applyMk06Part(c: WorkshopConfig, part?: Mk06Part): WorkshopConfig {
+  if (!part || c.sensorId !== part.id) return c;
+  const base = { ...c, sensitivity: part.form === "C" ? "H" : "B" };
+  return { ...base, ...contactSelectionPatch(base, part.form) };
 }
 
 /** Angle normalisé dans (-180, 180]. */
@@ -382,10 +400,11 @@ export function applyPairSelection(
   const sameSensor = sensorId === c.sensorId;
   const contactForm = forms.length === 1 ? forms[0]! : sameSensor ? c.contactForm ?? null : null;
   // Do not carry a different product's switch code into another family.
-  const previous = !sameSensor && /^1[ABC]/.test(c.sensitivity) ? DEFAULT_WORKSHOP.sensitivity : c.sensitivity;
+  const previous = !sameSensor && (c.sensitivity === "H" || /^1[ABC]/.test(c.sensitivity)) ? DEFAULT_WORKSHOP.sensitivity : c.sensitivity;
   const keptModel = sameSensor && (contactForm || switchModelForm(sensorId, previous))
     ? switchModelFor(sensorId, illustratedForm(c), previous) : null;
-  const sensitivity = keptModel ?? (classes.length && !classes.includes(previous) ? classes[0]! : previous);
+  const sensitivity = sensorId === "MK06-8" && contactForm === "C" ? "H"
+    : keptModel ?? (classes.length && !classes.includes(previous) ? classes[0]! : previous);
   const approaches = approachChoicesFor(sensorId, magnetModel);
   let geometry =
     approaches.length && !approaches.includes(c.geometry) ? approaches[0]! : c.geometry;

@@ -23,7 +23,8 @@ export function ClientPedagogicalControls({config,update,onCatalog,approachContr
   // choice: the current model has no threshold for it. Contact names stay unranked.
   const form = illustratedForm(config);
   const sensitivityLabel = t(form === 'A' ? 'Sensibilité magnétique' : 'Sensibilité de l’illustration');
-  const available=catalogueClasses(config.sensorId,config.magnetModel,publishedClasses(config.sensorId,config.magnetModel))
+  // The documented changeover is MK06-8-H. Never offer an NO class on that part.
+  const available = config.sensorId === "MK06-8" && form === "C" ? [] : catalogueClasses(config.sensorId,config.magnetModel,publishedClasses(config.sensorId,config.magnetModel))
     .filter(value => {
       const modelForm = switchModelForm(config.sensorId, value);
       if (modelForm) return modelForm === form;

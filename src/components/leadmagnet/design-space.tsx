@@ -246,7 +246,8 @@ import {
   terminationFromHousing,
 } from "@/lib/leadmagnet/connector-library";
 import { routeSamples, SEARCH_LINK_DISCLAIMER } from "@/lib/leadmagnet/samples";
-import { DEFAULT_WORKSHOP, applyPairSelection, contactSelectionPatch, parseWorkshopConfig } from "@/lib/standex/magnetic-workshop";
+import { mk06Part, type Mk06Part } from "@/lib/standex/mk06";
+import { DEFAULT_WORKSHOP, applyMk06Part, applyPairSelection, contactSelectionPatch, parseWorkshopConfig } from "@/lib/standex/magnetic-workshop";
 import { reviewIllustrativeNote } from "@/lib/standex/workshop-guide";
 import type { WorkshopConfig } from "@/lib/standex/magnetic-workshop";
 import { ProjectContextFields } from "./project-context-fields";
@@ -2518,7 +2519,7 @@ export function DesignSpace({
 
   /** Choisir un capteur = une présélection de GAMME, jamais une commande ni une
    * validation R&D. La délégation à Standex est levée par ce choix explicite. */
-  const chooseSensor = (id: string, name: string, magnetId?: string) => {
+  const chooseSensor = (id: string, name: string, magnetId?: string, part?: Mk06Part) => {
     // Tant qu'un point de compatibilité reste ouvert, aucune sélection de
     // produit n'est enregistrée : on ouvre la réponse à revoir. Sans cela, un
     // capteur choisi resterait affiché comme retenu pour un besoin incohérent.
@@ -2532,13 +2533,10 @@ export function DesignSpace({
     // La présélection du capteur aligne le reste de l'atelier sans l'écraser.
     // MAIS un couple demandé explicitement (« Tester ce couple ») impose son
     // aimant : sinon l'atelier ouvrirait un autre duo que celui de la carte.
-    applyWorkshopConfig(
-      magnetId
-        ? { ...aligned, magnetModel: magnetId }
-        : dossier.workshop
-          ? { ...aligned, magnetModel: base.magnetModel }
-          : aligned,
-    );
+    const configured = magnetId
+      ? { ...aligned, magnetModel: magnetId }
+      : dossier.workshop ? { ...aligned, magnetModel: base.magnetModel } : aligned;
+    applyWorkshopConfig(applyMk06Part(configured, part));
     setWorkshopEpoch((e) => e + 1);
 
     setDossier((d) => ({
@@ -2799,6 +2797,8 @@ export function DesignSpace({
     const forms = sensorForms(id);
     return current ?? (requestedForm && forms.includes(requestedForm) ? requestedForm : forms[0] ?? "A");
   };
+  const previewSensitivity = (id: string) =>
+    dossier.workshop?.sensorId === id ? dossier.workshop.sensitivity : undefined;
   const pairCardView = (card: PairCard, index: number, compact = false) => {
     const chosen = dossier.selectedSensorId === card.sensorId;
     const candidate = candidateRows.find(r => r.candidate.id === card.sensorId)?.candidate;
@@ -2811,7 +2811,7 @@ export function DesignSpace({
       ...answerFilters.filter(f => originalBlocked.includes(f.id)).map(fl),
       ...shownFilters.filter(f => activeBlocked.includes(f.id)).map(fl),
     ])];
-    const thermal = card.sensorId === CUSTOM_SENSOR_ID ? null : thermalWarning(card.sensorId, fit.sensorSiteC);
+    const thermal = card.sensorId === CUSTOM_SENSOR_ID ? null : thermalWarning(card.sensorId, fit.sensorSiteC, mk06Part(card.sensorId, form, previewSensitivity(card.sensorId)) ?? null);
     const gapWarning = card.sensorId === CUSTOM_SENSOR_ID || form !== "A" ? null : pairGapWarning(fit.gapsMm ?? [], card.guideToMm ?? card.maxPullInMm);
     const recommendable = form === "A" && !incompatibleContact && card.sensorId !== CUSTOM_SENSOR_ID && !fit.explorationOnly && !thermal && !gapWarning && !fit.validationPoints.length && !compromises.length && !candidate?.electricalIncompatible;
     return (
@@ -5269,10 +5269,11 @@ export function DesignSpace({
         <SensorCard
           sensorId={detailSensorId}
           form={previewForm(detailSensorId)}
+          sensitivity={previewSensitivity(detailSensorId)}
           requestedRangeC={fit.sensorSiteC}
           onClose={() => setDetailSensorId(null)}
-          onSelect={(id) => {
-            chooseSensor(id, t(sensorById(id).name));
+          onSelect={(id, part) => {
+            chooseSensor(id, t(sensorById(id).name), undefined, part);
             setDetailSensorId(null);
           }}
         />
@@ -5290,9 +5291,11 @@ export function DesignSpace({
             inline
             selected={dossier.selectedSensorId ?? dossier.workshopSensorId ?? ""}
             selectedForm={previewForm(dossier.selectedSensorId ?? dossier.workshopSensorId ?? "")}
+            selectedSensitivity={previewSensitivity(dossier.selectedSensorId ?? dossier.workshopSensorId ?? "")}
             onClose={() => setCatalogOpen(false)}
-            onSelect={(id) => {
-              setDossier((d) => ({
+            onSelect={(id, part) => {
+              if (part) chooseSensor(id, part.part, undefined, part);
+              else setDossier((d) => ({
                 ...d,
                 selectedSensorId: id,
                 sensorSyncConfirmed: d.workshopSensorId === id,

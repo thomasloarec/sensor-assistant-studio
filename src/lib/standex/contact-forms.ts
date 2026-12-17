@@ -1,3 +1,5 @@
+import { mk06Part } from "./mk06";
+
 /** Physical contact options. Source by reference and exceptions in docs/audit-formes-contact.md.
  * Independent of magnetic sensitivity (e.g. class B), reference distances and guide codes.
  * MK15-NC and MK24-B-J are internal geometry IDs, never ordering codes. */
@@ -106,6 +108,8 @@ export function supportsContact(
   form: unknown,
 ): form is ContactForm {
   if (!sensorForms(id).some((value) => value === form)) return false;
+  if (sensitivity === "H" || (id === "MK06-8" && form === "C"))
+    return id === "MK06-8" && form === "C" && sensitivity === "H";
   const model = switchModelForm(id, sensitivity);
   return model ? model === form : !/^1[ABC]/.test(sensitivity);
 }
@@ -127,13 +131,15 @@ export function selectedContact(c: Selection): ContactForm | null {
 }
 export const illustratedForm = (c: Selection): ContactForm => selectedContact(c) ?? "A";
 export function sensitivityLabel(c: Selection): string {
+  if (c.sensorId === "MK06-8" && c.sensitivity === "H") return "Code de la variante";
   if (switchModelForm(c.sensorId, c.sensitivity)) return "Modèle du contact";
   return illustratedForm(c) === "A" ? "Classe de sensibilité" : "Sensibilité de l’illustration";
 }
 export function contactSummary(c: Selection, tr: Translate = original): string {
   const form = selectedContact(c);
+  const ref = form && mk06Part(c.sensorId, form, c.sensitivity);
   return form
-    ? contactLabel(form, tr)
+    ? contactLabel(form, tr) + (ref ? " · " + ref.part : "")
     : tr("À préciser") +
         " · " +
         sensorForms(c.sensorId)

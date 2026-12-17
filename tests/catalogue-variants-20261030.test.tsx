@@ -26,11 +26,11 @@ function crossings(c:typeof DEFAULT_WORKSHOP){
  for(let i=0;i<=500;i++){const e=cataloguePlacement(c,catalogueFrame(c,i/1000).pose,[],undefined,true);const on=e.zone>0;if(on&&!prev)count++;prev=on;states.push(on);}
  return {count,states};
 }
-test('six MK06 dimensions, pitches and electrical contacts come from their own drawings/table',()=>{
- const sizes=SENSOR_CATALOG.filter(s=>s.productFamily==='MK06');expect(sizes.map(s=>s.sizeVariant)).toEqual([4,5,6,7,8,10]);
- expect(sizes.map(s=>s.body[0])).toEqual([12.06,14.3,17.24,19.78,22.32,28.5]);
- expect(sizes.map(s=>s.pinPitch)).toEqual([10.16,12.7,15.24,17.78,20.32,25.4]);
- expect(sizes.map(s=>SENSOR_SPECIFICATIONS[s.id]!.electrical[0]!.voltage)).toEqual([170,200,200,180,180,180]);
+test('five selectable MK06 dimensions, pitches and electrical contacts come from their own drawings/table',()=>{
+ const sizes=SENSOR_CATALOG.filter(s=>s.productFamily==='MK06');expect(sizes.map(s=>s.sizeVariant)).toEqual([4,5,6,7,8]);
+ expect(sizes.map(s=>s.body[0])).toEqual([12.06,14.3,17.24,19.78,22.32]);
+ expect(sizes.map(s=>s.pinPitch)).toEqual([10.16,12.7,15.24,17.78,20.32]);
+ expect(sizes.map(s=>SENSOR_SPECIFICATIONS[s.id]!.electrical[0]!.voltage)).toEqual([170,200,200,180,180]);
  expect(SENSOR_SPECIFICATIONS['MK06-8']!.electrical.map(o=>o.model)).toEqual(['66','90']);
 });
 test('MK06 recommendation evaluates size and electrical demand before family grouping',()=>{
@@ -52,8 +52,8 @@ test('gallery has one MK06 card and no repeated technical badges',()=>{
 test('size selection changes mechanical and electrical values and chooses that exact variant',()=>{
  setLocale('fr');let chosen='';const r=render(<SensorCard sensorId="MK06-4" onClose={()=>{}} onSelect={id=>chosen=id}/>);
  try{
-  const selector=r.getByRole('combobox',{name:'Taille du MK06'});expect(selector.querySelectorAll('option')).toHaveLength(6);
-  fireEvent.change(selector,{target:{value:'MK06-5'}});expect(r.container.textContent).toContain('14.3');
+  const selector=r.getByRole('combobox',{name:'Taille du MK06'});expect(selector.querySelectorAll('option')).toHaveLength(5);
+  fireEvent.change(selector,{target:{value:'MK06-5'}});expect(r.container.querySelector('.sc-hero-size')?.textContent).toContain('14,3 × 2,8 × 3,2 mm');
   // Selection action carries the exact size, not the original gallery entry.
   fireEvent.click(r.getByRole('button',{name:'Utiliser ce capteur'}));expect(chosen).toBe('MK06-5');
  }finally{r.unmount();}

@@ -6,7 +6,7 @@
     {
       "id": "MK01",
       "fileName": "MK01.step",
-      "bytes": 3383,
+      "bytes": 3400,
       "pedagogical": false,
       "sourceLabel": "MK01.pdf, page 1",
       "sourceUrl": "/datasheets/MK01.pdf#page=1",
@@ -15,7 +15,7 @@
     {
       "id": "MK15",
       "fileName": "MK15.step",
-      "bytes": 3383,
+      "bytes": 3400,
       "pedagogical": false,
       "sourceLabel": "MK15.pdf, page 1",
       "sourceUrl": "/datasheets/MK15.pdf#page=1",
@@ -24,7 +24,7 @@
     {
       "id": "MK15-NC",
       "fileName": "MK15-NC.step",
-      "bytes": 3402,
+      "bytes": 3419,
       "pedagogical": false,
       "sourceLabel": "MK15.pdf, page 1",
       "sourceUrl": "/datasheets/MK15.pdf#page=1",
@@ -33,7 +33,7 @@
     {
       "id": "MK16",
       "fileName": "MK16.step",
-      "bytes": 3387,
+      "bytes": 3404,
       "pedagogical": false,
       "sourceLabel": "MK16.pdf, page 1",
       "sourceUrl": "/datasheets/MK16.pdf#page=1",
@@ -42,7 +42,7 @@
     {
       "id": "MK17",
       "fileName": "MK17.step",
-      "bytes": 3385,
+      "bytes": 3402,
       "pedagogical": false,
       "sourceLabel": "MK17.pdf, page 1",
       "sourceUrl": "/datasheets/MK17.pdf#page=1",
@@ -51,7 +51,7 @@
     {
       "id": "MK22",
       "fileName": "MK22.step",
-      "bytes": 3391,
+      "bytes": 3408,
       "pedagogical": false,
       "sourceLabel": "MK22.pdf, page 1",
       "sourceUrl": "/datasheets/MK22.pdf#page=1",
@@ -60,7 +60,7 @@
     {
       "id": "MK30",
       "fileName": "MK30.step",
-      "bytes": 3395,
+      "bytes": 3412,
       "pedagogical": false,
       "sourceLabel": "MK30.pdf, page 1",
       "sourceUrl": "/datasheets/MK30.pdf#page=1",
@@ -69,7 +69,7 @@
     {
       "id": "MK31",
       "fileName": "MK31.step",
-      "bytes": 3385,
+      "bytes": 3402,
       "pedagogical": false,
       "sourceLabel": "MK31.pdf, page 1",
       "sourceUrl": "/datasheets/MK31.pdf#page=1",
@@ -78,61 +78,70 @@
     {
       "id": "MK06-4",
       "fileName": "MK06-4.step",
-      "bytes": 3413,
+      "bytes": 20330,
       "pedagogical": false,
-      "sourceLabel": "MK06-size-4.png",
-      "sourceUrl": "/datasheets/MK06-size-4.png",
-      "dimensionsLabel": "corps 12.06×3.3×3.3 mm, terminaisons 12.06 mm, enveloppe 12.06×3.3×3.3 mm"
+      "sourceLabel": "MK06-4-B.pdf",
+      "sourceUrl": "/datasheets/MK06-4-B.pdf",
+      "dimensionsLabel": "corps 12.06×3.3×3.3 mm, terminaisons 12.06 mm, enveloppe 12.06×6.2×3.3 mm"
     },
     {
       "id": "MK06-5",
       "fileName": "MK06-5.step",
-      "bytes": 3407,
+      "bytes": 20324,
       "pedagogical": false,
-      "sourceLabel": "MK06-size-5.png",
-      "sourceUrl": "/datasheets/MK06-size-5.png",
-      "dimensionsLabel": "corps 14.3×3.2×2.8 mm, terminaisons 14.3 mm, enveloppe 14.3×3.2×2.8 mm"
+      "sourceLabel": "MK06-5-B.pdf",
+      "sourceUrl": "/datasheets/MK06-5-B.pdf",
+      "dimensionsLabel": "corps 14.3×3.2×2.8 mm, terminaisons 14.3 mm, enveloppe 14.3×6.1×2.8 mm"
     },
     {
       "id": "MK06-6",
       "fileName": "MK06-6.step",
-      "bytes": 3413,
+      "bytes": 20330,
       "pedagogical": false,
-      "sourceLabel": "MK06-size-6.png",
-      "sourceUrl": "/datasheets/MK06-size-6.png",
-      "dimensionsLabel": "corps 17.24×4.2×3.3 mm, terminaisons 17.24 mm, enveloppe 17.24×4.2×3.3 mm"
+      "sourceLabel": "MK06-6-B.pdf",
+      "sourceUrl": "/datasheets/MK06-6-B.pdf",
+      "dimensionsLabel": "corps 17.24×4.2×3.3 mm, terminaisons 17.24 mm, enveloppe 17.24×7.1×3.3 mm"
     },
     {
       "id": "MK06-7",
       "fileName": "MK06-7.step",
-      "bytes": 3413,
+      "bytes": 20330,
       "pedagogical": false,
-      "sourceLabel": "MK06-size-7.png",
-      "sourceUrl": "/datasheets/MK06-size-7.png",
-      "dimensionsLabel": "corps 19.78×4.2×3.3 mm, terminaisons 19.78 mm, enveloppe 19.78×4.2×3.3 mm"
+      "sourceLabel": "MK06-7-B.pdf",
+      "sourceUrl": "/datasheets/MK06-7-B.pdf",
+      "dimensionsLabel": "corps 19.78×4.2×3.3 mm, terminaisons 19.78 mm, enveloppe 19.78×7.1×3.3 mm"
     },
     {
       "id": "MK06-8",
       "fileName": "MK06-8.step",
-      "bytes": 3421,
+      "bytes": 20406,
       "pedagogical": false,
-      "sourceLabel": "MK06-size-8.png",
-      "sourceUrl": "/datasheets/MK06-size-8.png",
-      "dimensionsLabel": "corps 22.32×4.2×3.3 mm, terminaisons 22.32 mm, enveloppe 22.32×4.2×3.3 mm"
+      "sourceLabel": "MK06-8-B.pdf",
+      "sourceUrl": "/datasheets/MK06-8-B.pdf",
+      "dimensionsLabel": "corps 22.32×4.2×3.3 mm, terminaisons 22.32 mm, enveloppe 22.32×7.1×3.3 mm"
+    },
+    {
+      "id": "MK06-8-H",
+      "fileName": "MK06-8-H.step",
+      "bytes": 28272,
+      "pedagogical": false,
+      "sourceLabel": "MK06-8-H.pdf",
+      "sourceUrl": "/datasheets/MK06-8-H.pdf",
+      "dimensionsLabel": "corps 22.32×4.2×3.3 mm, terminaisons 22.32 mm, enveloppe 22.32×7.1×3.3 mm"
     },
     {
       "id": "MK06-10",
       "fileName": "MK06-10.step",
-      "bytes": 3430,
+      "bytes": 20448,
       "pedagogical": false,
       "sourceLabel": "MK06-size-10.png",
       "sourceUrl": "/datasheets/MK06-size-10.png",
-      "dimensionsLabel": "corps 28.5×5.72×3.81 mm, terminaisons 28.5 mm, enveloppe 28.5×5.72×3.81 mm"
+      "dimensionsLabel": "corps 28.5×5.72×3.81 mm, terminaisons 28.5 mm, enveloppe 28.5×8.26×3.81 mm"
     },
     {
       "id": "MK24-A-J",
       "fileName": "MK24-A-J.step",
-      "bytes": 3397,
+      "bytes": 3414,
       "pedagogical": false,
       "sourceLabel": "MK24.pdf, page 1",
       "sourceUrl": "/datasheets/MK24.pdf#page=1",
@@ -141,7 +150,7 @@
     {
       "id": "MK24-B-J",
       "fileName": "MK24-B-J.step",
-      "bytes": 3389,
+      "bytes": 3406,
       "pedagogical": false,
       "sourceLabel": "MK24.pdf, page 1",
       "sourceUrl": "/datasheets/MK24.pdf#page=1",
@@ -150,7 +159,7 @@
     {
       "id": "MK03",
       "fileName": "MK03.step",
-      "bytes": 10705,
+      "bytes": 10722,
       "pedagogical": false,
       "sourceLabel": "MK03.pdf, page 1",
       "sourceUrl": "/datasheets/MK03.pdf#page=1",
@@ -159,16 +168,16 @@
     {
       "id": "MK07",
       "fileName": "MK07.step",
-      "bytes": 31503,
+      "bytes": 31520,
       "pedagogical": false,
       "sourceLabel": "MK07-1A66B-500W.png",
       "sourceUrl": "/datasheets/MK07-1A66B-500W.png",
-      "dimensionsLabel": "corps 39.5×13×13 mm, enveloppe 39.5×13.85640646055102×13 mm"
+      "dimensionsLabel": "corps 39.5×13×13 mm, enveloppe 39.5×13.86×13 mm"
     },
     {
       "id": "MK02",
       "fileName": "MK02.step",
-      "bytes": 5922,
+      "bytes": 5939,
       "pedagogical": false,
       "sourceLabel": "MK02.pdf, page 1",
       "sourceUrl": "/datasheets/MK02.pdf#page=1",
@@ -177,7 +186,7 @@
     {
       "id": "MK04",
       "fileName": "MK04.step",
-      "bytes": 5910,
+      "bytes": 5927,
       "pedagogical": false,
       "sourceLabel": "MK04.pdf, page 1",
       "sourceUrl": "/datasheets/MK04.pdf#page=1",
@@ -186,7 +195,7 @@
     {
       "id": "MK05",
       "fileName": "MK05.step",
-      "bytes": 4604,
+      "bytes": 4621,
       "pedagogical": false,
       "sourceLabel": "MK05.pdf, page 1",
       "sourceUrl": "/datasheets/MK05.pdf#page=1",
@@ -195,7 +204,7 @@
     {
       "id": "MK13",
       "fileName": "MK13.step",
-      "bytes": 5918,
+      "bytes": 5935,
       "pedagogical": false,
       "sourceLabel": "MK13.pdf, page 1",
       "sourceUrl": "/datasheets/MK13.pdf#page=1",
@@ -204,7 +213,7 @@
     {
       "id": "MK14",
       "fileName": "MK14.step",
-      "bytes": 10689,
+      "bytes": 10706,
       "pedagogical": false,
       "sourceLabel": "MK14.pdf, page 1",
       "sourceUrl": "/datasheets/MK14.pdf#page=1",
@@ -213,7 +222,7 @@
     {
       "id": "MK18",
       "fileName": "MK18.step",
-      "bytes": 15863,
+      "bytes": 15880,
       "pedagogical": false,
       "sourceLabel": "MK18.pdf, page 1",
       "sourceUrl": "/datasheets/MK18.pdf#page=1",
@@ -222,7 +231,7 @@
     {
       "id": "MK20_1",
       "fileName": "MK20_1.step",
-      "bytes": 12081,
+      "bytes": 12098,
       "pedagogical": false,
       "sourceLabel": "MK20_1.pdf, page 1",
       "sourceUrl": "/datasheets/MK20_1.pdf#page=1",
@@ -231,7 +240,7 @@
     {
       "id": "MK20_2",
       "fileName": "MK20_2.step",
-      "bytes": 12093,
+      "bytes": 12110,
       "pedagogical": false,
       "sourceLabel": "MK20_2.pdf, page 1",
       "sourceUrl": "/datasheets/MK20_2.pdf#page=1",
@@ -240,7 +249,7 @@
     {
       "id": "MK21",
       "fileName": "MK21.step",
-      "bytes": 5922,
+      "bytes": 5939,
       "pedagogical": false,
       "sourceLabel": "MK21.pdf, page 1",
       "sourceUrl": "/datasheets/MK21.pdf#page=1",
@@ -249,7 +258,7 @@
     {
       "id": "MK21PR",
       "fileName": "MK21PR.step",
-      "bytes": 5936,
+      "bytes": 5953,
       "pedagogical": false,
       "sourceLabel": "MK21PR.pdf, page 1",
       "sourceUrl": "/datasheets/MK21PR.pdf#page=1",
@@ -258,7 +267,7 @@
     {
       "id": "MK26",
       "fileName": "MK26.step",
-      "bytes": 5914,
+      "bytes": 5931,
       "pedagogical": false,
       "sourceLabel": "MK26.pdf, page 1",
       "sourceUrl": "/datasheets/MK26.pdf#page=1",
@@ -267,7 +276,7 @@
     {
       "id": "MK27",
       "fileName": "MK27.step",
-      "bytes": 5938,
+      "bytes": 5955,
       "pedagogical": false,
       "sourceLabel": "MK27.pdf, page 1",
       "sourceUrl": "/datasheets/MK27.pdf#page=1",
@@ -276,7 +285,7 @@
     {
       "id": "MK11-M5",
       "fileName": "MK11-M5.step",
-      "bytes": 15939,
+      "bytes": 15959,
       "pedagogical": false,
       "sourceLabel": "MK11-Stainless.pdf, page 1",
       "sourceUrl": "/datasheets/MK11-Stainless.pdf#page=1",
@@ -285,7 +294,7 @@
     {
       "id": "MK11-M8",
       "fileName": "MK11-M8.step",
-      "bytes": 15953,
+      "bytes": 15973,
       "pedagogical": false,
       "sourceLabel": "MK11-Stainless.pdf, page 1",
       "sourceUrl": "/datasheets/MK11-Stainless.pdf#page=1",
@@ -294,7 +303,7 @@
     {
       "id": "MK11-P-M8",
       "fileName": "MK11-P-M8.step",
-      "bytes": 15958,
+      "bytes": 15978,
       "pedagogical": false,
       "sourceLabel": "MK11-Plastic.pdf, page 1",
       "sourceUrl": "/datasheets/MK11-Plastic.pdf#page=1",
@@ -303,7 +312,7 @@
     {
       "id": "MK11-B-M6",
       "fileName": "MK11-B-M6.step",
-      "bytes": 15953,
+      "bytes": 15973,
       "pedagogical": false,
       "sourceLabel": "MK11-Brass.pdf, page 1",
       "sourceUrl": "/datasheets/MK11-Brass.pdf#page=1",
@@ -312,7 +321,7 @@
     {
       "id": "MK36",
       "fileName": "MK36.step",
-      "bytes": 18561,
+      "bytes": 18581,
       "pedagogical": false,
       "sourceLabel": "MK36.pdf, page 2",
       "sourceUrl": "/datasheets/MK36.pdf#page=2",
@@ -321,7 +330,7 @@
     {
       "id": "MK37",
       "fileName": "MK37.step",
-      "bytes": 18625,
+      "bytes": 18645,
       "pedagogical": false,
       "sourceLabel": "MK37.pdf, page 2",
       "sourceUrl": "/datasheets/MK37.pdf#page=2",
@@ -330,7 +339,7 @@
     {
       "id": "MK38",
       "fileName": "MK38.step",
-      "bytes": 18649,
+      "bytes": 18669,
       "pedagogical": false,
       "sourceLabel": "MK38.pdf, page 2",
       "sourceUrl": "/datasheets/MK38.pdf#page=2",
@@ -339,7 +348,7 @@
     {
       "id": "GENERIC",
       "fileName": "GENERIC.step",
-      "bytes": 10816,
+      "bytes": 10841,
       "pedagogical": true,
       "sourceLabel": "schéma pédagogique, aucune référence commandable",
       "sourceUrl": null,
@@ -348,7 +357,7 @@
     {
       "id": "CUSTOM",
       "fileName": "CUSTOM.step",
-      "bytes": 3476,
+      "bytes": 3503,
       "pedagogical": true,
       "sourceLabel": "schéma pédagogique, aucune référence commandable",
       "sourceUrl": null,

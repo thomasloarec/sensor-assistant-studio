@@ -245,8 +245,11 @@ describe("private pending submissions and verified ownership", () => {
     expect((await command("rate", { key: "test", limit: 1 })).allowed).toBe(false);
   });
   test("the SQL submission keeps the selected contact through verification and reopening", async () => {
-    for (const [sensorId, contactForm] of [["MK04", "A"], ["MK24-B-J", "B"], ["MK01", "C"]] as const) {
-      const p = await saved("a@example.invalid", crypto.randomUUID(), false, { ...DEFAULT_WORKSHOP, sensorId, contactForm });
+    for (const [sensorId, contactForm, sensitivity] of [
+      ["MK04", "A", "B"], ["MK24-B-J", "B", "B"], ["MK01", "C", "B"],
+      ["MK06-8", "A", "B"], ["MK06-8", "C", "H"],
+    ] as const) {
+      const p = await saved("a@example.invalid", crypto.randomUUID(), false, { ...DEFAULT_WORKSHOP, sensorId, contactForm, sensitivity });
       const result = await command("claim", { user_id: A, id: p.id });
       const { rows } = await db.query<{snapshot: unknown}>(
         "select snapshot from lead.design_revisions where id=$1", [result.revision_id],
@@ -257,6 +260,8 @@ describe("private pending submissions and verified ownership", () => {
       expect(reopened.dossier.workshop?.sensorId).toBe(sensorId);
       expect(reopened.dossier.workshop?.contactForm).toBe(contactForm);
       expect(reopened.dossier.clientPedagogical?.contactForm).toBe(contactForm);
+      expect(reopened.dossier.workshop?.sensitivity).toBe(sensitivity);
+      expect(reopened.dossier.clientPedagogical?.sensitivity).toBe(sensitivity);
     }
   });
   test("prepared file is unreadable before claim, then only the verified owner may read it", async () => {

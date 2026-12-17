@@ -33,7 +33,7 @@ export function requestedContactForm(requirements: readonly Requirement[], freeC
   for (const raw of [...texts, freeConstraints]) {
     for (const s of requirementClauses(raw.replace(/\bforme\s+à/gi, "forme-à").replace(/\bNO\b(?=\s*(?:\/|ou\b|or\b|,|$))/g, "formA"))) {
       if (/\b(?:sans|pas|aucun[e]?|non|ni|not|without|avoid|never|sauf|eviter|interdit\w*|kein\w*|ohne)\b|\bno\s+(?:spdt|change[- ]?over|form|normally|nc)\b/.test(s)) continue;
-      if (/\b(?:forme?\s*(?:1)?c|1c|spdt|inverseur|change[- ]?over|wechsler|conmutador)\b|转换型|切替接点|переключающ/.test(s)) found.add("C");
+      if (/\b(?:forme?\s*(?:1)?c|1c|spdt|inverseur|mk06-8-h|change[- ]?over|wechsler|conmutador)\b|转换型|切替接点|переключающ/.test(s)) found.add("C");
       if (/\b(?:forme?\s*(?:1)?b|1b|nc|nf|normalement fermee?|normally closed|offner|normalmente (?:cerrado|chiuso))\b|常闭|常閉|нормально замкнут/.test(s)) found.add("B");
       if (/\b(?:forme?\s*(?:1)?a|normalement ouverte?|normally open|schliesser|normalmente (?:abierto|aperto))\b|^no$|\b(?:contact|switch|reed|capteur|interrupteur)\s+(?:no|1a)\b|常开|常開|нормально разомкнут/.test(s)) found.add("A");
     }

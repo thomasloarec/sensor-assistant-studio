@@ -1,6 +1,7 @@
 import { requestedContactForm } from "./requirement-context";
 import type { Requirement } from "./dossier";
-import { SENSOR_SPECIFICATIONS } from "../standex/sensor-specifications";
+import { mk06Part } from "../standex/mk06";
+import { specificationsFor } from "../standex/sensor-specifications";
 /** Only unambiguous, explicitly written positive signal ratings are filtered.
  * Multiple values, negations, ranges or a load/interface description stay with R&D.
  * A single contact option must satisfy all limits; never mix maxima across options. */
@@ -15,6 +16,8 @@ export function mk06ElectricalFits(
     .map((r) => `${r.value} ${r.unit ?? ""}`)
     .join(" ")
     .toLowerCase()
+    // The hyphens in a documented part number do not delimit a voltage range.
+    .replace(/\bmk06-(?:[4-8]-b|8-h)\b/g, " ")
     .replace(/\bforme?\s+1a\b/g, ""); // An explicit switch form is not a one-ampere load.
   if (
     /\b(motor|moteur|relais|relay|contactor|contacteur|carry|traversant|sans|without|not|pas|nicht|ohne|sin|non|нет|без)\b|[<>≤≥–]|\d\s*-\s*\d/.test(
@@ -37,9 +40,10 @@ export function mk06ElectricalFits(
   if (voltage === null && current === null && power === null) return null;
   const demandPower = power ?? (voltage !== null && current !== null ? voltage * current : null);
   const form = requestedContactForm(requirements, freeConstraints);
-  return (SENSOR_SPECIFICATIONS[id]?.electrical ?? []).some(
+  const part = mk06Part(id, form ?? "A");
+  if (!part) return false;
+  return (specificationsFor(id, part)?.electrical ?? []).some(
     (o) =>
-      (id !== "MK06-8" || (form === "C" ? o.model === "90" : o.model === "66")) &&
       (voltage === null || voltage <= o.voltage) &&
       (current === null || current <= o.switching) &&
       (demandPower === null || demandPower <= o.power),

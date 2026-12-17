@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import { afterEach, expect, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
@@ -17,6 +18,7 @@ import {
   applySensorSelection,
   type WorkshopConfig,
 } from "@/lib/standex/magnetic-workshop";
+import { MK06_PARTS, partPdf, type Mk06Part } from "@/lib/standex/mk06";
 import { sensorById, smdTabs } from "@/lib/standex/sensor-catalog";
 import {
   contactLabel,
@@ -152,4 +154,90 @@ test("the industry terms and form letters are present in every language", () => 
       expect(name).toContain({ A: "NO", B: "NC", C: "SPDT" }[f]);
       if (id !== "fr") expect(name).not.toBe(contactLabel(f));
     }
+});
+
+test("the product card synchronizes six MK06 sheets, STEP files, ratings and contact pins", () => {
+  let choice: Mk06Part | undefined;
+  const r = render(
+    <SensorCard sensorId="MK06-4" onSelect={(_, p) => (choice = p)} onClose={() => {}} />,
+  );
+  const size = r.getByRole("combobox", { name: "Taille du MK06" });
+  expect(Array.from(size.querySelectorAll("option"), (o) => o.value)).toEqual([
+    "MK06-4",
+    "MK06-5",
+    "MK06-6",
+    "MK06-7",
+    "MK06-8",
+  ]);
+  fireEvent.click(r.getByRole("button", { name: "Électrique" }));
+  for (const p of MK06_PARTS) {
+    fireEvent.change(size, { target: { value: p.id } });
+    const form = r.queryByRole("combobox", { name: "Forme du contact" });
+    if (p.id === "MK06-8") {
+      expect(Array.from(form!.querySelectorAll("option"), (o) => o.value)).toEqual(["A", "C"]);
+      fireEvent.change(form!, { target: { value: p.form } });
+    } else expect(form).toBeNull();
+    const files = r.getByTestId("product-files");
+    expect(files.querySelector(".sc-file-links a[target]")?.getAttribute("href")).toBe(partPdf(p));
+    const step = files.querySelector("a[download]")!.getAttribute("href");
+    expect(step).toBe("/step/" + (p.form === "C" ? p.part : p.id) + ".step");
+    const pins = p.form === "C" ? ["NO", "NC", "COM"] : ["NO", "COM"];
+    expect(
+      Array.from(r.container.querySelectorAll("[data-pin]"), (el) => el.getAttribute("data-pin")),
+    ).toEqual(pins);
+    expect(existsSync("public" + partPdf(p))).toBe(true);
+    const file = readFileSync("public" + step, "utf8");
+    expect(file).toContain(p.part + ".pdf");
+    expect(file.match(/=FACETED_BREP\('/g)?.length).toBe(1 + pins.length);
+    for (const pin of pins) expect(file).toContain("_" + pin + "'");
+    expect(r.container.querySelector(".sc-panel")?.textContent).toContain(p.part);
+    fireEvent.click(r.getByRole("button", { name: "Utiliser ce capteur" }));
+    expect(choice).toEqual(p);
+  }
+  expect(r.container.querySelector(".sc-ratings")?.textContent).toContain("175 V");
+  fireEvent.change(size, { target: { value: "MK06-7" } });
+  expect(r.container.querySelector(".sc-ratings")?.textContent).toContain("180 V");
+  expect(r.container.textContent).not.toContain("MK06-8-H");
+  expect(r.container.querySelectorAll("[data-pin]")).toHaveLength(2);
+});
+
+test("SPDT selects H without presenting NO sensitivities or mixing up MK07", () => {
+  const view = render(<Controls id="MK06-8" />);
+  const field = within(view.getByTestId("contact-form-field"));
+  fireEvent.click(field.getByRole("radio", { name: contactLabel("C") }));
+  expect(view.getByTestId("choice").textContent).toBe("MK06-8/C/H/C");
+  expect(view.getByTestId("contact-form-field").textContent).toContain("MK06-8-H");
+  expect(view.queryByRole("slider", { name: /Sensibilité/ })).toBeNull();
+  fireEvent.click(field.getByRole("radio", { name: contactLabel("A") }));
+  expect(view.getByTestId("choice").textContent).toBe("MK06-8/A/B/A");
+  expect(view.getByRole("slider", { name: /Sensibilité/ })).toBeTruthy();
+  view.unmount();
+  const mk07 = render(<Controls id="MK07" />);
+  expect(
+    Array.from(mk07.getByTestId("contact-form-field").querySelectorAll("input"), (el) => el.value),
+  ).toEqual(["A", "B"]);
+});
+
+test("reference notes, series fallback and previous files stay accessible", () => {
+  const view = render(<SensorCard sensorId="MK06-8" form="A" sensitivity="D" onClose={() => {}} />);
+  const files = view.getByTestId("product-files");
+  expect(files.querySelector(".sc-file-links a[target]")?.getAttribute("href")).toBe(
+    "/datasheets/MK06.pdf#page=1",
+  );
+  const info = within(files).getByRole("button", { name: "Détails des fichiers" });
+  const notes = files.querySelector<HTMLElement>(".sc-file-notes")!;
+  expect(notes.hidden).toBe(true);
+  expect(info.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(info);
+  expect(notes.hidden).toBe(false);
+  expect(info.getAttribute("aria-expanded")).toBe("true");
+  expect(notes.textContent).toContain("CAO de fabrication");
+  expect(notes.querySelector("a")?.getAttribute("href")).toBe("/datasheets/MK06-8-B.pdf");
+  fireEvent.click(info);
+  expect(notes.hidden).toBe(true);
+  view.unmount();
+  const old = render(<SensorCard sensorId="MK06-10" onClose={() => {}} onSelect={() => {}} />);
+  expect(old.queryByRole("button", { name: "Utiliser ce capteur" })).toBeNull();
+  expect(old.queryByRole("combobox", { name: "Taille du MK06" })).toBeNull();
+  expect(old.container.textContent).toContain("taille 10");
 });

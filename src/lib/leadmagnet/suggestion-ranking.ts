@@ -19,6 +19,8 @@
  * Le matériau n'intervient pas non plus : MK26 est en PBT renforcé de fibres de
  * verre (fiche de série), il n'est ni inox ni « premium ».
  */
+import { isSelectableSensor } from "../standex/sensor-catalog";
+import { mk06Part } from "../standex/mk06";
 import { sensorForms } from "../standex/contact-forms";
 import { requestedContactForm, signalVoltageV } from "./requirement-context";
 import { thermalWarning, type SiteRangeC } from "./thermal-fit";
@@ -124,7 +126,7 @@ export function rankSuggestions(
 ): RankedSuggestion[] {
   const site = ctx.fit.sensorSiteC;
   const form = requestedContactForm(ctx.requirements, ctx.freeConstraints) ?? "A";
-  const rows = candidates.map((c, index) => {
+  const rows = candidates.filter(c => isSelectableSensor(c.id)).map((c, index) => {
     const promoted = specialtyReason(c.id, ctx);
     // MK26 n'est PAS réservé : correction utilisateur du 2026-10-13 (remarque
     // MK26 retirée, confusion avec MK27). Il reste classé sur ses critères
@@ -133,7 +135,7 @@ export function rankSuggestions(
     // even for a previous choice. Default to the simple NO contact for suggestions.
     const incompatible = !sensorForms(c.id).includes(form);
     const reserved = incompatible || (!!SPECIALIZED[c.id] && !UNRESERVED.has(c.id) && !promoted);
-    const w = site ? thermalWarning(c.id, site) : null;
+    const w = site ? thermalWarning(c.id, site, mk06Part(c.id, form)) : null;
     const thermal = !w ? 0 : w.status === "conditional" ? 1 : w.status === "unknown" ? 2 : 3;
     const retention = c.retention === "documented" ? 0 : c.retention === "adapter_required" ? 1 : 0;
     const status = c.status === "kept" ? 0 : c.status === "to_verify" ? 1 : 2;
