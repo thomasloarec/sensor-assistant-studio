@@ -149,7 +149,8 @@ describe("Couverture des langues de l'interface", () => {
     // + 1 entry: complete unavailable-backend submission message.
     // + 26 entries: contact options, electrical states and package qualifications.
     // Compact downloads, MK06-8-H pinout and variant labels replace the provisional notice.
-    expect(Object.keys(dictionary)).toHaveLength(5060);
+    // The preselected radio uses the standard contact label in every language.
+    expect(Object.keys(dictionary)).toHaveLength(5059);
     const broken = Object.entries(dictionary).filter(
       ([, v]) => v.length !== 7 || v.some((x) => typeof x !== "string" || x.trim() === ""),
     );
