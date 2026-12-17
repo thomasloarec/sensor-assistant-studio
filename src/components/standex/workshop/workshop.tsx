@@ -2651,7 +2651,19 @@ export default function MagneticWorkshop({
               data-tour="result"
               className="mw-button"
               onClick={() => {
-                if(clientPedagogical){const product=exploring?originalConfig.current:config;if(!product)return;const result=clientPedagogicalResult(product,exploring?originalProgress.current:progress);usageResult(result.indicative?.state === "unavailable");onClientPedagogicalResult?.(result);if(exploring)endExploration();return;}
+                if (clientPedagogical) {
+                  const product = exploring ? originalConfig.current : config;
+                  if (!product) return;
+                  // Confirm the displayed choice here, keeping unvalidated drafts intact.
+                  const result = clientPedagogicalResult(
+                    { ...product, contactForm: illustratedForm(product) },
+                    exploring ? originalProgress.current : progress,
+                  );
+                  usageResult(result.indicative?.state === "unavailable");
+                  onClientPedagogicalResult?.(result);
+                  if (exploring) endExploration();
+                  return;
+                }
                 if(staffPedagogical){onClose();return;}if(onResult)onResult(testedPair());else onClose();
               }}
             >

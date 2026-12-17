@@ -1397,8 +1397,10 @@ détermine le boîtier affiché et enregistré.
 Dans l’atelier, le groupe « Forme du contact » propose les boutons radio NO,
 NC et SPDT disponibles. Le libellé complet et le comportement au repos et à
 la détection accompagnent le choix. Une forme unique est en lecture seule.
-Sans choix sur un produit à plusieurs formes, « Aperçu NO · à préciser »
-signale la convention de dessin. Le dossier garde le statut « À préciser ».
+Dès l’ouverture, le bouton coché correspond au circuit affiché. L’atelier
+reprend une forme enregistrée ou demandée et, à défaut, présélectionne NO
+quand le produit le permet. « Valider ce choix et voir le résultat » confirme
+la forme affichée, même si l’utilisateur n’a pas touché au sélecteur.
 La classe de sensibilité magnétique est présentée séparément.
 
 Une même détection commande le schéma et les lames dans les vues 2D et 3D.

@@ -615,6 +615,27 @@ describe("rendu du questionnaire guidé", () => {
     expect(mk01?.textContent).not.toContain("Recommandé");
   }, 30_000);
 
+  test("default NO follows the circuit into the result and the Standex review without another click", async () => {
+    setWebGLSupportForTests(false);
+    const view = renderQuestionnaire(390);
+    await reveal(view, "Détecter la fermeture du couvercle par un aimant");
+    await act(async () => fireEvent.click(view.getByRole("button", { name: /Voir tous les couples possibles/ })));
+    const card = view.getAllByTestId("pair-card").find(c => c.dataset.sensorId === "MK04");
+    if (!card) throw new Error("Missing MK04");
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Tester ce couple →" })));
+    const body = within(document.body);
+    const field = await waitFor(() => body.getByTestId("contact-form-field"), {timeout: 15_000});
+    expect(field.querySelector<HTMLInputElement>("input:checked")?.value).toBe("A");
+    expect(field.textContent).toContain("Normalement ouvert (NO)");
+    await act(async () => fireEvent.click(document.querySelector<HTMLElement>('[data-tour="result"]')!));
+    await waitFor(() => expect(body.queryByTestId("result-contact")?.textContent).toContain("Normalement ouvert (NO)"));
+    await act(async () => fireEvent.click(view.getByRole("button", { name: /5\. Avec Standex/ })));
+    const summary = view.getByTestId("review-config-contact").textContent;
+    expect(summary).toContain("Normalement ouvert (NO)");
+    expect(summary).not.toContain("À préciser");
+    expect(summary).not.toContain("SPDT");
+  }, 30_000);
+
   test("MK06-8-H keeps its individual PDF and changeover in the project review", async () => {
     setWebGLSupportForTests(false);
     const view = renderQuestionnaire(390);

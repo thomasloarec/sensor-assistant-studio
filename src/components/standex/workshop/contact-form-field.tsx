@@ -7,7 +7,6 @@ import {
   contactLabel,
   illustratedForm,
   productForms,
-  selectedContact,
 } from "@/lib/standex/contact-forms";
 import { contactSelectionPatch, type WorkshopConfig } from "@/lib/standex/magnetic-workshop";
 
@@ -22,8 +21,7 @@ export function ContactFormField({
   const forms = productForms(config.sensorId);
   const model = sensorById(config.sensorId);
   const form = illustratedForm(config);
-  const selected = selectedContact(config);
-  const part = selected && mk06Part(config.sensorId, selected, config.sensitivity);
+  const part = mk06Part(config.sensorId, form, config.sensitivity);
   const heading = t(config.sensorId === "CUSTOM" ? "Forme souhaitée" : "Forme du contact");
   return (
     <fieldset className="mw-contact-choice" data-testid="contact-form-field">
@@ -37,7 +35,7 @@ export function ContactFormField({
                 name={id}
                 value={f}
                 className="sr-only"
-                checked={selected === f}
+                checked={form === f}
                 aria-label={contactLabel(f, t)}
                 aria-describedby={id + "-state"}
                 onChange={() => update(contactSelectionPatch(config, f))}
@@ -48,7 +46,7 @@ export function ContactFormField({
         </div>
       )}
       <p className="t-body" aria-live="polite">
-        {selected ? contactLabel(selected, t) : t("Aperçu NO · à préciser")}
+        {contactLabel(form, t)}
       </p>
       <p className="t-caption" id={id + "-state"}>
         {t(

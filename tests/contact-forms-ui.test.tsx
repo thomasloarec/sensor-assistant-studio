@@ -78,13 +78,34 @@ test("single-form MK01, multi-form suggestions and MK06 size restrictions are le
   expect(family.container.textContent).toContain("Taille 8 uniquement");
 });
 
-test("customer can confirm NO then choose NC and SPDT without overwriting magnetic class B", () => {
+test("the selected radio always starts on the illustrated contact, including saved and NC housings", () => {
+  setLocale("fr");
+  for (const [sensorId, contactForm, expected] of [
+    ["MK04", null, "A"],
+    ["MK07", null, "A"],
+    ["MK06-8", null, "A"],
+    ["MK38", null, "A"],
+    ["MK24-B-J", null, "B"],
+    ["MK04", "B", "B"],
+    ["MK04", "C", "C"],
+  ] as const) {
+    const config = { ...applySensorSelection(DEFAULT_WORKSHOP, sensorId), contactForm };
+    const field = render(<ContactFormField config={config} update={() => {}} />);
+    const selected = field.getByRole("radio", { checked: true }) as HTMLInputElement;
+    expect(selected.value).toBe(expected);
+    expect(selected.value).toBe(illustratedForm(config));
+    expect(field.getByText(contactLabel(expected))).toBeTruthy();
+    if (sensorId === "MK06-8") expect(field.getByText("MK06-8-B")).toBeTruthy();
+    field.unmount();
+  }
+});
+
+test("customer can switch from default NO to NC, SPDT and back without changing magnetic class B", () => {
   setLocale("fr");
   const view = render(<Controls id="MK04" />),
     field = within(view.getByTestId("contact-form-field"));
-  expect(field.getByText("Aperçu NO · à préciser")).toBeTruthy();
-  expect(field.queryAllByRole("radio", { checked: true })).toHaveLength(0);
-  for (const f of ["A", "B", "C"] as const) {
+  expect(field.getByRole("radio", { checked: true, name: contactLabel("A") })).toBeTruthy();
+  for (const f of ["B", "C", "A"] as const) {
     const option = field.getByRole("radio", { name: contactLabel(f) });
     fireEvent.click(option);
     expect((option as HTMLInputElement).checked).toBe(true);
