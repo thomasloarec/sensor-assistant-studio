@@ -25,7 +25,7 @@ import { ClientPedagogicalControls } from './client-pedagogical-controls';
 import { discoveryPatch, clientDiscoveryConfig } from '@/lib/standex/discovery-preset';
 import { illustrativeContact } from '@/lib/standex/pedagogical-contact';
 import { CLIENT_LIMITS, clientCoupleAdapter, clientPedagogicalResult, type ClientPedagogicalResult } from '@/lib/standex/client-pedagogical';
-import { catalogueBodyObbs, catalogueFrame, cataloguePlacement, catalogueModel, catalogueVerdictNotes, CATALOGUE_LABELS, nearestPreparedT, pivotSampleAt, type PivotPlan, type VolumeField } from '@/lib/standex/catalogue-pedagogical';
+import { catalogueBodyObbs, catalogueFrame, cataloguePlacement, catalogueModel, catalogueVerdictNotes, CATALOGUE_LABELS, nearestPreparedT, type PivotPlan, type VolumeField } from '@/lib/standex/catalogue-pedagogical';
 import { catalogueThresholds, CATALOGUE_RESPONSE, CATALOGUE_CUT_PLANE_Z } from '@/lib/standex/catalogue-response';
 import type { MachineFocus } from "@/lib/standex/machine-view";
 import { observedCycleVerdict } from "@/lib/leadmagnet/tested-pairs";
@@ -107,6 +107,7 @@ import {
   Play,
   RotateCcw,
   Save,
+  X,
 } from "lucide-react";
 import {
   DEFAULT_WORKSHOP,
@@ -420,7 +421,7 @@ export default function MagneticWorkshop({
   const [prepProgress,setPrepProgress]=useState({done:0,total:0});
   const [preparing, setPreparing] = useState(false), [prepFailed, setPrepFailed] = useState(false), [pivotPlan, setPivotPlan] = useState<PivotPlan | null>(null);
   const [prepSeconds,setPrepSeconds]=useState(0);
-  useEffect(()=>{if(!preparing)return;setPrepSeconds(0);const began=performance.now();const id=window.setInterval(()=>setPrepSeconds(Math.floor((performance.now()-began)/1000)),1000);return()=>window.clearInterval(id);},[preparing]);
+  useEffect(()=>{if(!preparing)return;const began=performance.now();const id=window.setInterval(()=>setPrepSeconds(Math.floor((performance.now()-began)/1000)),1000);return()=>window.clearInterval(id);},[preparing]);
   const prepCancel = useRef<(() => void) | null>(null);
   // Imported geometry does not model magnetic shielding. Display the full field;
   // actual placement, search and timeline still test CURRENT mechanical envelopes.
@@ -431,7 +432,12 @@ export default function MagneticWorkshop({
   // Pause/scrub => exact pose; the prepared orientation is used only while playing.
   const activePlan=pivotPlanKey && plannedKey===pivotPlanKey ? pivotPlan : null;
   const pivotT=playing&&activePlan ? nearestPreparedT(activePlan,progress) : null;
-  const orientationTransition=!!(playing&&activePlan&&pivotSampleAt(activePlan,progress)===null);
+  // Keep the guidance readable throughout playback, even for a transition
+  // shorter than one rendered frame. The contact still uses the exact pose.
+  const hasApproximateZones = useMemo(
+    () => activePlan?.intervals.some(interval => !interval.certified) ?? false,
+    [activePlan],
+  );
   const pivotHidden = !!pivotPlanKey && playing && pivotT === null;
   const volumeFrame = pivotT !== null ? catalogueFrame(config, pivotT) : pedagogicalPose;
   const sampledRaw = usePedagogicalVolume(pedagogical && eligible && !pivotHidden, activeExperiment, volumeFrame, catalogue ? null : config.machine ? frameObstacles : null, catalogue ? config : undefined);
@@ -1718,7 +1724,7 @@ export default function MagneticWorkshop({
         // Pivot : plan d'orientations adaptatif (frontière centrale ≤ 0,5 mm) préparé avant lecture.
         if (!playing && pivotPlanKey && plannedKey !== pivotPlanKey) {
           prepCancel.current?.();
-          setPreparing(true); setPrepFailed(false);setPrepProgress({done:0,total:0});
+          setPreparing(true); setPrepFailed(false); setPrepSeconds(0); setPrepProgress({done:0,total:0});
           const key = pivotPlanKey;
           prepCancel.current = preparePivot(config, (u) => { const f = catalogueFrame(config, u); return { key: volumeKey(activeExperiment, f, null, config), settings: activeExperiment, frame: f, obstacles: null, catalogue: config }; }, (plan) => {
             prepCancel.current = null; setPreparing(false);
@@ -1730,9 +1736,20 @@ export default function MagneticWorkshop({
         setPlaying(!playing);
       }}
     >
-      {playing ? <Pause size={17} /> : <Play size={17} />}
-      {t(preparing ? "Annuler la préparation" : playing ? "Pause" : prepFailed ? "Réessayer la préparation" : inGuide ? "Lancer" : "Lancer le mouvement")}
-      {preparing&&<span className="t-metric">{prepProgress.total?Math.floor(100*prepProgress.done/prepProgress.total)+" %":"…"}</span>}
+      {preparing ? <X size={17} /> : playing ? <Pause size={17} /> : <Play size={17} />}
+      <span className="mw-stable-label">
+        <span>
+          {t(preparing ? "Annuler" : playing ? "Pause" : prepFailed ? "Réessayer la préparation" : inGuide ? "Lancer" : "Lancer le mouvement")}
+          {preparing && (!inGuide || stage.fullscreen) && (
+            <span className="t-metric"> {prepProgress.total ? Math.floor(100 * prepProgress.done / prepProgress.total) + " %" : "…"}</span>
+          )}
+        </span>
+        <span aria-hidden="true" data-reserve={t(inGuide ? "Lancer" : "Lancer le mouvement")} />
+        <span aria-hidden="true" data-reserve={t("Pause")} />
+        <span aria-hidden="true" data-reserve={t("Annuler")}>
+          {(!inGuide || stage.fullscreen) && <span className="t-metric" data-reserve=" 100 %" />}
+        </span>
+      </span>
     </button>
   );
 
@@ -2410,8 +2427,9 @@ export default function MagneticWorkshop({
     cause={placement.cause}
     playing={playing}
     showAlignmentHint={!!machine && !!placement.nominal?.ok}
+    preparation={preparing ? { ...prepProgress, seconds: prepSeconds } : null}
+    approximateZones={zones && pivotT !== null && hasApproximateZones}
   >
-    {pivotT!==null&&playing&&orientationTransition&&<span className="t-caption">{t('La forme varie rapidement près de cette orientation. Mettre en pause pour affiner les zones.')}</span>}
     <PivotNotes failed={prepFailed} hidden={pivotHidden} />
   </ClientPlacementStatus> : pedagogical ? <PedagogicalBanner evidence={placement} diagnosis={diagnosis} remedy={remedy} onPropose={r=>{if(r.kind==="verified")setSuggestion(r.config);}}/> : verdictBanner);
   const cycleLegend = (clientPedagogical && !exploring ? <ClientZoneLegend sensor={config.sensorId} magnet={config.magnetModel} variableZone={layerThresholds?.low!=null}
@@ -2688,7 +2706,6 @@ export default function MagneticWorkshop({
           </div>
           </details>
 
-          {catalogue&&preparing&&<div className="notice-info t-body" role="status" data-testid="zones-preparation">{t('Préparation des zones : le mouvement démarrera automatiquement.')} <span className="t-metric">{prepSeconds} s{prepProgress.total>0?' · '+prepProgress.done+'/'+prepProgress.total:''}</span></div>}
           {clientPedagogical&&exploring&&<p className="notice-info t-body" data-testid="client-exploration-context">{t('Exemple générique — ce résultat ne concerne pas le couple de votre dossier')}</p>}
           <div className="mw-view-layout">
           {!clientPedagogical && <>

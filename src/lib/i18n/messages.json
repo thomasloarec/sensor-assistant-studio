@@ -36403,14 +36403,14 @@
     "Annulla preparazione",
     "準備をキャンセル"
   ],
-  "La forme varie rapidement près de cette orientation. Mettre en pause pour affiner les zones.": [
-    "The shape changes rapidly near this orientation. Pause to refine the zones.",
-    "该方向附近的形状变化较快。暂停以细化区域。",
-    "Nahe dieser Ausrichtung ändert sich die Form schnell. Für genauere Zonen pausieren.",
-    "La forma cambia rápidamente cerca de esta orientación. Pausa para precisar las zonas.",
-    "Вблизи этой ориентации форма быстро меняется. Поставьте на паузу для уточнения зон.",
-    "La forma cambia rapidamente vicino a questo orientamento. Metti in pausa per affinare le zone.",
-    "この向きの付近では形状が急に変わります。一時停止すると領域を詳しく計算できます。"
+  "Zones approximatives. Mettez en pause pour les affiner.": [
+    "Zones are approximate. Pause to refine them.",
+    "区域为近似显示。暂停可提高精度。",
+    "Zonen sind angenähert. Für mehr Genauigkeit pausieren.",
+    "Zonas aproximadas. Pausa para precisarlas.",
+    "Зоны показаны приблизительно. Для уточнения нажмите паузу.",
+    "Zone approssimative. Metti in pausa per affinarle.",
+    "領域は概算です。一時停止すると精度が上がります。"
   ],
   "Une orientation calculée est affichée, sans mélange de volumes. Le contrôle sur trois rayons centraux ne certifie pas tout le volume.": [
     "One computed orientation is displayed, without blending volumes. The check along three central rays does not certify the entire volume.",
@@ -36448,14 +36448,14 @@
     "Simulazione non disponibile in questa posizione",
     "この位置ではシミュレーションできません"
   ],
-  "Préparation des zones : le mouvement démarrera automatiquement.": [
-    "Preparing zones: movement will start automatically.",
-    "正在准备区域：运动将自动开始。",
-    "Zonen werden vorbereitet: Die Bewegung startet automatisch.",
-    "Preparando zonas: el movimiento comenzará automáticamente.",
-    "Подготовка зон: движение начнётся автоматически.",
-    "Preparazione delle zone: il movimento partirà automaticamente.",
-    "領域を準備中です。動作は自動的に始まります。"
+  "Préparation des zones. Démarrage automatique.": [
+    "Preparing zones. Motion will start automatically.",
+    "正在准备区域，完成后将自动开始运动。",
+    "Zonen werden berechnet. Bewegung startet automatisch.",
+    "Preparando zonas. El movimiento empezará solo.",
+    "Расчёт зон. Движение начнётся автоматически.",
+    "Calcolo zone. Avvio automatico del movimento.",
+    "領域の計算後、自動的に動き始めます。"
   ],
   "Zone jaune : selon la sensibilité de l’exemplaire, le contact peut commuter plus tôt ou plus tard. La lampe illustre un exemplaire au milieu de la classe.": [
     "Yellow zone: switching may occur earlier or later depending on the individual sensor’s sensitivity. The lamp illustrates a specimen at the middle of the class.",
@@ -38572,14 +38572,14 @@
     "Il circuito reagisce alla posizione del magnete.",
     "回路は磁石の位置に応じて変化します。"
   ],
-  "Faites pivoter la vue pour vérifier si le centre de l’aimant entre dans la zone de détection.": [
-    "Check whether the centre of the magnet is inside the detection zone. Rotate the view to check alignment.",
-    "请检查磁铁中心是否位于检测区域内。旋转视图以检查对齐情况。",
-    "Entscheidend ist die Lage der Magnetmitte im Erfassungsbereich. Drehen Sie die Ansicht, um die Ausrichtung zu prüfen.",
-    "Comprueba si el centro del imán está en la zona de detección. Gira la vista para comprobar la alineación.",
-    "Проверьте, находится ли центр магнита в зоне обнаружения. Поверните модель, чтобы проверить выравнивание.",
-    "Verifica se il centro del magnete si trova nella zona di rilevamento. Ruota la vista per controllare l’allineamento.",
-    "磁石の中心が検出領域内にあるか確認してください。表示を回転させて位置合わせを確認できます。"
+  "Tournez la vue. Le centre de l’aimant est-il dans la zone ?": [
+    "Rotate the view. Is the magnet’s centre in the zone?",
+    "旋转视图，检查磁铁中心是否在检测区内。",
+    "Ansicht drehen. Liegt die Magnetmitte in der Zone?",
+    "Gira la vista. ¿Está el centro del imán en la zona?",
+    "Поверните вид. Центр магнита в зоне обнаружения?",
+    "Ruota la vista. Il centro del magnete è nella zona?",
+    "視点を回して磁石の中心が領域内にあるか確認してください。"
   ],
   "Lancez le mouvement et observez le circuit.": [
     "Start the movement and watch the circuit.",
