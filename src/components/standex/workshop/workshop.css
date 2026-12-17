@@ -3804,7 +3804,12 @@
 }
 
 /* Short client explanations; technical context stays available on demand. */
-.mw-client-pedagogical .mw-verdict-banner > p { margin: 0; }
+/* Let the translated alternatives size a single shared row. Only the current
+   message is visible or announced. Longer diagnostics can still wrap freely. */
+.mw-stable-label { display: grid; min-inline-size: 0; overflow-wrap: anywhere; }
+.mw-stable-label > * { grid-area: 1 / 1; margin: 0; font: inherit; }
+.mw-stable-label > [data-reserve] { visibility: hidden; }
+.mw-stable-label [data-reserve]::before { content: attr(data-reserve); }
 .mw-reading-details { min-width: 0; }
 .mw-reading-details > summary {
   min-height: 44px; display: flex; align-items: center; gap: 8px;

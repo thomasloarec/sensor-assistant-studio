@@ -1520,6 +1520,19 @@ ne changent donc plus la hauteur du bloc ni la position des commandes de lecture
 Les classes typographiques et les jetons existants sont conservés, sans animation
 ajoutée ni annonce vocale répétée à chaque image.
 
+### Stabilité de la colonne de droite pendant le mouvement — 17 décembre 2026
+
+Pendant la lecture, le statut de détection et le circuit suivent immédiatement
+la position de l’aimant. Si le trajet comporte des orientations où les zones
+affichées sont approximatives, le conseil de mettre en pause pour les affiner
+reste lisible pendant tout le mouvement. Une position impossible à évaluer
+garde son diagnostic prioritaire.
+
+Le bandeau réserve l’espace nécessaire aux consignes traduites pour que la
+légende reste en place. La durée et l’avancement de la préparation y apparaissent
+avant le démarrage automatique, sans déplacer la vue 3D. Seule la consigne
+visible est accessible aux lecteurs d’écran.
+
 ### Modèles et sélection d’installation — 24 novembre 2026
 
 Les quatre exemples sont Fenêtre ouvrante, Volet et paroi percée, Compteur à roues
