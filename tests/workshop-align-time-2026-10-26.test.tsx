@@ -1,7 +1,7 @@
 /** Real Workshop regression: face-constrained C1% placement, history, shared
  * playback controls and refusal without mutating the existing mounting. */
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import React from "react";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
@@ -34,6 +34,95 @@ afterAll(() => {
 });
 
 describe("Positions de détection dans le Workshop intégré", () => {
+  test("window motion uses the same exact pose for NO, NC, COM and the scene between cycle samples", async () => {
+    const { setLocale } = await import("../src/lib/i18n/core");
+    const { default: Workshop } = await import("../src/components/standex/workshop/workshop");
+    const { DEFAULT_WORKSHOP, poseAt } = await import("../src/lib/standex/magnetic-workshop");
+    const { EXAMPLE_ASSEMBLIES } = await import("../src/lib/standex/machine-demos");
+    setLocale("fr");
+    const panel = "0/0/0/0/1";
+    const config: typeof DEFAULT_WORKSHOP = {
+      ...DEFAULT_WORKSHOP,
+      contactForm: "B",
+      machine: {
+        ...EXAMPLE_ASSEMBLIES["builtin:window-v3"]!,
+        movingNode: panel, movingNodes: [panel],
+        motion: "rotation", motionStatus: "confirmed",
+        pivot: [440, 0, 38], rotationAxis: "y", openingAngle: 45,
+        sensorMount: "fixed", sensorPosition: [-250, 1328, 40.9], sensorRotation: [90, 0, 0],
+        magnetMount: "moving", magnetPosition: [-250, 1312, 48.75], magnetRotation: [90, 0, 0],
+      },
+    };
+    const view = render(<Workshop embedded clientPedagogical initialConfig={config}
+      onClose={() => {}} onSave={async () => {}} />);
+    // Happy DOM never completes the GLB's embedded image requests. Skip
+    // textures only, keeping all four meshes, transforms and collision tests.
+    const { Texture, TextureLoader } = await import("three");
+    const textures = spyOn(TextureLoader.prototype, "load").mockImplementation((_url, onLoad) => {
+      const texture = new Texture();
+      queueMicrotask(() => onLoad?.(texture));
+      return texture;
+    });
+    try {
+      await waitFor(() => expect(currentScene?.asset).toBeTruthy(), { timeout: 5000 });
+    } finally {
+      textures.mockRestore();
+    }
+    await act(async () => fireEvent.click(view.getByTestId("guide-step-test")));
+    const slider = view.getByLabelText("Position dans le cycle") as HTMLInputElement;
+    const seek = async (percent: number) => {
+      await act(async () => {
+        slider.value = String(percent);
+        const key = Object.keys(slider).find(k => k.startsWith("__reactProps$"))!;
+        (slider as any)[key].onChange({ target: slider });
+      });
+      const t = percent / 100;
+      expect(currentScene.sample.t).toBeCloseTo(t, 9);
+      expect(currentScene.sample.distance).toBeCloseTo(poseAt(config, t).distance, 6);
+    };
+    const select = async (form: "A" | "B" | "C") => {
+      const field = view.getByTestId("contact-form-field");
+      await act(async () => fireEvent.click(field.querySelector(`input[value="${form}"]`)!));
+    };
+    const check = (detected: boolean, contact: "closed" | "open", branch: "NC" | "NO" | null) => {
+      const circuit = view.getByTestId("pedagogical-circuit").querySelector("[data-contact]")!;
+      const message = detected ? "Aimant détecté" : "Aimant non détecté";
+      expect(view.getByTestId("client-instant-state").textContent).toBe(message);
+      expect(circuit.textContent).toContain(message);
+      expect(circuit.getAttribute("aria-label")).toContain(message);
+      expect(circuit.getAttribute("data-contact")).toBe(contact);
+      expect(circuit.getAttribute("data-active-circuit")).toBe(branch);
+      expect(circuit.querySelectorAll('[data-active="true"]').length).toBe(branch ? 1 : 0);
+      expect(currentScene.sample.contact).toBe(contact);
+      expect(currentScene.showIllustrativeContacts).toBe(true);
+    };
+    // These two positions used to map to the SAME historical sample (4/600).
+    await seek(0.6);
+    check(true, "open", null);
+    await select("A");
+    check(true, "closed", null);
+    await select("C");
+    check(true, "closed", "NO");
+    await seek(0.7);
+    check(false, "open", "NC");
+    await seek(50);
+    check(false, "open", "NC");
+    await select("A");
+    check(false, "open", null);
+    await select("B");
+    check(false, "closed", null);
+    await seek(100);
+    check(true, "open", null);
+    await seek(50);
+    await select("C");
+    await act(async () => currentScene.onChange({ motionStatus: "draft" }));
+    const disabled = view.getByTestId("pedagogical-circuit").querySelector("[data-contact]")!;
+    expect(disabled.getAttribute("data-contact")).toBe("unavailable");
+    expect(disabled.getAttribute("data-active-circuit")).toBe("none");
+    expect(disabled.textContent).not.toContain("Aimant non détecté");
+    expect(currentScene.showIllustrativeContacts).toBe(false);
+  }, 20000);
+
   test('incompatible through-hole hint opens the shared catalogue without losing the installation', async () => {
     const {setLocale}=await import('../src/lib/i18n/core');setLocale('fr');
     const {default:Workshop}=await import('../src/components/standex/workshop/workshop');

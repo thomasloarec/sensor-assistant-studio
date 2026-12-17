@@ -6,12 +6,19 @@ export default function ContactCircuit({
   contact,
   unavailable = false,
   formC = false,
+  detection = null,
 }: {
   contact: Contact;
   unavailable?: boolean;
   formC?: boolean;
+  detection?: string | null;
 }) {
-  if (formC) return <ChangeoverCircuit contact={contact} unavailable={unavailable} />;
+  const magneticState = unavailable || contact === "unknown" ? null : detection;
+  if (formC) {
+    return (
+      <ChangeoverCircuit contact={contact} unavailable={unavailable} magneticState={magneticState} />
+    );
+  }
   const closed = !unavailable && contact === "closed";
   const unknown = contact === "unknown" || unavailable;
   const label = t(
@@ -29,7 +36,7 @@ export default function ContactCircuit({
       className="mw-contact-circuit"
       data-contact={unavailable ? "unavailable" : contact}
       role="img"
-      aria-label={label}
+      aria-label={magneticState ? `${magneticState} · ${label}` : label}
     >
       <svg viewBox="0 0 208 86" aria-hidden="true">
         {/* The source, reed and lamp are in series, with gaps at each symbol. */}
@@ -61,6 +68,7 @@ export default function ContactCircuit({
           {t("Reed")}
         </text>
       </svg>
+      {magneticState && <span className="t-caption block">{magneticState}</span>}
       <span className="t-caption">
         {t(
           unavailable
@@ -78,7 +86,15 @@ export default function ContactCircuit({
 
 /** COM connects to NC at rest and to NO on actuation, just like the three blades.
  * Unknown/unavailable positions energize neither branch. No second threshold. */
-function ChangeoverCircuit({ contact, unavailable }: { contact: Contact; unavailable: boolean }) {
+function ChangeoverCircuit({
+  contact,
+  unavailable,
+  magneticState,
+}: {
+  contact: Contact;
+  unavailable: boolean;
+  magneticState: string | null;
+}) {
   const active = unavailable || contact === "unknown" ? null : contact === "closed" ? "NO" : "NC";
   const label = t(
     unavailable
@@ -95,7 +111,7 @@ function ChangeoverCircuit({ contact, unavailable }: { contact: Contact; unavail
       data-contact={unavailable ? "unavailable" : contact}
       data-active-circuit={active ?? "none"}
       role="img"
-      aria-label={label}
+      aria-label={magneticState ? `${magneticState} · ${label}` : label}
     >
       <svg viewBox="0 0 208 116" aria-hidden="true">
         <path className="mw-mini-wire" d="M20 61 V40 H66 M20 65 V104 H182" />
@@ -131,6 +147,7 @@ function ChangeoverCircuit({ contact, unavailable }: { contact: Contact; unavail
           COM
         </text>
       </svg>
+      {magneticState && <span className="t-caption block">{magneticState}</span>}
       <span className="t-caption">{label}</span>
     </div>
   );

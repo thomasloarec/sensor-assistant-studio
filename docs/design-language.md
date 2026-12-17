@@ -1418,6 +1418,15 @@ vignettes du catalogue, des suggestions et du résultat, la vue 2D et le rendu
 3D partagent la forme illustrée. Le cache des images distingue les formes
 afin de ne jamais réutiliser un dessin à deux fils pour un inverseur.
 
+Pour un modèle STEP ou GLB, le schéma précise aussi « Aimant détecté » ou
+« Aimant non détecté ». Cette ligne et l’état du circuit partagent la même
+carte et le même libellé accessible. Un NC peut ainsi être fermé sans détection.
+Sur mobile, le schéma reste dans la colonne de droite, à côté du bouton
+« Orienter », même en l’absence de légende de classe A.
+Le guide d’essai, la distance entre centres, les lames et la scène utilisent
+l’instant exact du curseur. À l’arrêt, quand le centre reste hors des zones
+calculées, une aide invite à vérifier l’alignement sous un autre angle.
+
 Voir [l’audit des fiches et les exceptions](audit-formes-contact.md).
 
 ### Téléchargements des fiches produit et références MK06 — 17 décembre 2026

@@ -72,3 +72,17 @@ Les six fiches indiquent 10 W maximum et une température ambiante de −20 à +
 3. Le circuit et les lames partagent une même réponse magnétique illustrative. Une inversion NC change la lecture électrique. Elle ne modifie ni la détection magnétique, ni le calcul des zones. Les formes B et C ne récupèrent pas de distances de commutation ou de verdict de qualification réservés à A. Les conducteurs dessinés sont symboliques.
 4. Le champ `workshop.contactForm` accompagne le projet, les fichiers de reprise et l’instantané transmis à Standex. Les anciens dossiers sans champ sont acceptés. Une forme unique ou un modèle explicite permet de retrouver la forme. Un choix incompatible est rejeté à l’import.
 5. Les tests [métier](../tests/contact-forms.test.ts) et [interface](../tests/contact-forms-ui.test.tsx) couvrent les références et les états électriques. Le [parcours du questionnaire](../tests/questionnaire-render.test.tsx) et les [tests SQL locaux](../tests/customer-email-access-sql.test.ts) contrôlent la continuité jusqu’à la relecture du dossier. Les essais utilisent des données fictives.
+
+## Essai d’un montage importé
+
+Les zones représentent les positions du **centre magnétique estimé**. Le bord du boîtier peut recouvrir une zone à l’écran alors que le centre est en dehors, notamment si les faces de fixation sont décalées en profondeur. L’atelier conserve les positions enregistrées.
+
+| Position simulée | NO | NC | SPDT |
+| --- | --- | --- | --- |
+| Aimant détecté | Fermé | Ouvert | COM–NO |
+| Aimant non détecté | Ouvert | Fermé | COM–NC |
+| Simulation indisponible | Grisé | Grisé | Aucune branche allumée |
+
+La limite de calcul du profil C1 % est de 60 mm autour du centre du reed. Dans un montage chargé et animé, le dépassement de cette limite ne suffit pas à lui seul à établir le repos. Après les contrôles mécaniques, l’atelier majore le champ sur les deux lames à partir de la polarisation, du volume et de l’encombrement de la source modélisée. Il affiche le repos si cette borne reste strictement inférieure au seuil illustré. La réponse numérique reste absente hors domaine. Aucun seuil de relâchement ni distance de commutation ne sont déduits.
+
+Le [test de la fenêtre](../tests/workshop-align-time-2026-10-26.test.tsx) vérifie la cohérence entre la scène et le schéma. Les [essais STEP](../tests/machine-step.test.ts) couvrent le passage de la limite et le retour. Les [contrôles des limites](../tests/workshop-imported-contacts.test.ts) couvrent les aimants du catalogue et les positions indisponibles.

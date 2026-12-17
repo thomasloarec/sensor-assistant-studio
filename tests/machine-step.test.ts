@@ -13,7 +13,17 @@ import {
   loadMachineAsset,
   clearMemoryMachineFiles,
 } from "../src/lib/standex/machine-assets";
-import { COFFEE_ASSEMBLY, pointAt } from "../src/lib/standex/machine-assembly";
+import { COFFEE_ASSEMBLY, pointAt, type MachineAssembly } from "../src/lib/standex/machine-assembly";
+import { DEFAULT_WORKSHOP, contactSelectionPatch } from "../src/lib/standex/magnetic-workshop";
+import { electricalContact, illustratedForm } from "../src/lib/standex/contact-forms";
+import { illustrativeContact } from "../src/lib/standex/pedagogical-contact";
+import { partEnvelopes, reedObstaclesAt } from "../src/lib/standex/pedagogical-envelopes";
+import {
+  catalogueFrame,
+  catalogueModel,
+  cataloguePlacement,
+  catalogueTimeline,
+} from "../src/lib/standex/catalogue-pedagogical";
 import { mountingFace, footprintFits } from "../src/lib/standex/machine-face";
 import { Triangle, Vector3 } from "three";
 import type { Attachment } from "../src/lib/standex/machine-mounting";
@@ -67,6 +77,50 @@ test("AP214 assembly keeps 18 positioned solids and only selected part moves", a
     a.dispose();
   }
 });
+test("STEP translation keeps the selected contact through approach, long travel and return", async () => {
+  const bytes = convert("cax-if/as1-oc-214.stp");
+  const asset = await parseMachineAsset(bytes, 1000);
+  try {
+    const envelopes = partEnvelopes(asset)!;
+    const rod = asset.parts.find(part => part.name === "rod")!.path;
+    // Fixed sensor on the plate and magnet below the moving rod, facing along Z.
+    const machine: MachineAssembly = {
+      ...COFFEE_ASSEMBLY,
+      fileName: "as1-oc-214.stp", unitScale: 1000,
+      motion: "translation", motionStatus: "confirmed", movingNode: rod, movingNodes: [rod],
+      travel: [0, 0, 120],
+      sensorMount: "fixed", sensorPosition: [90, 75, 22.95], sensorRotation: [90, 0, 0],
+      magnetMount: "moving", magnetPosition: [90, 75, 38.95], magnetRotation: [90, 0, 0],
+    };
+    for (const form of ["B", "A", "C"] as const) {
+      const selected = { ...DEFAULT_WORKSHOP, ...contactSelectionPatch(DEFAULT_WORKSHOP, form) };
+      const config = { ...selected, machine };
+      const model = catalogueModel(config);
+      const table = [0, 0.1, 0.18333, 0.18334, 0.5, 0.9, 1].map(t => {
+        const frame = catalogueFrame(config, t);
+        return { t, pose: frame.pose, obstacles: reedObstaclesAt(machine, envelopes, t, frame) };
+      });
+      const timeline = catalogueTimeline(config, table);
+      const contacts = table.map(({ pose, obstacles }, index) => {
+        const evidence = cataloguePlacement(config, pose, obstacles, model);
+        expect(timeline.points[index]!.state).toBe(evidence.state);
+        expect(evidence.state).not.toBe("unavailable");
+        const response = illustrativeContact(evidence, model.className);
+        return electricalContact(illustratedForm(config), response);
+      });
+      const active = form === "B" ? "open" : "closed";
+      const rest = form === "B" ? "closed" : "open";
+      expect(contacts).toEqual([active, rest, rest, rest, rest, rest, active]);
+      // The 60 mm boundary must not become an event or a fake zero reading.
+      expect(timeline.points[2]!.response).toBeGreaterThan(0);
+      expect(timeline.points[3]!.response).toBeNull();
+      expect(timeline.points[2]!.state).toBe(timeline.points[3]!.state);
+    }
+  } finally {
+    asset.dispose();
+  }
+}, 30000);
+
 test("AP203 assembly imports all solids", async () => {
   const a = await parseMachineAsset(convert("cax-if/as1_pe_203.stp"), 1000);
   try {
