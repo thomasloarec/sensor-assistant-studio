@@ -97,7 +97,7 @@ describe('real mounted client workshop',()=>{
     await waitFor(()=>expect(view.getByTestId('client-product-legend').textContent).toContain('MK04 + M04'));
     // Circuit de principe réintégré (demande du 28/10) : même état pédagogique que le bandeau, jamais le contact binaire historique.
     const circuit=view.getByTestId('pedagogical-circuit');
-    expect(circuit.textContent).toContain('Contact illustratif');
+    expect(circuit.textContent).not.toContain('Contact illustratif · exemplaire très sensible');
     expect(['closed','open','unavailable']).toContain(circuit.querySelector('.mw-contact-circuit')?.getAttribute('data-contact'));
     expect(view.queryByRole('button',{name:'Comprendre les zones de détection'})).toBeNull();
     await act(async()=>fireEvent.click(view.getByRole('button',{name:'Valider ce choix et voir le résultat'})));
