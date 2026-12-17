@@ -1,3 +1,4 @@
+import { type ContactForm, sensorForms } from "@/lib/standex/contact-forms";
 /** Vignette d'un COUPLE : le capteur et son aimant, côte à côte.
  *
  * Pourquoi deux vignettes et non une scène commune : dans une scène commune, la
@@ -54,10 +55,12 @@ function MagnetPictogram({ magnetId }: { magnetId: string }) {
 
 export function PairThumbnail({
   sensorId,
+  form = sensorForms(sensorId)[0] ?? "A",
   magnetId,
   size = "large",
 }: {
   sensorId: string;
+  form?: ContactForm;
   magnetId: string;
   size?: "compact" | "large";
 }) {
@@ -72,6 +75,7 @@ export function PairThumbnail({
       <CandidateThumbnail
         animated
         sensorId={sensorId}
+        form={form}
         cabled={true}
         fitToView
         size={size}

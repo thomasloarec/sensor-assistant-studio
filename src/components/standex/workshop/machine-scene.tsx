@@ -1,3 +1,4 @@
+import { illustratedForm } from "@/lib/standex/contact-forms";
 import { SceneReady } from "./scene-ready";
 import { translucentMaterial, disposeMaterial } from "@/lib/standex/part-transparency";
 import { machineFrame } from "@/lib/standex/machine-view";
@@ -489,8 +490,8 @@ function Assembly({
               : e.stopPropagation()
           }
         >
-          <group rotation={[0, housingYawDeg(model.id) * Math.PI / 180, 0]}><Body model={model} xray={xray} showCable={!routing?.points.length} />
-          {(!hideElectrical||showIllustrativeContacts) && xray && <Contacts model={model} contact={sample.contact} reduced={reduced} />}</group>
+          <group rotation={[0, housingYawDeg(model.id) * Math.PI / 180, 0]}><Body model={model} xray={xray} form={illustratedForm(config)} showCable={!routing?.points.length} />
+          {(!hideElectrical||showIllustrativeContacts) && xray && <Contacts model={model} form={illustratedForm(config)} contact={sample.contact} reduced={reduced} />}</group>
           {showSpace && (
             <mesh>
               <boxGeometry args={machine.space} />

@@ -1,3 +1,4 @@
+import { type ContactForm, sensorForms } from "@/lib/standex/contact-forms";
 import { pairLayout } from "@/lib/standex/pair-layout";
 import { cableConstruction } from "@/lib/leadmagnet/product-presentation";
 import { pairedMagnetModel } from "@/lib/standex/paired-magnets";
@@ -44,6 +45,7 @@ function SnapshotCapture({ onSnapshot }: { onSnapshot: (dataUrl: string) => void
 
 export default function CandidateThumbnailScene({
   sensorId,
+  form = sensorForms(sensorId)[0] ?? "A",
   hostSensorId,
   cabled,
   pair,
@@ -56,6 +58,7 @@ export default function CandidateThumbnailScene({
   onContextLost,
 }: {
   sensorId: string;
+  form?: ContactForm;
   /** Capteur du COUPLE quand l'objet dessiné est un aimant : certaines fiches
    *  donnent un boîtier par variante de capteur (M11S en M5 ou en M8). Sans ce
    *  contexte, l'aimant serait dessiné dans la mauvaise variante. */
@@ -112,8 +115,8 @@ export default function CandidateThumbnailScene({
       <directionalLight position={[span * 2, span * 3, span * 1.8]} intensity={2.2} />
       <directionalLight position={[-span * 2, span, -span * 2]} intensity={0.8} />
       <group rotation={[0, layout?.sensorYaw ?? (model.id === "MK07" ? Math.PI : 0), 0]}>
-        <Body model={model} xray={showContacts} showCable={cableVisible} />
-        {showContacts ? <Contacts model={model} contact="open" reduced /> : null}
+        <Body model={model} form={form} xray={showContacts} showCable={cableVisible} />
+        {showContacts ? <Contacts model={model} form={form} contact={form === "B" ? "closed" : "open"} reduced /> : null}
       </group>
       {pair && magnet && (
         <group position={offset} rotation={[0, layout?.magnetYaw ?? 0, 0]}>

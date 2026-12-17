@@ -11,6 +11,8 @@
  * mentir sur ce qui existe réellement sur le disque.
  */
 import manifest from "../../../public/step/manifest.json" with { type: "json" };
+import type { ContactForm } from "./contact-forms";
+import { mk06Part } from "./mk06";
 import { CUSTOM_SENSOR_ID } from "./sensor-catalog";
 
 export interface StepManifestEntry {
@@ -62,8 +64,9 @@ const PEDAGOGICAL_DISCLAIMER =
  * capteur, ou `null` si aucun fichier n'a été généré pour cet identifiant
  * (par exemple un identifiant qui n'existe pas dans le catalogue).
  */
-export function stepEnvelopeFor(sensorId: string): StepEnvelope | null {
-  const entry = ENTRIES_BY_ID.get(sensorId);
+export function stepEnvelopeFor(sensorId: string, form?: ContactForm): StepEnvelope | null {
+  const variant = form === "C" ? mk06Part(sensorId, form) : undefined;
+  const entry = ENTRIES_BY_ID.get(variant?.part ?? sensorId);
   if (!entry) return null;
   const pedagogical = entry.pedagogical || sensorId === CUSTOM_SENSOR_ID;
   return {

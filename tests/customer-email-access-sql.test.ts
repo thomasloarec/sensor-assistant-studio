@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
+import { DEFAULT_WORKSHOP, type WorkshopConfig } from "../src/lib/standex/magnetic-workshop";
+import { recordClientTrace } from "../src/lib/standex/client-pedagogical";
+import { parseServerSnapshot } from "../src/lib/leadmagnet/dossier-io";
 import { createDossier, dossierHash, toClientDto } from "../src/lib/leadmagnet/dossier";
 const A = "10000000-0000-4000-8000-000000000001";
 const B = "10000000-0000-4000-8000-000000000002";
@@ -48,7 +51,7 @@ async function command(action: string, args: Record<string, unknown>, role = "se
     await db.exec("reset role");
   }
 }
-async function saved(email = "a@example.invalid", id = crypto.randomUUID(), withFile = false) {
+async function saved(email = "a@example.invalid", id = crypto.randomUUID(), withFile = false, config?: WorkshopConfig) {
   const d = createDossier();
   d.title = "Synthetic project";
   d.requirements[0]!.value = "Detect a door";
@@ -88,7 +91,7 @@ async function saved(email = "a@example.invalid", id = crypto.randomUUID(), with
       },
     ];
   }
-  const snapshot = toClientDto(d);
+  const snapshot = toClientDto(config ? recordClientTrace(d, config) : d);
   const hash = await dossierHash(snapshot);
   const binding = {
     serverDossierId: null,
@@ -240,6 +243,26 @@ describe("private pending submissions and verified ownership", () => {
   test("shared rate limits persist across requests", async () => {
     expect((await command("rate", { key: "test", limit: 1 })).allowed).toBe(true);
     expect((await command("rate", { key: "test", limit: 1 })).allowed).toBe(false);
+  });
+  test("the SQL submission keeps the selected contact through verification and reopening", async () => {
+    for (const [sensorId, contactForm, sensitivity] of [
+      ["MK04", "A", "B"], ["MK24-B-J", "B", "B"], ["MK01", "C", "B"],
+      ["MK06-8", "A", "B"], ["MK06-8", "C", "H"],
+    ] as const) {
+      const p = await saved("a@example.invalid", crypto.randomUUID(), false, { ...DEFAULT_WORKSHOP, sensorId, contactForm, sensitivity });
+      const result = await command("claim", { user_id: A, id: p.id });
+      const { rows } = await db.query<{snapshot: unknown}>(
+        "select snapshot from lead.design_revisions where id=$1", [result.revision_id],
+      );
+      const reopened = parseServerSnapshot(rows[0]!.snapshot);
+      expect(reopened.ok).toBe(true);
+      if (!reopened.ok) throw new Error("Unreadable revision");
+      expect(reopened.dossier.workshop?.sensorId).toBe(sensorId);
+      expect(reopened.dossier.workshop?.contactForm).toBe(contactForm);
+      expect(reopened.dossier.clientPedagogical?.contactForm).toBe(contactForm);
+      expect(reopened.dossier.workshop?.sensitivity).toBe(sensitivity);
+      expect(reopened.dossier.clientPedagogical?.sensitivity).toBe(sensitivity);
+    }
   });
   test("prepared file is unreadable before claim, then only the verified owner may read it", async () => {
     const p = await saved("a@example.invalid", crypto.randomUUID(), true);

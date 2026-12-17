@@ -169,6 +169,7 @@ export function mountingFromWorkshop(
       sensorId: c.sensorId,
       magnetId: c.magnetModel,
       sensitivityClass: c.sensitivity,
+      ...(c.contactForm ? { contactForm: c.contactForm } : {}),
       approachId: c.geometry,
       magnetization: c.magnetization,
       polarity: c.polarity,
@@ -263,6 +264,7 @@ export function workshopPatchFromMounting(
 ): Partial<WorkshopConfig> {
   const couple: Partial<WorkshopConfig> = {
     sensorId: m.couple.sensorId,
+    contactForm: m.couple.contactForm ?? null,
     magnetModel: m.couple.magnetId,
     sensitivity: m.couple.sensitivityClass as WorkshopConfig["sensitivity"],
     geometry: m.couple.approachId as WorkshopConfig["geometry"],

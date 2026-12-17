@@ -49,7 +49,7 @@ export function suggestPose(
   if (!profile) return { ok: false, reason: "APPROACH_NOT_LOCATED" };
   // Contact 1B / 1C : la ligne reste documentaire, aucune pose de fermeture
   // normalement ouverte n'est proposée.
-  if (!simulatedContactForm(profile, m.couple.sensitivityClass))
+  if ((m.couple.contactForm && m.couple.contactForm !== "A") || !simulatedContactForm(profile, m.couple.sensitivityClass))
     return { ok: false, reason: "CONTACT_FORM_NOT_SIMULATED" };
   const pair = thresholdsFor(profile, m.couple.sensitivityClass);
   if (!pair) return { ok: false, reason: "CLASS_NOT_PUBLISHED" };

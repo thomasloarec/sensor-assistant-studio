@@ -31,6 +31,17 @@ describe("instantanés de vignettes", () => {
     expect(render("MK16")).not.toContain(IMAGE);
     expect(render("MK15", false)).not.toContain(IMAGE);
   });
+  it("un inverseur à trois fils ne reprend pas une vignette à deux fils", () => {
+    const render = (form: "A" | "B" | "C") =>
+      renderToStaticMarkup(createElement(CandidateThumbnail, { sensorId: "MK04", animated: true, form }));
+    storeThumbnailSnapshot("MK04||||cable|fixed|norule|compact", IMAGE);
+    expect(render("A")).toContain(IMAGE);
+    expect(render("C")).not.toContain(IMAGE);
+    clearThumbnailSnapshots();
+    storeThumbnailSnapshot("MK04||||cable|fixed|norule|compact|C", IMAGE);
+    expect(render("C")).toContain(IMAGE);
+    expect(render("B")).not.toContain(IMAGE);
+  });
   it("indexe une image par la géométrie exacte dessinée", () => {
     storeThumbnailSnapshot("MK04||M04|D1|nocable|fit|rule|compact", IMAGE);
     expect(thumbnailSnapshot("MK04||M04|D1|nocable|fit|rule|compact")).toBe(IMAGE);

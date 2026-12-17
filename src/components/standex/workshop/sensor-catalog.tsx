@@ -1,8 +1,11 @@
+import { type ContactForm, contactCode, sensorForms } from "@/lib/standex/contact-forms";
+import { mk06Query, mk06Part, partPdf, type Mk06Part } from "@/lib/standex/mk06";
+import { ContactOptions } from "./contact-options";
 import MagnetCatalog, { MagnetMaterialFilter, MagnetMaterialGuide } from "./magnet-catalog";
 import { useEffect, useRef, useState } from "react";
 import { Search, X, ArrowUpRight, Check } from "lucide-react";
 import { sizeLabel, sensorDrawingSource, sensorDisplayTitle } from "@/lib/standex/sensor-catalog";
-import { CATALOG_ALL, documentedCount, filterCatalog } from "@/lib/standex/catalog-filters";
+import { CATALOG_ALL, catalogContactFilter, documentedCount, filterCatalog } from "@/lib/standex/catalog-filters";
 import SensorCard from "./sensor-card";
 import { useLocale } from "@/lib/i18n/react";
 import { msg, t } from "@/lib/i18n/core";
@@ -53,13 +56,17 @@ const WIRING_OPTIONS = [
 
 export default function SensorCatalog({
   selected,
+  selectedForm,
+  selectedSensitivity,
   inline = false,
   onSelect,
   onClose,
 }: {
   selected: string;
+  selectedForm?: ContactForm;
+  selectedSensitivity?: string | undefined;
   inline?: boolean;
-  onSelect: (id: string) => void;
+  onSelect: (id: string, part?: Mk06Part) => void;
   onClose: () => void;
 }) {
   useLocale();
@@ -92,10 +99,22 @@ export default function SensorCatalog({
     maxWidth,
     maxHeight,
   });
-  const list = matches.filter(
-    (s, i, all) =>
-      !s.productFamily || all.findIndex((v) => v.productFamily === s.productFamily) === i,
-  );
+  const part = mk06Query(query);
+  const filterForm = part?.form ?? catalogContactFilter(query);
+  const previewForm = (id: string) =>
+    filterForm ?? (id === selected ? selectedForm : undefined) ?? sensorForms(id)[0] ?? "A";
+  const sensitivity = (id: string) => id === selected && !part &&
+    (!filterForm || filterForm === selectedForm) ? selectedSensitivity : undefined;
+  const previewPart = (id: string) => mk06Part(id, previewForm(id), sensitivity(id));
+  const drawing = (sensor: (typeof matches)[number]) => {
+    const ref = previewPart(sensor.id);
+    return ref ? partPdf(ref) : sensorDrawingSource(sensor);
+  };
+  const list = matches.filter((s, i, all) => {
+    if (!s.productFamily) return true;
+    const current = all.find(v => v.id === selected && v.productFamily === s.productFamily);
+    return current ? s.id === current.id : all.findIndex(v => v.productFamily === s.productFamily) === i;
+  });
   const documented = documentedCount(list);
   const activeCount = [
     query.trim(),
@@ -132,10 +151,12 @@ export default function SensorCatalog({
         <SensorCard
           key={card}
           sensorId={card}
+          form={previewForm(card)}
+          sensitivity={sensitivity(card)}
           onClose={() => setCard(null)}
-          onSelect={(id) => {
+          onSelect={(id, choice) => {
             setCard(null);
-            onSelect(id);
+            onSelect(id, choice);
           }}
         />
       )}
@@ -320,7 +341,7 @@ export default function SensorCatalog({
                   className="mw-catalog-choice"
                   {...(!inline
                     ? {
-                        onClick: () => onSelect(s.id),
+                        onClick: () => onSelect(s.id, filterForm ? previewPart(s.id) : undefined),
                         "aria-label": t(`Choisir ${s.name}`),
                         "aria-pressed": selected === s.id,
                       }
@@ -330,6 +351,7 @@ export default function SensorCatalog({
                     {view === "3d" ? (
                       <CandidateThumbnail
                         sensorId={s.id}
+                        form={previewForm(s.id)}
                         livePreview={card === null}
                         fitToView={!sameScale}
                       />
@@ -343,7 +365,7 @@ export default function SensorCatalog({
                         aria-hidden="true"
                       >
                         <g transform={s.id === "MK07" ? "rotate(180)" : undefined}>
-                          <SensorPlan model={s} xray={false} />
+                          <SensorPlan model={s} form={previewForm(s.id)} xray={false} />
                         </g>
                         {sameScale && (
                           <g stroke="#a3b2bd" strokeWidth={0.25}>
@@ -360,14 +382,19 @@ export default function SensorCatalog({
                     <strong className="t-title-s">{t(sensorDisplayTitle(s.id, s.name))}</strong>
                     {!inline && selected === s.id && <Check size={17} />}
                   </div>
-                  <span className="mw-catalog-size t-metric">{t(sizeLabel(s))}</span>
+                  <span className="mw-catalog-size t-metric">
+                    {(s.productFamily === "MK15" || s.productFamily === "MK24") &&
+                      <>{t("Boîtier illustré")} {contactCode(sensorForms(s.id)[0]!)} · </>}
+                    {t(sizeLabel(s))}
+                  </span>
                   <p>{t(s.description)}</p>
+                  <ContactOptions sensorId={s.id} grouped={!part && !query.trim().toUpperCase().startsWith("MK06-")} />
                 </Choice>
                 <button className="mw-product-card-button" onClick={() => setCard(s.id)}>
                   {t("Découvrir ce capteur")}
                 </button>
-                {sensorDrawingSource(s) && (
-                  <a href={sensorDrawingSource(s)!} target="_blank" rel="noreferrer">
+                {drawing(s) && (
+                  <a href={drawing(s)!} target="_blank" rel="noreferrer">
                     {t("Consulter le plan Standex")}
                     <ArrowUpRight size={13} />
                   </a>

@@ -1,3 +1,5 @@
+import { mk06Query } from "./mk06";
+import { type ContactForm, contactLabel, sensorForms } from "./contact-forms";
 import { t } from "@/lib/i18n/core";
 import {
   CUSTOM_SENSOR_ID,
@@ -67,13 +69,29 @@ function withinLimit(value: number, raw: string): boolean {
   return !Number.isFinite(limit) || value <= limit;
 }
 
+/** Industry codes and common English / French spellings work in any locale. */
+export function catalogContactFilter(query: string): ContactForm | undefined {
+  const needle = query.trim().toLocaleLowerCase();
+  const code = needle.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/^forme?\s*1?([abc])$/, "1$1");
+  const codes: Record<string, ContactForm> = {
+    no: "A", "1a": "A", "normalement ouvert": "A", "normally open": "A",
+    nc: "B", nf: "B", "1b": "B", "normalement ferme": "B", "normally closed": "B",
+    spdt: "C", "1c": "C", inverseur: "C", changeover: "C",
+  };
+  return Object.prototype.hasOwnProperty.call(codes, code) ? codes[code] : undefined;
+}
+
 /** Le sur mesure reste TOUJOURS proposé, même si aucune référence documentée
  * ne passe les filtres. */
 export function filterCatalog(f: CatalogFilters): SensorModel[] {
   const needle = f.query.trim().toLocaleLowerCase();
+  const form = catalogContactFilter(needle);
+  const part = mk06Query(needle);
   return SENSOR_CATALOG.filter((s) => {
     if (s.id === CUSTOM_SENSOR_ID) return true;
     const [length, height, width] = overallEnvelope(s);
+    const forms = sensorForms(s.id);
     const haystack = (
       t(s.name) +
       " " +
@@ -81,7 +99,7 @@ export function filterCatalog(f: CatalogFilters): SensorModel[] {
       " " +
       s.id +
       " " +
-      t(s.category)
+      t(s.category) + " " + forms.map(form => contactLabel(form, t)).join(" ")
     ).toLocaleLowerCase();
     return (
       (f.category === CATALOG_ALL || s.category === f.category) &&
@@ -90,10 +108,10 @@ export function filterCatalog(f: CatalogFilters): SensorModel[] {
       withinLimit(length, f.maxLength) &&
       withinLimit(width, f.maxWidth) &&
       withinLimit(height, f.maxHeight) &&
-      haystack.includes(needle)
+      (part ? s.id === part.id : form ? forms.includes(form) : haystack.includes(needle))
     );
   });
 }
 
 export const documentedCount = (list: readonly SensorModel[]) =>
-  list.filter((s) => s.id !== CUSTOM_SENSOR_ID).length;
+  list.filter((s) => s.sourceFile !== null).length;

@@ -1,3 +1,5 @@
+import type { Mk06Part } from "./mk06";
+
 /** Series values transcribed from the supplied manufacturer PDFs, pages 1–2.
  * Electrical options belong to the SERIES: compatibility with a specific housing/order
  * code must be checked. Never combine the maxima of different switch models.
@@ -85,13 +87,13 @@ const pcb: SensorSpecifications = {
 export const SENSOR_SPECIFICATIONS: Readonly<Record<string, SensorSpecifications>> = {
   MK01: {
     ...pcb,
-    electrical: [option("66", 10, 180, 0.5, 1), v90],
+    electrical: [v90],
     temperatures: [{ condition: "Température de fonctionnement", min: -20, max: 130 }],
   },
   "MK06-4": {
     ...pcb,
     material: "PBT renforcé de fibres de verre",
-    electrical: [option("80 · size 4", 10, 170, 0.5, 0.5)],
+    electrical: [option("80", 10, 170, 0.5, 0.5)],
     temperatures: [{ condition: "Température de fonctionnement", min: -20, max: 130 }],
   },
   "MK06-5": { ...pcb, material: "PBT renforcé de fibres de verre", electrical: [option("87",10,200,0.4,0.5)], temperatures: [{condition:"Température de fonctionnement",min:-20,max:130}] },
@@ -100,6 +102,7 @@ export const SENSOR_SPECIFICATIONS: Readonly<Record<string, SensorSpecifications
   "MK06-8": { ...pcb, material: "PBT renforcé de fibres de verre", electrical: [v66,v90], temperatures: [{condition:"Température de fonctionnement",min:-20,max:130}] },
   "MK06-10": { ...pcb, material: "PBT renforcé de fibres de verre", electrical: [v66], temperatures: [{condition:"Température de fonctionnement",min:-20,max:130}] },
   MK15: { ...pcb, electrical: [option("66", 10, 180, 0.5, 1)] },
+  "MK15-NC": { ...pcb, electrical: [], electricalNote: "La fiche cote la forme B sans préciser ses limites électriques. À confirmer avec Standex." },
   MK16: { ...pcb, electrical: [option("87", 10, 200, 0.4, 0.5)] },
   MK17: { ...pcb, electrical: [option("80", 10, 170, 0.5, 0.5)] },
   MK22: { ...pcb, electrical: [option("35", 20, 200, 1, 1.25)] },
@@ -127,6 +130,13 @@ export const SENSOR_SPECIFICATIONS: Readonly<Record<string, SensorSpecifications
       "Corps de 5 mm ; 5,5 mm avec connexions J. Montage sur circuit imprimé. Soudage : 260 °C maximum, pendant 5 secondes maximum.",
     cableNote:
       "Connexions de série : droites pour fente de circuit, CMS repliées ou J. Le montage représente la forme A avec connexions J.",
+  },
+  "MK24-B-J": {
+    ...pcb,
+    cableMaterial: "Sans câble · connexions J",
+    strength: "Miniaturisation",
+    electrical: [],
+    electricalNote: "La fiche cote la forme B sans préciser ses limites électriques. À confirmer avec Standex.",
   },
   MK03: {
     ...standard,
@@ -224,3 +234,17 @@ export const SENSOR_SPECIFICATIONS: Readonly<Record<string, SensorSpecifications
     ],
   },
 };
+
+/** The individual MK06 sheets specify a narrower operating range than the
+ * family sheet. Only use these conditions for the actual part on display. */
+export function specificationsFor(id: string, part?: Mk06Part): SensorSpecifications | undefined {
+  const series = SENSOR_SPECIFICATIONS[id];
+  if (!series || !part || part.id !== id) return series;
+  const rating = series.electrical.find(o => o.model === part.model);
+  return {
+    ...series,
+    electrical: rating ? [{ ...rating, carry: part.carry }] : [],
+    temperatures: [{ condition: part.part, min: -20, max: 85 }],
+    revision: part.revision,
+  };
+}

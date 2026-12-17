@@ -28,17 +28,17 @@ test('every catalogue sensor gets a valid lateral preset in both arrangements',(
  }
 });
 
-test('Form C transfers one energized branch A to B, matching the visible blades',()=>{
+test('Form C transfers one energized branch from NC to NO, matching the visible blades',()=>{
  setLocale('fr');
  const r=render(<ContactCircuit formC contact="open"/>);
- expect(r.getByRole('img').getAttribute('aria-label')).toBe('Circuit A actif');
+ expect(r.getByRole('img').getAttribute('aria-label')).toBe('SPDT · COM–NC actif');
  expect(r.container.querySelectorAll('[data-active="true"]')).toHaveLength(1);
- expect(r.container.querySelector('[data-active="true"]')?.getAttribute('data-branch')).toBe('A');
+ expect(r.container.querySelector('[data-active="true"]')?.getAttribute('data-branch')).toBe('NC');
  const rest=changeoverBlades(10,1,'open');expect(rest[2][1]).toEqual(rest[0][1]);
  r.rerender(<ContactCircuit formC contact="closed"/>);
- expect(r.getByRole('img').getAttribute('aria-label')).toBe('Circuit B actif');
+ expect(r.getByRole('img').getAttribute('aria-label')).toBe('SPDT · COM–NO actif');
  expect(r.container.querySelectorAll('[data-active="true"]')).toHaveLength(1);
- expect(r.container.querySelector('[data-active="true"]')?.getAttribute('data-branch')).toBe('B');
+ expect(r.container.querySelector('[data-active="true"]')?.getAttribute('data-branch')).toBe('NO');
  const active=changeoverBlades(10,1,'closed');expect(active[2][1]).toEqual(active[1][1]);
  expect(r.queryByText('Contact fermé')).toBeNull();
 });

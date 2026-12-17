@@ -1,3 +1,4 @@
+import { type ContactForm, sensorForms } from "@/lib/standex/contact-forms";
 import { pairLayout } from "@/lib/standex/pair-layout";
 import { SensorPlan } from "@/components/standex/workshop/sensor-plan";
 import { pairedMagnetModel } from "@/lib/standex/paired-magnets";
@@ -89,6 +90,7 @@ export { niceScaleStep };
 function Fallback({
   model,
   reason,
+  form,
   cabled,
   pair,
   fitToView = false,
@@ -97,6 +99,7 @@ function Fallback({
 }: {
   model: SensorModel;
   reason: string;
+  form: ContactForm;
   cabled: boolean;
   pair?: { magnetId: string; approach: string };
   fitToView?: boolean;
@@ -127,6 +130,7 @@ function Fallback({
           <g transform={layout ? `rotate(${(-layout.sensorYaw * 180) / Math.PI})` : model.id === "MK07" ? "rotate(180)" : undefined}>
             <SensorPlan
               model={model}
+              form={form}
               xray={false}
               showCable={electricalDetailsAllowed(model) && cabled}
             />
@@ -185,6 +189,7 @@ class ThumbnailBoundary extends Component<
 
 export function CandidateThumbnail({
   sensorId,
+  form = sensorForms(sensorId)[0] ?? "A",
   hostSensorId,
   livePreview = true,
   animated = false,
@@ -197,6 +202,7 @@ export function CandidateThumbnail({
   quiet = false,
 }: {
   sensorId: string;
+  form?: ContactForm;
   /** Capteur du COUPLE quand l'objet dessiné est un aimant. La fiche produit
    *  peut donner un boîtier par variante de capteur (M11S en M5 ou en M8) :
    *  sans ce contexte, l'aimant serait dessiné dans la mauvaise variante, en
@@ -233,6 +239,7 @@ export function CandidateThumbnail({
     fitToView ? "fit" : "fixed",
     scaleBar ? "rule" : "norule",
     size,
+    ...(form === "A" ? [] : [form]),
   ].join("|");
   const [captured, setCaptured] = useState<{ key: string; image: string } | null>(null);
   const snapshot = captured?.key === snapshotKey ? captured.image : thumbnailSnapshot(snapshotKey);
@@ -283,6 +290,7 @@ export function CandidateThumbnail({
               <Fallback
                 model={model}
                 reason={t("Aperçu 3D en cours")}
+                form={form}
                 cabled={cabled}
                 fitToView={fitToView}
                 scaleBar={scaleBar}
@@ -295,6 +303,7 @@ export function CandidateThumbnail({
               key={snapshotKey}
               sensorId={model.id}
               {...(hostSensorId ? { hostSensorId } : {})}
+              form={form}
               cabled={cabled}
               fitToView={fitToView}
               scaleBar={scaleBar}
@@ -316,6 +325,7 @@ export function CandidateThumbnail({
         <Fallback
           model={model}
           reason={reason}
+          form={form}
           cabled={cabled}
           fitToView={fitToView}
           scaleBar={scaleBar}

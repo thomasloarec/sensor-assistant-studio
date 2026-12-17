@@ -1,3 +1,4 @@
+import { contactSummary, illustratedForm, sensitivityLabel } from "../standex/contact-forms";
 import { levelProjectFacts, levelTechnicalFacts } from "../level/dossier";
 import { isPcbSensor } from "./product-presentation";
 import { industryDisplayName } from "./industry-labels";
@@ -100,15 +101,16 @@ export function projectReportSections(
     const guide = workshopGuideRange(w);
     const mounting = toClientDto(d).guidedMounting;
     const computed = mounting?.computed;
-    const sim = mounting ? simulateMounting(mounting, undefined, undefined, scenePoseSampler(w), guideIllustrativeMarks(guide)) : null;
-    const result = trace ? 'Estimation indisponible' : sim?.coverage === "covered" && !sim.illustrative
+    const sim = mounting && !trace && illustratedForm(w) === "A" ? simulateMounting(mounting, undefined, undefined, scenePoseSampler(w), guideIllustrativeMarks(guide)) : null;
+    const result = trace || illustratedForm(w) !== "A" ? 'Estimation indisponible' : sim?.coverage === "covered" && !sim.illustrative
       ? cycleMessage(sim.samples.some(s => s.contact === "closed") ? "expected" : "none")
       : guide ? GUIDE_SIMULATION_NOTE : computed?.mainMessage;
     add("Configuration du montage", [
       entry("Capteur", w.sensorId),
+      entry("Forme du contact", contactSummary(w, tr)),
       entry("Aimant", w.magnetModel),
       ...(guide ? [entry("Plage du guide disponible", `${guide.sensorReference} · ${guide.approachId} · up ${guide.upMm ?? "—"} mm / to ${guide.toMm ?? "—"} mm · p. ${guide.page} · ${ACTIVATION_GUIDE.source.url}`)] : []),
-      entry("Classe de sensibilité", w.sensitivity),
+      entry(sensitivityLabel(w), w.sensitivity),
       ...(!w.machine ? [entry(
         "Position",
         `${w.geometry} · ${tr(w.geometry === "F1" ? "Face à face" : w.geometry === "D1" ? "Parallèle" : "Perpendiculaire")}`,

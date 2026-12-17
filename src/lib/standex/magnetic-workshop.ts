@@ -1,3 +1,8 @@
+import {
+  type ContactForm, contactSummary, electricalContact, illustratedForm, sensorForForm,
+  sensorForms, supportsContact, switchModelFor, switchModelForm,
+} from "./contact-forms";
+import type { Mk06Part } from "./mk06";
 import { housingYawDeg, transverseApproach, workshopHousingYawDeg } from "./housing-pose";
 import { BARE_MAGNETS, PACKAGED_MAGNET_IDS } from "./magnet-catalog";
 import { pairedMagnetModel } from "./paired-magnets";
@@ -7,7 +12,6 @@ import { isShapeIncompatible } from "./shape-compatibility";
  * Reference distances are typical published values; education is NOT a product model.
  */
 import {
-  SENSOR_CATALOG,
   isKnownSensorId,
   sensorById,
   sizeLabel,
@@ -26,7 +30,6 @@ import {
   PUBLISHED_REGISTRY,
   effectivePublishedRegistry,
   publishedPair,
-  publishedPairFor,
   publishedClasses,
   publishedApproaches,
   publishedReference,
@@ -56,6 +59,8 @@ export interface WorkshopConfig {
   sensorId: string;
   mode: "reference" | "education";
   sensitivity: Sensitivity;
+  /** Null for unconfirmed choices in multi-contact families and legacy files. */
+  contactForm: ContactForm | null;
   /** Approche publiée : latérales D1/D3, ou frontale F1 (faces en vis-à-vis). */
   geometry: "D1" | "D3" | "F1";
 
@@ -98,6 +103,7 @@ export const DEFAULT_WORKSHOP: WorkshopConfig = {
   sensorId: "MK04",
   mode: "reference",
   sensitivity: "B",
+  contactForm: null,
   geometry: "D1",
   motion: "approach",
   slideVersion: 2,
@@ -202,6 +208,20 @@ export function parseWorkshopConfig(value: unknown): WorkshopConfig | null {
     x["machine"] = machine;
   }
   if (typeof x["sensorId"] !== "string" || !isKnownSensorId(x["sensorId"])) return null;
+  if (typeof x["sensitivity"] !== "string") return null;
+  let sensitivity = x["sensitivity"];
+  if (x["contactForm"] === undefined)
+    x["contactForm"] = switchModelForm(x["sensorId"], sensitivity);
+  // Early workshop files saved the illustrative class separately from the SPDT
+  // choice. Only the MK06-8 changeover has the H suffix in the current range.
+  if (x["sensorId"] === "MK06-8" && x["contactForm"] === "C" && /^[A-FH]$/.test(sensitivity)) {
+    sensitivity = "H";
+    x["sensitivity"] = sensitivity;
+    x["guideReference"] = null;
+  }
+  if (sensitivity === "H" && x["contactForm"] === null) return null;
+  if (x["contactForm"] !== null && !supportsContact(x["sensorId"], sensitivity, x["contactForm"]))
+    return null;
   // V1/V2 did not save a magnet choice: preserve their historical generated
   // default. V3 stores an explicit choice and must never replace it by shape.
   if (legacy && x["mode"] === "reference" && isShapeIncompatible(x["sensorId"], "M02")) {
@@ -212,7 +232,7 @@ export function parseWorkshopConfig(value: unknown): WorkshopConfig | null {
     mode: ["reference", "education"],
     // La colonne publiée acceptée : classes Academy A–E, plus tout libellé
     // réellement présent au registre (modèles de contact des fiches produit).
-    sensitivity: PUBLISHED_CLASS_VALUES,
+    sensitivity: x["sensorId"] === "MK06-8" && x["contactForm"] === "C" ? ["H"] : PUBLISHED_CLASS_VALUES,
     geometry: ["D1", "D3", "F1"],
 
     motion: ["approach", "slide", "pivot"],
@@ -268,23 +288,52 @@ export function parseWorkshopConfig(value: unknown): WorkshopConfig | null {
 }
 
 export { documentedMagnetAngleDeg };
+/** Changing the contact preserves pose, magnet, assembly, playback and independent
+ * AT classes. The MK06-8-H and published switch codes depend on the chosen form. */
+export function contactSelectionPatch(c: WorkshopConfig, contactForm: ContactForm): Partial<WorkshopConfig> {
+  const sensorId = sensorForForm(c.sensorId, contactForm);
+  if (!sensorId) throw new RangeError("Forme de contact incompatible");
+  const model = switchModelFor(sensorId, contactForm, c.sensitivity);
+  const sensitivity = sensorId === "MK06-8" && contactForm === "C" ? "H"
+    : c.sensitivity === "H" ? DEFAULT_WORKSHOP.sensitivity : model ?? c.sensitivity;
+  return {
+    contactForm,
+    ...(sensorId !== c.sensorId ? { sensorId } : {}),
+    guideReference: contactForm === "A"
+      ? guideReferenceForClass(sensorId, c.magnetModel, c.geometry, sensitivity, c.guideReference)
+      : null,
+    ...(sensitivity !== c.sensitivity ? { sensitivity } : {}),
+  };
+}
+
+/** A click on a specific part must select the reference shown next to its PDF. */
+export function applyMk06Part(c: WorkshopConfig, part?: Mk06Part): WorkshopConfig {
+  if (!part || c.sensorId !== part.id) return c;
+  const base = { ...c, sensitivity: part.form === "C" ? "H" : "B" };
+  return { ...base, ...contactSelectionPatch(base, part.form) };
+}
+
 /** Angle normalisé dans (-180, 180]. */
 export const normaliseAngle = (a: number) => (((a % 360) + 540) % 360) - 180;
 /** Angle de l'aimant imposé par l'approche documentée du couple. */
 
 /** Ligne publiée EXACTE du couple sélectionné, ou `null`. */
-export const workshopRow = (c: WorkshopConfig) =>
-  publishedReference(c.sensorId, c.sensitivity, c.magnetModel, c.geometry);
+export function workshopRow(c: WorkshopConfig) {
+  const row = publishedReference(c.sensorId, c.sensitivity, c.magnetModel, c.geometry);
+  return row && row.contactForm === "1" + illustratedForm(c) ? row : null;
+}
 /** Distances publiées du couple RÉELLEMENT sélectionné. Aucun repli sur MK03. */
-export const workshopPair = (c: WorkshopConfig) =>
-  publishedPairFor(c.sensorId, c.sensitivity, c.geometry, c.magnetModel);
+export function workshopPair(c: WorkshopConfig): readonly [number, number] | null {
+  const row = workshopRow(c);
+  return row ? [row.pullInMm, row.dropOutMm] : null;
+}
 /**
- * Le moteur de l'atelier ne simule QUE le contact normalement ouvert (1A).
+ * Le calcul sur distances de référence est limité au contact normalement ouvert (1A).
  * Les modèles 1B et 1C publiés par les fiches restent lisibles comme
  * documentation : ils ne sont ni convertis, ni supprimés, ni simulés.
  */
 export const simulatedContactForm = (c: WorkshopConfig): boolean =>
-  (workshopRow(c)?.contactForm ?? "1A") === "1A";
+  illustratedForm(c) === "A" && (workshopRow(c)?.contactForm ?? "1A") === "1A";
 /**
  * Provenance à afficher quand les distances sont lues via une identité de
  * famille DOCUMENTÉE (aujourd'hui la seule : « M21/P(1,2) »).
@@ -302,7 +351,7 @@ export const referenceNoteFor = (c: WorkshopConfig): string =>
     : REFERENCE_NOTE;
 /** Le capteur choisi dispose-t-il de distances publiées avec cet aimant ? */
 export const hasPublishedDistances = (c: WorkshopConfig) =>
-  publishedClasses(c.sensorId, c.magnetModel).length > 0;
+  illustratedForm(c) === "A" ? publishedClasses(c.sensorId, c.magnetModel).length > 0 : !!workshopRow(c);
 
 /** Approches réellement publiées pour ce couple, dans l'ordre de lecture.
  * F1 est l'approche frontale des fiches MK36/MK37/MK38 : proposée seulement si
@@ -347,7 +396,15 @@ export function applyPairSelection(
      distance n'est reprise de l'aimant écarté. */
   const magnetModel = sensorId === "GENERIC" ? "generic" : normalizedMagnetFor(sensorId, magnetId);
   const classes = [...new Set([...publishedClasses(sensorId, magnetModel), ...guideSensitivityClasses(sensorId, magnetModel)])].filter(k => k !== "G").sort();
-  const sensitivity = classes.length && !classes.includes(c.sensitivity) ? classes[0]! : c.sensitivity;
+  const forms = sensorForms(sensorId);
+  const sameSensor = sensorId === c.sensorId;
+  const contactForm = forms.length === 1 ? forms[0]! : sameSensor ? c.contactForm ?? null : null;
+  // Do not carry a different product's switch code into another family.
+  const previous = !sameSensor && (c.sensitivity === "H" || /^1[ABC]/.test(c.sensitivity)) ? DEFAULT_WORKSHOP.sensitivity : c.sensitivity;
+  const keptModel = sameSensor && (contactForm || switchModelForm(sensorId, previous))
+    ? switchModelFor(sensorId, illustratedForm(c), previous) : null;
+  const sensitivity = sensorId === "MK06-8" && contactForm === "C" ? "H"
+    : keptModel ?? (classes.length && !classes.includes(previous) ? classes[0]! : previous);
   const approaches = approachChoicesFor(sensorId, magnetModel);
   let geometry =
     approaches.length && !approaches.includes(c.geometry) ? approaches[0]! : c.geometry;
@@ -376,8 +433,9 @@ export function applyPairSelection(
     ...c,
     sensorId,
     magnetModel,
-    guideReference,
+    guideReference: contactForm && contactForm !== "A" ? null : guideReference,
     sensitivity,
+    contactForm,
     geometry,
     ...(!c.machine && c.sensorId!==sensorId && sensorById(sensorId).reedOffsetX!==undefined ? {lateralShift:geometry==='D3'?0:sensorById(sensorId).reedOffsetX!} : {}),
     mode: fake ? "education" : "reference",
@@ -398,7 +456,7 @@ export function applyPairSelection(
  * (`pairDemonstration`).
  */
 export function withDefaultGuideSelection(c: WorkshopConfig): WorkshopConfig {
-  if (c.guideReference || isFictitiousSensor(c.sensorId) || c.mode !== "reference") return c;
+  if (illustratedForm(c) !== "A" || c.guideReference || isFictitiousSensor(c.sensorId) || c.mode !== "reference") return c;
   const direct = guideSelectionFor(c.sensorId, c.magnetModel, c.geometry);
   return direct ? { ...c, guideReference: direct.reference } : c;
 }
@@ -417,7 +475,7 @@ export function pairDemonstration(
     next.geometry;
   // La variante du guide suit l'approche réellement dessinée, sans retomber
   // implicitement sur la première ligne imprimée d'une autre approche.
-  const guideReference =
+  const guideReference = illustratedForm(next) !== "A" ? null :
     guideSelectionFor(sensorId, magnetId, geometry, next.guideReference)?.reference ?? null;
   const aligned = {
     ...next,
@@ -476,8 +534,10 @@ export function unavailableReason(c: WorkshopConfig): string | null {
     if (problem) return problem;
   }
   if (c.mode === "education") return null;
-  if (sensorById(c.sensorId).contact === "unsupported")
+  if (c.sensorId === "MK02")
     return "Le MK02 détecte du métal ferreux avec un aimant intégré. Son activation n'est pas modélisée dans cet atelier à aimant externe.";
+  if (c.contactForm && c.contactForm !== "A")
+    return "Commutation illustrative. Les distances de cette forme de contact restent à valider avec Standex.";
   // Le schéma sur mesure n'a aucune distance de commutation documentée : hors
   // démonstration pédagogique, elle reste inconnue et n'est jamais calculée.
   if (sensorById(c.sensorId).shape === "custom_pcb")
@@ -695,9 +755,10 @@ export function simulateCycle(c: WorkshopConfig, steps = 600): CycleResult {
 
   const samples: CycleSample[] = [],
     transitions: CycleResult["transitions"] = [];
+  const form = illustratedForm(c);
   let contact =
       c.mode === "education" && c.initialContact === "unknown"
-        ? ("open" as Contact)
+        ? electricalContact(form, "open") as Contact
         : c.initialContact,
     closures = 0,
     releases = 0;
@@ -712,13 +773,13 @@ export function simulateCycle(c: WorkshopConfig, steps = 600): CycleResult {
     const next =
       c.mode === "reference" && !pair
         ? "unknown"
-        : switchContact(
-            contact,
+        : electricalContact(form, switchContact(
+            electricalContact(form, contact),
             signal,
             c.mode === "reference" ? pair![0] : 1,
             c.mode === "reference" ? pair![1] : 0.72,
             c.mode === "education",
-          );
+          ));
     if (next !== contact && i > 0) {
       transitions.push({ t, contact: next, distance: pose.distance });
       if (contact === "open" && next === "closed") closures++;
@@ -745,15 +806,20 @@ export function simulateCycle(c: WorkshopConfig, steps = 600): CycleResult {
 }
 
 export function summarizeWorkshop(c: WorkshopConfig): string {
+  const form = illustratedForm(c);
   const guide = workshopGuideRange(c);
-  const result = simulateCycle(c),
-    pair = workshopPair(c),
-    pull = pair?.[0] ?? "?",
-    drop = pair?.[1] ?? "?";
+  const result = simulateCycle(c);
+  const pair = form === "A" ? workshopPair(c) : null;
+  const initial = c.initialContact === "unknown"
+    ? c.mode !== "education" ? "inconnu"
+      : form === "B" ? "fermé par convention pédagogique, puis recalculé"
+      : form === "C" ? "COM–NC" : "ouvert par convention pédagogique, puis recalculé"
+    : form === "C" ? (c.initialContact === "closed" ? "COM–NO" : "COM–NC")
+    : c.initialContact === "closed" ? "fermé" : "ouvert";
   // La référence de variante vient du registre, jamais recomposée : on ne titre
   // jamais un résultat MK04 avec une référence MK03.
   const reference =
-    publishedSensorReference(c.sensorId, c.sensitivity, c.magnetModel) ??
+    (form === "A" ? publishedSensorReference(c.sensorId, c.sensitivity, c.magnetModel) : workshopRow(c)?.sensorReference) ??
     sensorById(c.sensorId).name;
   const setup =
     c.mode === "reference"
@@ -765,6 +831,7 @@ export function summarizeWorkshop(c: WorkshopConfig): string {
   return [
     "Montage de l'atelier magnétique",
     setup,
+    contactSummary(c),
     ...(c.mode === "education"
       ? [
           `Échelle de champ fictive : ${c.demoReach} mm${c.machine ? "" : ` ; inclinaison ${c.magnetTilt}° ; décalage ${c.lateralShift} mm`}. Environnement et matériaux non simulés.`,
@@ -794,12 +861,16 @@ export function summarizeWorkshop(c: WorkshopConfig): string {
     c.machine
       ? `Supports : capteur ${c.machine.sensorMount}, aimant ${c.machine.magnetMount}. Échelle import : ×${c.machine.unitScale} vers mm. Gabarit déclaré : ${c.machine.space.join(" × ")} mm.`
       : c.mode === "reference"
-        ? `Entrefer de ${c.start} à ${c.end} mm, puis retour. Seuils typiques : fermeture ${pull} mm, ouverture ${drop} mm.`
+        ? pair
+          ? `Entrefer de ${c.start} à ${c.end} mm, puis retour. Seuils typiques : fermeture ${pair[0]} mm, ouverture ${pair[1]} mm.`
+          : `Entrefer de ${c.start} à ${c.end} mm, puis retour.`
         : `Course de ${c.start} à ${c.end}, décalage/rayon ${c.offset}, demi-course latérale ${c.travel} mm, angle de pivot ${c.span}°. Dimensions géométriques, pas de portée validée.`,
     ...(c.machine
       ? []
-      : [`Contact souhaité fermé entre ${c.targetStart} et ${c.targetEnd} % du cycle.`]),
-    `État initial : ${c.initialContact === "unknown" ? (c.mode === "education" ? "ouvert par convention pédagogique, puis recalculé" : "inconnu") : c.initialContact === "closed" ? "fermé" : "ouvert"}. Matière ferromagnétique : ${c.ferromagnetic ? "oui" : "non déclarée"}. Température : ${c.temperature === "ambient" ? "ambiante" : "autre"}.`,
+      : [form === "C"
+        ? `Liaison COM–NO souhaitée entre ${c.targetStart} et ${c.targetEnd} % du cycle.`
+        : `Contact souhaité fermé entre ${c.targetStart} et ${c.targetEnd} % du cycle.`]),
+    `État initial : ${initial}. Matière ferromagnétique : ${c.ferromagnetic ? "oui" : "non déclarée"}. Température : ${c.temperature === "ambient" ? "ambiante" : "autre"}.`,
     guide && !pair
       ? `${guide.sensorReference} · ${guide.approachId} · up ${guide.upMm ?? "—"} mm / to ${guide.toMm ?? "—"} mm · p. ${guide.page}. ${GUIDE_SIMULATION_NOTE}`
       : result.reason

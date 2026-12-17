@@ -1,3 +1,4 @@
+import { contactSummary, sensitivityLabel } from "../standex/contact-forms";
 /**
  * Production de la VERSION ANGLAISE du rapport — logique pure et testable.
  *
@@ -524,7 +525,8 @@ function workshopEnglish(dto: ClientDossierDto): string[] {
   const lines = [
     "- Recorded 3D parameters (educational model, not a physical validation):",
     `  - Sensor in the layout: ${w.sensorId} — mode: ${w.mode === "reference" ? "reference" : "education"}`,
-    `  - Sensitivity: ${w.sensitivity} — activation geometry: ${w.geometry}`,
+    `  - Contact form · ${contactSummary(w, text => t(text, "en"))}`,
+    `  - ${t(sensitivityLabel(w), "en")}: ${w.sensitivity} — activation geometry: ${w.geometry}`,
     `  - Movement: ${MOTION_EN[w.motion] ?? w.motion} — travel: ${w.travel} mm — span: ${w.span}°`,
     `  - Movement start: ${w.start} mm — end: ${w.end} mm — offset: ${w.offset} mm`,
     `  - Demonstration reach: ${w.demoReach} mm — lateral shift: ${w.lateralShift} mm`,

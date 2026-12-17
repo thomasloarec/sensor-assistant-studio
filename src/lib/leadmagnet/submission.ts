@@ -1,3 +1,4 @@
+import { contactSummary } from "../standex/contact-forms";
 import { levelProjectFacts, levelTechnicalFacts } from "../level/dossier";
 import { levelRequirements } from "../level/requirements";
 import { isIndustry } from "./industries";
@@ -270,6 +271,7 @@ export function technicalSummary(dossier: DesignDossier, tr: Tr = identity): str
     ...(dossier.workshop ? [
       `## ${tr("Atelier 3D")}`,
       `- ${tr("Capteur")} : ${dossier.workshop.sensorId}`,
+      `- ${tr("Forme du contact")} · ${contactSummary(dossier.workshop, tr)}`,
       `- ${tr("Aimant")} : ${dossier.workshop.magnetModel}`,
       `- ${tr("Simulation indicative · distances à confirmer avec Standex")}`,
       "",

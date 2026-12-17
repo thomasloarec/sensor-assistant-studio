@@ -8,7 +8,8 @@
  * couvre la plage n'est jamais présentée comme qualifiée : la référence
  * commandable et ses conditions sont confirmées par la R&D Standex.
  */
-import { SENSOR_SPECIFICATIONS } from "@/lib/standex/sensor-specifications";
+import { mk06Part, type Mk06Part } from "@/lib/standex/mk06";
+import { specificationsFor } from "@/lib/standex/sensor-specifications";
 
 export type ThermalStatus = "covered" | "conditional" | "exceeded" | "unknown";
 
@@ -51,9 +52,13 @@ export const THERMAL_SHORT = {
   unknown: "Plage demandée {0} : limite de cette gamme non transcrite, à vérifier.",
 } as const;
 
-export function thermalWarning(sensorId: string, range: SiteRangeC | null): ThermalWarning | null {
+export function thermalWarning(
+  sensorId: string,
+  range: SiteRangeC | null,
+  part: Mk06Part | null = mk06Part(sensorId, "A") ?? null,
+): ThermalWarning | null {
   if (!range || (range.min === null && range.max === null)) return null;
-  const spec = SENSOR_SPECIFICATIONS[sensorId];
+  const spec = specificationsFor(sensorId, part ?? undefined);
   const asked = rangeLabel(range);
   if (!spec || spec.temperatures.length === 0)
     return { status: "unknown", text: THERMAL_TEXT.unknown, asked, documented: [] };

@@ -12,7 +12,7 @@ import { ProjectTitle } from "./project-title";
 import { trackUsage, setUsageFlow, bindUsageSubmission, usageChoice, subscribeUsage } from "@/lib/usage/client";
 import { useId, useSyncExternalStore } from "react";
 import { useProjectIdentity } from "./use-project-identity";
-import { currentClientTrace, recordClientTrace } from "@/lib/standex/client-pedagogical";
+import { currentClientTrace, recordClientTrace, traceForWorkshopEdit } from "@/lib/standex/client-pedagogical";
 import { NeedExamples } from "./need-examples";
 import { BookingDialog } from "./booking-dialog";
 import { SubmissionProblemsDialog } from "./submission-problems-dialog";
@@ -51,6 +51,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { CandidateThumbnail } from "@/components/leadmagnet/candidate-thumbnail";
 import { PairFacts } from "./pair-facts";
+import { ContactOptions } from "@/components/standex/workshop/contact-options";
+import { contactSummary, selectedContact, sensorForForm, sensorForms } from "@/lib/standex/contact-forms";
 import { PairThumbnail } from "@/components/leadmagnet/pair-thumbnail";
 import { CUSTOM_SENSOR_ID, formatMm, sensorById, sensorDisplayTitle, sensorDisplayVariant, sizeLabel } from "@/lib/standex/sensor-catalog";
 import {
@@ -120,7 +122,7 @@ import {
 import { detectMountingIntent } from "@/lib/leadmagnet/mounting-intent";
 import { CANDIDATE_DISCLAIMER, evaluateCandidates } from "@/lib/leadmagnet/candidates";
 import { assessApplicationFit, FIT_PANEL, VALIDATION_POINT } from "@/lib/leadmagnet/application-fit";
-import { pairGapWarning } from "@/lib/leadmagnet/requirement-context";
+import { pairGapWarning, requestedContactForm } from "@/lib/leadmagnet/requirement-context";
 import { THERMAL_SHORT, thermalWarning } from "@/lib/leadmagnet/thermal-fit";
 import { detectEnvelopeFromText, ENVELOPE_TEXT, envelopeIsEmpty } from "@/lib/leadmagnet/envelope-text";
 import { CompatibilityPanel } from "./compatibility-panel";
@@ -244,7 +246,8 @@ import {
   terminationFromHousing,
 } from "@/lib/leadmagnet/connector-library";
 import { routeSamples, SEARCH_LINK_DISCLAIMER } from "@/lib/leadmagnet/samples";
-import { DEFAULT_WORKSHOP, applyPairSelection, parseWorkshopConfig } from "@/lib/standex/magnetic-workshop";
+import { mk06Part, type Mk06Part } from "@/lib/standex/mk06";
+import { DEFAULT_WORKSHOP, applyMk06Part, applyPairSelection, contactSelectionPatch, parseWorkshopConfig } from "@/lib/standex/magnetic-workshop";
 import { reviewIllustrativeNote } from "@/lib/standex/workshop-guide";
 import type { WorkshopConfig } from "@/lib/standex/magnetic-workshop";
 import { ProjectContextFields } from "./project-context-fields";
@@ -1019,8 +1022,9 @@ export function DesignSpace({
         envelope: dossier.envelope,
         mountingText,
         requirements:dossier.requirements,
+        freeConstraints: dossier.freeConstraints,
       }),
-    [dossier.mounting, dossier.envelope, dossier.requirements, mountingText, dataRevision],
+    [dossier.mounting, dossier.envelope, dossier.requirements, dossier.freeConstraints, mountingText, dataRevision],
   );
   /** Compatibilité pédagogique du BESOIN, indépendante du verdict géométrique :
    * une contradiction posée par la personne elle-même (puissance dans le
@@ -2471,6 +2475,10 @@ export function DesignSpace({
    * capteur déjà choisi dans un dossier repris ouvre la liste. */
   /** Classement traçable (suggestion-ranking.ts) : gammes spécialisées
    * réservées à la liste complète sauf exigence écrite vérifiée. */
+  const requestedForm = useMemo(
+    () => requestedContactForm(dossier.requirements, dossier.freeConstraints),
+    [dossier.requirements, dossier.freeConstraints],
+  );
   const ranking = useMemo(
     () =>
       rankSuggestions(
@@ -2490,10 +2498,11 @@ export function DesignSpace({
   const allPairs = useMemo(
     () =>
       pairCards(
-        candidateRows.map((r) => r.candidate.id),
+        candidateRows.map((r) => r.candidate.id).sort((a, b) =>
+          Number(sensorForms(b).includes(requestedForm ?? "A")) - Number(sensorForms(a).includes(requestedForm ?? "A"))),
         { limit: candidateRows.length, groupFamilies:true, keepOrder:true, preferredSensorId: dossier.selectedSensorId ?? null },
       ),
-    [candidateRows, dossier.selectedSensorId],
+    [candidateRows, dossier.selectedSensorId, requestedForm],
   );
   const customPair = pairCardFor(sensorById(CUSTOM_SENSOR_ID));
   useEffect(() => {
@@ -2502,29 +2511,32 @@ export function DesignSpace({
   const offerCustom = suggestedPairs.length === 0 || dossier.mounting.kind.startsWith("pcb_") || plausibleCandidates.some(r => isPcbSensor(r.candidate.id) && r.candidate.id !== CUSTOM_SENSOR_ID);
   /** Liste complète dépliée ou non : un état explicite, pour que le lien soit
    * un vrai lien et non l'ergonomie par défaut d'un dépliant. */
-  const additionalPairs = allPairs.filter((c) => !suggestedPairs.some((s) => s.sensorId === c.sensorId && s.magnetId === c.magnetId));
+  const additionalPairs = allPairs.filter(c => {
+    const family = sensorById(c.sensorId).productFamily;
+    return !suggestedPairs.some(s => s.sensorId === c.sensorId || (family && sensorById(s.sensorId).productFamily === family));
+  });
   const [showAllPairs, setShowAllPairs] = useState(false);
 
   /** Choisir un capteur = une présélection de GAMME, jamais une commande ni une
    * validation R&D. La délégation à Standex est levée par ce choix explicite. */
-  const chooseSensor = (id: string, name: string, magnetId?: string) => {
+  const chooseSensor = (id: string, name: string, magnetId?: string, part?: Mk06Part) => {
     // Tant qu'un point de compatibilité reste ouvert, aucune sélection de
     // produit n'est enregistrée : on ouvre la réponse à revoir. Sans cela, un
     // capteur choisi resterait affiché comme retenu pour un besoin incohérent.
     if (fitGuard()) return;
     const base = workshopDraftRef.current ?? workshop ?? dossier.workshop ?? DEFAULT_WORKSHOP;
-    const aligned = magnetId ? pairDemonstration(base, id, magnetId) : applyPairSelection(base, id);
+    const pair = magnetId ? pairDemonstration(base, id, magnetId) : applyPairSelection(base, id);
+    // A confirmed request can initialize the workshop. An existing explicit choice wins.
+    const aligned = requestedForm && !pair.contactForm && sensorForms(id).includes(requestedForm)
+      ? { ...pair, ...contactSelectionPatch(pair, requestedForm) } : pair;
     // Un montage déjà enregistré peut porter un aimant choisi volontairement.
     // La présélection du capteur aligne le reste de l'atelier sans l'écraser.
     // MAIS un couple demandé explicitement (« Tester ce couple ») impose son
     // aimant : sinon l'atelier ouvrirait un autre duo que celui de la carte.
-    applyWorkshopConfig(
-      magnetId
-        ? { ...aligned, magnetModel: magnetId }
-        : dossier.workshop
-          ? { ...aligned, magnetModel: base.magnetModel }
-          : aligned,
-    );
+    const configured = magnetId
+      ? { ...aligned, magnetModel: magnetId }
+      : dossier.workshop ? { ...aligned, magnetModel: base.magnetModel } : aligned;
+    applyWorkshopConfig(applyMk06Part(configured, part));
     setWorkshopEpoch((e) => e + 1);
 
     setDossier((d) => ({
@@ -2780,9 +2792,18 @@ export function DesignSpace({
         : suggestedPairs.length === 1
           ? t("Un couple pour votre projet")
           : t("Une solution sur mesure pour votre projet");
+  const previewForm = (id: string) => {
+    const current = dossier.workshop?.sensorId === id ? selectedContact(dossier.workshop) : null;
+    const forms = sensorForms(id);
+    return current ?? (requestedForm && forms.includes(requestedForm) ? requestedForm : forms[0] ?? "A");
+  };
+  const previewSensitivity = (id: string) =>
+    dossier.workshop?.sensorId === id ? dossier.workshop.sensitivity : undefined;
   const pairCardView = (card: PairCard, index: number, compact = false) => {
     const chosen = dossier.selectedSensorId === card.sensorId;
     const candidate = candidateRows.find(r => r.candidate.id === card.sensorId)?.candidate;
+    const incompatibleContact = requestedForm && !sensorForms(card.sensorId).includes(requestedForm);
+    const form = previewForm(card.sensorId);
     // Exploration never erases the requirements supplied in the questionnaire.
     const originalBlocked = blockedBy(sensorById(card.sensorId), answerFilters, answerFilters.map(f => f.id), filterInput);
     const activeBlocked = candidateRows.find(r => r.candidate.id === card.sensorId)?.blocked ?? [];
@@ -2790,9 +2811,9 @@ export function DesignSpace({
       ...answerFilters.filter(f => originalBlocked.includes(f.id)).map(fl),
       ...shownFilters.filter(f => activeBlocked.includes(f.id)).map(fl),
     ])];
-    const thermal = card.sensorId === CUSTOM_SENSOR_ID ? null : thermalWarning(card.sensorId, fit.sensorSiteC);
-    const gapWarning = card.sensorId === CUSTOM_SENSOR_ID ? null : pairGapWarning(fit.gapsMm ?? [], card.guideToMm ?? card.maxPullInMm);
-    const recommendable = card.sensorId !== CUSTOM_SENSOR_ID && !fit.explorationOnly && !thermal && !gapWarning && !fit.validationPoints.length && !compromises.length && !candidate?.electricalIncompatible;
+    const thermal = card.sensorId === CUSTOM_SENSOR_ID ? null : thermalWarning(card.sensorId, fit.sensorSiteC, mk06Part(card.sensorId, form, previewSensitivity(card.sensorId)) ?? null);
+    const gapWarning = card.sensorId === CUSTOM_SENSOR_ID || form !== "A" ? null : pairGapWarning(fit.gapsMm ?? [], card.guideToMm ?? card.maxPullInMm);
+    const recommendable = form === "A" && !incompatibleContact && card.sensorId !== CUSTOM_SENSOR_ID && !fit.explorationOnly && !thermal && !gapWarning && !fit.validationPoints.length && !compromises.length && !candidate?.electricalIncompatible;
     return (
       <div
         key={card.sensorId}
@@ -2802,6 +2823,7 @@ export function DesignSpace({
       >
         <PairThumbnail
           sensorId={card.sensorId}
+          form={form}
           magnetId={card.magnetId}
           size={compact ? "compact" : "large"}
         />
@@ -2821,7 +2843,10 @@ export function DesignSpace({
           const reason = compact ? null : ranking.find((r) => r.id === card.sensorId)?.reason;
           return reason ? <p className="t-caption" data-testid="rank-reason">{t(reason)}</p> : null;
         })()}
-        {card.sensorId !== CUSTOM_SENSOR_ID ? <PairFacts card={card} /> : null}
+        {card.sensorId !== CUSTOM_SENSOR_ID
+          ? <PairFacts card={card} form={form ?? null} />
+          : <ContactOptions sensorId={card.sensorId} />}
+        {incompatibleContact && <p className="notice-warning t-caption">{t("La forme de contact demandée n’est pas proposée sur cette variante.")}</p>}
         {thermal || gapWarning || compromises.length > 0 || candidate?.retention === "adapter_required" || candidate?.electricalIncompatible ? (
           <div className="notice-warning space-y-2" data-testid="pair-vigilance">
             <p className="t-body flex items-center gap-2"><AlertTriangle className="size-4 shrink-0" aria-hidden="true" /><strong>{t("Points de vigilance")}</strong></p>
@@ -3023,6 +3048,7 @@ export function DesignSpace({
                     {/* Les références (MK03…) traversent t() inchangées ; seul un
                         libellé descriptif comme « Sur mesure » est traduit. */}
                     <span className="t-title-s">{t(sensorDisplayTitle(c.id, c.name))}</span>
+                    <ContactOptions sensorId={c.id} />
                     {sensorDisplayVariant(c.id) ? <span className="t-caption">{t(sensorDisplayVariant(c.id)!)}</span> : null}
 
                     <Badge
@@ -3106,6 +3132,7 @@ export function DesignSpace({
             {otherCandidates.map(({ candidate: c, blocked }) => (
               <li key={c.id} className="panel-block">
                 <p className="t-title-s">{t(sensorDisplayTitle(c.id, c.name))}</p>
+                <ContactOptions sensorId={c.id} />
                 {sensorDisplayVariant(c.id) ? <p className="t-caption">{t(sensorDisplayVariant(c.id)!)}</p> : null}
                 <p className="t-caption t-metric">{c.size}</p>
                 <ul className="mt-2 space-y-1">
@@ -4274,6 +4301,12 @@ export function DesignSpace({
           <dt className="review-fact-label">{t("Capteur")}</dt>
           <dd className="t-body" data-testid="review-config-sensor">{reviewSensorText}</dd>
         </div>
+        {dossier.workshop && dossier.workshop.sensorId === dossier.selectedSensorId && (
+          <div className="review-fact">
+            <dt className="review-fact-label">{t("Forme du contact")}</dt>
+            <dd className="t-body" data-testid="review-config-contact">{contactSummary(dossier.workshop, t)}</dd>
+          </div>
+        )}
         {pcbSelected ? (
           <div className="review-fact">
             <dt className="review-fact-label">{t("Câble et connexion")}</dt>
@@ -4407,28 +4440,37 @@ export function DesignSpace({
    * Aucun réseau, aucune écriture sur l'appareil : tout reste en mémoire. */
   const applyWorkshopConfig = useCallback((c: WorkshopConfig) => {
     setWorkshop(c);
-    setDossier((d) => ({
-      ...d,
-      workshop: c,
-      clientPedagogical:d.clientPedagogical?.configKey===JSON.stringify(c)?d.clientPedagogical:null,
-      cabling: {...d.cabling, lengthChoice: c.cableLengthMm !== null &&
-        (d.cabling.lengthChoice === "undecided" || (d.cabling.lengthChoice === "standard_to_confirm" && !standardLengthsMm(c.sensorId).includes(c.cableLengthMm)))
-          ? "custom_to_confirm" : d.cabling.lengthChoice},
-      delegatedDecisions: c.cableLengthMm !== null && c.cableLengthMm !== d.workshop?.cableLengthMm
-        ? (d.delegatedDecisions ?? []).filter(k=>k!==DELEGATED_CABLE) : d.delegatedDecisions ?? [],
-      // Contrat recalculé à l'enregistrement sur l'état COURANT du dossier :
-      // configuration d'atelier, besoin exprimé et câble réellement relevé.
-      // Jamais repris d'un import.
-      guidedMounting: currentMounting({ ...d, workshop: c }),
-      // Provenance explicite : un vrai import n'est jamais compté comme exemple.
-      workshopSource: c.machine ? "user_asset" : "example",
-      workshopAsset: c.machine
-        ? { assetKey: c.machine.assetKey, fileName: c.machine.fileName, storage: "memory" }
-        : null,
-      workshopSensorId: c.sensorId,
-      sensorSyncConfirmed: d.selectedSensorId === null || d.selectedSensorId === c.sensorId,
-      updatedAt: new Date().toISOString(),
-    }));
+    setDossier((d) => {
+      // Changing NO ↔ NC on MK15/MK24 changes the housing within the selected
+      // product. Choosing a different product still requires synchronization.
+      const selectedSensorId = d.selectedSensorId && c.contactForm &&
+        sensorForForm(d.selectedSensorId, c.contactForm) === c.sensorId
+        ? c.sensorId : d.selectedSensorId;
+      const clientPedagogical = traceForWorkshopEdit(d, c);
+      return {
+        ...d,
+        selectedSensorId,
+        workshop: c,
+        clientPedagogical,
+        cabling: {...d.cabling, lengthChoice: c.cableLengthMm !== null &&
+          (d.cabling.lengthChoice === "undecided" || (d.cabling.lengthChoice === "standard_to_confirm" && !standardLengthsMm(c.sensorId).includes(c.cableLengthMm)))
+            ? "custom_to_confirm" : d.cabling.lengthChoice},
+        delegatedDecisions: c.cableLengthMm !== null && c.cableLengthMm !== d.workshop?.cableLengthMm
+          ? (d.delegatedDecisions ?? []).filter(k=>k!==DELEGATED_CABLE) : d.delegatedDecisions ?? [],
+        // Contrat recalculé à l'enregistrement sur l'état COURANT du dossier :
+        // configuration d'atelier, besoin exprimé et câble réellement relevé.
+        // Jamais repris d'un import.
+        guidedMounting: currentMounting({ ...d, selectedSensorId, workshop: c, clientPedagogical }),
+        // Provenance explicite : un vrai import n'est jamais compté comme exemple.
+        workshopSource: c.machine ? "user_asset" : "example",
+        workshopAsset: c.machine
+          ? { assetKey: c.machine.assetKey, fileName: c.machine.fileName, storage: "memory" }
+          : null,
+        workshopSensorId: c.sensorId,
+        sensorSyncConfirmed: selectedSensorId === null || selectedSensorId === c.sensorId,
+        updatedAt: new Date().toISOString(),
+      };
+    });
     workshopDraftRef.current = null;
     draftPendingRef.current = false;
     setWorkshopDraftPending(false);
@@ -5226,10 +5268,12 @@ export function DesignSpace({
       {detailSensorId ? (
         <SensorCard
           sensorId={detailSensorId}
+          form={previewForm(detailSensorId)}
+          sensitivity={previewSensitivity(detailSensorId)}
           requestedRangeC={fit.sensorSiteC}
           onClose={() => setDetailSensorId(null)}
-          onSelect={(id) => {
-            chooseSensor(id, t(sensorById(id).name));
+          onSelect={(id, part) => {
+            chooseSensor(id, t(sensorById(id).name), undefined, part);
             setDetailSensorId(null);
           }}
         />
@@ -5246,9 +5290,12 @@ export function DesignSpace({
           <SensorCatalog
             inline
             selected={dossier.selectedSensorId ?? dossier.workshopSensorId ?? ""}
+            selectedForm={previewForm(dossier.selectedSensorId ?? dossier.workshopSensorId ?? "")}
+            selectedSensitivity={previewSensitivity(dossier.selectedSensorId ?? dossier.workshopSensorId ?? "")}
             onClose={() => setCatalogOpen(false)}
-            onSelect={(id) => {
-              setDossier((d) => ({
+            onSelect={(id, part) => {
+              if (part) chooseSensor(id, part.part, undefined, part);
+              else setDossier((d) => ({
                 ...d,
                 selectedSensorId: id,
                 sensorSyncConfirmed: d.workshopSensorId === id,

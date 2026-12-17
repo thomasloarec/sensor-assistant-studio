@@ -1,4 +1,6 @@
+import { type ContactForm, customContactPads, illustratedForm, sensorForms, wireLanes } from "@/lib/standex/contact-forms";
 import { SceneReady } from "./scene-ready";
+import { mk06Pins } from "@/lib/standex/mk06";
 import { changeoverBlades } from "@/lib/standex/changeover-contacts";
 import { insertionParts } from '@/lib/standex/insertion-profile';
 import { cableConstruction } from "@/lib/leadmagnet/product-presentation";
@@ -31,6 +33,7 @@ import type { WorkshopConfig, CycleSample, Vec3, Contact } from "@/lib/standex/m
 import {
   sensorById,
   bladeLength,
+  smdTabs,
   bladeOffsetZ,
   bladeOffsetX,
   bladeOffsetY,
@@ -73,7 +76,7 @@ function rounded(path: Shape | Path, x: number, z: number, w: number, h: number,
  * chanfreinés, pattes de fixation percées). Toutes les cotes viennent de
  * `customLayout`, dérivées du reed : rien n'est saisi à la main ici, et rien
  * de tout cela ne constitue une référence commandable ni une cote validée. */
-function CustomBoard({ model, xray }: { model: SensorModel; xray: boolean }) {
+function CustomBoard({ model, xray, form }: { model: SensorModel; xray: boolean; form: ContactForm }) {
   const layout = customLayout(model)!;
   const { reedLength, reedDiameter, pcbLength, pcbWidth, pcbThickness } = layout;
   const [, height] = model.body;
@@ -86,6 +89,7 @@ function CustomBoard({ model, xray }: { model: SensorModel; xray: boolean }) {
   const boardTop = -height / 2 + pcbThickness;
   const reedY = boardTop + reedDiameter / 2;
   const padX = reedLength / 2 + reedDiameter * 0.9;
+  const pads = customContactPads(form);
 
   const outline = useMemo(() => {
     const s = new Shape();
@@ -129,15 +133,15 @@ function CustomBoard({ model, xray }: { model: SensorModel; xray: boolean }) {
         />
       </mesh>
       {/* Pistes cuivre : du pad de soudure vers la zone de raccordement */}
-      {([-1, 1] as const).map((sign) => (
-        <mesh key={`trace${sign}`} position={[(-L + padX * sign) / 2, boardTop + 0.06, sign * 2.2]}>
+      {pads.map(({ side: sign, offset }) => (
+        <mesh key={`trace${offset}`} position={[(-L + padX * sign) / 2, boardTop + 0.06, offset]}>
           <boxGeometry args={[Math.abs(padX * sign + L), 0.12, reedDiameter * 0.3]} />
           <meshStandardMaterial color="#b87333" metalness={0.75} roughness={0.32} />
         </mesh>
       ))}
       {/* Pastilles + soudures */}
-      {([-1, 1] as const).map((sign) => (
-        <group key={`pad${sign}`} position={[sign * padX, boardTop, sign * 2.2]}>
+      {pads.map(({ side: sign, offset }) => (
+        <group key={`pad${offset}`} position={[sign * padX, boardTop, offset]}>
           <mesh position={[0, 0.07, 0]}>
             <cylinderGeometry args={[reedDiameter * 0.42, reedDiameter * 0.42, 0.14, 24]} />
             <meshStandardMaterial color="#b87333" metalness={0.75} roughness={0.3} />
@@ -161,14 +165,14 @@ function CustomBoard({ model, xray }: { model: SensorModel; xray: boolean }) {
         />
       </mesh>
       {/* Fils de sortie du reed, cintrés jusqu'aux pastilles */}
-      {([-1, 1] as const).map((sign) => (
+      {pads.map(({ side: sign, offset, pin }) => (
         <Line
-          key={`lead${sign}`}
+          key={`lead${offset}`}
           points={[
-            [(sign * reedLength) / 2, reedY, 0],
-            [sign * (reedLength / 2 + reedDiameter * 0.5), reedY, 0],
-            [sign * padX, reedY, sign * 2.2],
-            [sign * padX, boardTop + 0.2, sign * 2.2],
+            [(sign * reedLength) / 2, reedY, pin],
+            [sign * (reedLength / 2 + reedDiameter * 0.5), reedY, pin],
+            [sign * padX, reedY, offset],
+            [sign * padX, boardTop + 0.2, offset],
           ]}
           color="#c9d3d9"
           lineWidth={2}
@@ -181,22 +185,25 @@ export function Body({
   model,
   xray,
   showCable = true,
+  form = sensorForms(model.id)[0] ?? "A",
   poleColors = false,
 }: {
   model: SensorModel;
   xray: boolean;
   showCable?: boolean;
+  form?: ContactForm;
   poleColors?: boolean;
 }) {
   const electrical = electricalDetailsAllowed(model);
   if (electrical && model.shape === "custom_pcb" && customLayout(model))
-    return <CustomBoard model={model} xray={xray} />;
+    return <CustomBoard model={model} xray={xray} form={form} />;
   if (electrical && model.shape === "glass") return <BareReedBody model={model} />;
   return (
     <StandardBody
       model={model}
       xray={electrical && xray}
       showCable={showCable}
+      form={form}
       poleColors={poleColors}
     />
   );
@@ -242,11 +249,13 @@ function StandardBody({
   model,
   xray,
   showCable,
+  form,
   poleColors,
 }: {
   model: SensorModel;
   xray: boolean;
   showCable: boolean;
+  form: ContactForm;
   poleColors: boolean;
 }) {
   const [l, h, w] = model.body,
@@ -366,33 +375,33 @@ function StandardBody({
         </mesh>
       )}
       {electrical && model.productFamily === "MK06" ? (
-        [-1, 1].map((sign) => (
-          <mesh key={sign} position={[sign * (model.pinPitch ?? 10.16)/2, -h / 2 - (model.pinLength ?? 2.9)/2, 0]}>
-            <cylinderGeometry args={[(model.pinDiameter ?? .3)/2,(model.pinDiameter ?? .3)/2,model.pinLength ?? 2.9,12]} />
+        mk06Pins(model, form).map(({ name, x, length, diameter }) => (
+          <mesh key={name} name={name} position={[x, -(h + length) / 2, 0]}>
+            <cylinderGeometry args={[diameter / 2, diameter / 2, length, 12]} />
             <meshStandardMaterial color="#a7b5bd" metalness={0.8} roughness={0.25} />
           </mesh>
         ))
       ) : electrical && model.shape === "smd" ? (
-        [-1, 1].map((sign) => (
+        smdTabs(model).map(({side, z, width}, i) => (
           <mesh
-            key={sign}
+            key={i}
             position={[
-              sign * (l / 2 + ((model.terminalSpan ?? l) - l) / 4 - 0.2),
+              side * (l / 2 + ((model.terminalSpan ?? l) - l) / 4 - 0.2),
               -h / 2 + 0.18,
-              0,
+              z,
             ]}
           >
-            <boxGeometry args={[((model.terminalSpan ?? l) - l) / 2 + 0.4, 0.28, w * 0.65]} />
+            <boxGeometry args={[((model.terminalSpan ?? l) - l) / 2 + 0.4, 0.28, width]} />
             <meshStandardMaterial color="#a7b5bd" metalness={0.8} roughness={0.25} />
           </mesh>
         ))
       ) : electrical && showCable ? (
-        <SensorCable model={model} />
+        <SensorCable model={model} form={form} />
       ) : null}
     </group>
   );
 }
-export function SensorCable({ model }: { model: SensorModel }) {
+export function SensorCable({ model, form = "A" }: { model: SensorModel; form?: ContactForm }) {
   const kind = cableConstruction(model);
   if (kind === "none") return null;
   const side = model.cableSide ?? -1;
@@ -413,14 +422,14 @@ export function SensorCable({ model }: { model: SensorModel }) {
           />
         </mesh>
       ) : null}
-      {[-1, 1].map((sign) => (
+      {wireLanes(form).map((sign) => (
         <group key={sign}>
           <Line
             points={[
               [start + side * split, y, z + sign * 0.4],
               [start + side * 10, y, z + sign * 0.65],
             ]}
-            color={model.wireColors?.[sign === -1 ? 0 : 1] ?? model.wireColor ?? "#60727d"}
+            color={(sign !== 0 ? model.wireColors?.[sign === -1 ? 0 : 1] : null) ?? model.wireColor ?? "#60727d"}
             lineWidth={2}
           />
           <Line
@@ -474,10 +483,12 @@ export function contactGeometry(model: SensorModel, closed: boolean) {
 
 export function Contacts({
   model,
+  form = sensorForms(model.id)[0],
   contact,
   reduced,
 }: {
   model: SensorModel;
+  form?: ContactForm;
   contact: Contact;
   reduced: boolean;
 }) {
@@ -489,14 +500,14 @@ export function Contacts({
     <group position={[bladeOffsetX(model), bladeOffsetY(model), bladeOffsetZ(model)]}>
       {/* Explicit X-ray view: dark blades on a light silhouette are drawn after
           translucent zones. Separation/contact and moving current also convey state. */}
-      {model.contactForm === 'C' ? changeoverBlades(span,contactGeometry(model,false).gap,contact).map((points,i)=><group key={i}>
+      {form === 'C' ? changeoverBlades(span,contactGeometry(model,false).gap,contact).map((points,i)=><group key={i}>
         <Line points={points} color="#ffffff" lineWidth={6} transparent opacity={1} depthTest={false} depthWrite={false} renderOrder={30}/>
         <Line points={points} color={i===2?'#8b3f17':'#254061'} lineWidth={3} transparent opacity={1} depthTest={false} depthWrite={false} renderOrder={31}/>
       </group>) : ([-1,1] as const).map(sign=><group key={sign} position={[sign*span*.23,0,sign*gap]}>
         <Line points={[[-span*.28,0,0],[span*.28,0,0]]} color="#ffffff" lineWidth={6} transparent opacity={1} depthTest={false} depthWrite={false} renderOrder={30}/>
         <Line points={[[-span*.28,0,0],[span*.28,0,0]]} color={closed?'#8b3f17':'#254061'} lineWidth={3} transparent opacity={1} depthTest={false} depthWrite={false} renderOrder={31}/>
       </group>)}
-      {closed && model.contactForm !== "C" && <ContactFlow span={span} reduced={reduced} />}
+      {closed && form !== "C" && <ContactFlow span={span} reduced={reduced} />}
     </group>
   );
 }
@@ -1016,11 +1027,11 @@ export default function WorkshopScene({
             0,
           ]}
         >
-          <Body model={model} xray={xray} />
+          <Body model={model} xray={xray} form={illustratedForm(config)} />
           {/* Les contacts du Custom suivent la même commande que les capteurs
               surmoulés ; le PCB reste opaque. */}
           {(!hideElectrical||showIllustrativeContacts) && xray && (
-            <Contacts model={model} contact={sample.contact} reduced={reduced} />
+            <Contacts model={model} form={illustratedForm(config)} contact={sample.contact} reduced={reduced} />
           )}
 
           {showNames && (

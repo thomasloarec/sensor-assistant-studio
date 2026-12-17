@@ -1,3 +1,5 @@
+import { ContactFormField } from './contact-form-field';
+import { illustratedForm, switchModelForm } from '@/lib/standex/contact-forms';
 import { Button } from '@/components/ui/button';
 import { t, msg } from '@/lib/i18n/core';
 import { MagnetPicker } from './magnet-picker';
@@ -19,8 +21,15 @@ export function ClientPedagogicalControls({config,update,onCatalog,approachContr
 }) {
   // Keep an existing selection, but do not offer documented G as a new simulation
   // choice: the current model has no threshold for it. Contact names stay unranked.
-  const available=catalogueClasses(config.sensorId,config.magnetModel,publishedClasses(config.sensorId,config.magnetModel))
-    .filter(c=>!(/^[A-G]$/.test(c))||catalogueThresholds(c)!==null);
+  const form = illustratedForm(config);
+  const sensitivityLabel = t(form === 'A' ? 'Sensibilité magnétique' : 'Sensibilité de l’illustration');
+  // The documented changeover is MK06-8-H. Never offer an NO class on that part.
+  const available = config.sensorId === "MK06-8" && form === "C" ? [] : catalogueClasses(config.sensorId,config.magnetModel,publishedClasses(config.sensorId,config.magnetModel))
+    .filter(value => {
+      const modelForm = switchModelForm(config.sensorId, value);
+      if (modelForm) return modelForm === form;
+      return !/^[A-G]$/.test(value) || catalogueThresholds(value) !== null;
+    });
   const classes=[...new Set([config.sensitivity,...available])].sort();
   const ordinalClasses=classes.every(c=>/^[A-G]$/.test(c));
   const slideMax=useMemo(()=>config.motion==='slide'?slideGapLimit(config):15,[config.sensorId,config.magnetModel,config.sensitivity,config.motion,config.geometry,config.slideVersion,config.magnetAngle,config.magnetTilt,config.sensorAngle]);
@@ -30,12 +39,16 @@ export function ClientPedagogicalControls({config,update,onCatalog,approachContr
   return <div className="mw-ped-controls" data-testid="client-pedagogical-controls">
     <h2 className="t-title-m">{t(sensorById(config.sensorId).name)}</h2>
     <Button variant="secondary" onClick={onCatalog}>{t('Changer de couple')}</Button>
-    {available.length > 0 && (ordinalClasses ? <div className="mw-sensitivity-control">
-      <label className="mw-field"><span>{t('Sensibilité magnétique')}<output className="t-caption">{msg('Classe {0}',[config.sensitivity])}</output></span>
-        {classes.length>1&&<input type="range" aria-label={t('Sensibilité magnétique')} aria-valuetext={msg('Classe {0}',[config.sensitivity])} min="0" max={classes.length-1} step="1" value={classes.indexOf(config.sensitivity)} onInput={e=>update({sensitivity:classes[Number(e.currentTarget.value)]!})}/>}
+    <ContactFormField config={config} update={update} />
+    {available.length > 0 && (ordinalClasses || classes.length > 1) && (ordinalClasses ? <div className="mw-sensitivity-control">
+      <label className="mw-field"><span>{sensitivityLabel}<output className="t-caption">{msg('Classe {0}',[config.sensitivity])}</output></span>
+        {classes.length>1&&<input type="range" aria-label={sensitivityLabel} aria-valuetext={msg('Classe {0}',[config.sensitivity])} min="0" max={classes.length-1} step="1" value={classes.indexOf(config.sensitivity)} onInput={e=>update({sensitivity:classes[Number(e.currentTarget.value)]!})}/>}
       </label>
       {classes.length>1&&<div className="mw-sensitivity-ends t-caption"><span>{t('Plus sensible · détecte de plus loin')}</span><span>{t('Moins sensible · aimant plus proche')}</span></div>}
-    </div> : <label className="mw-select-label">{t('Configuration du contact')}<select aria-label={t('Configuration du contact')} value={config.sensitivity} onChange={e=>update({sensitivity:e.target.value})}>{classes.map(c=><option key={c} value={c}>{c}</option>)}</select></label>)}
+    </div> : <label className="mw-select-label">{t('Modèle du contact')}<select aria-label={t('Modèle du contact')} value={config.sensitivity} onChange={e=>{
+      const sensitivity = e.target.value;
+      update({ sensitivity, contactForm: switchModelForm(config.sensorId, sensitivity) ?? config.contactForm });
+    }}>{classes.map(c=><option key={c} value={c}>{c}</option>)}</select></label>)}
     {!config.machine&&<>
       <section className="mw-choice" aria-label={t('Disposition')}>
         {approachControls}
@@ -64,7 +77,7 @@ export function ClientPedagogicalControls({config,update,onCatalog,approachContr
     </>}
     <details className="mw-advanced mw-disclosure"><summary><ChevronRight aria-hidden="true" className="mw-disclosure-chevron" size={20}/>{t('Caractéristiques de l’aimant')}</summary>
       <MagnetPicker sensorId={config.sensorId} value={config.magnetModel} onChange={magnetModel=>update({magnetModel})}/>
-      {config.guideReference&&<p className="t-caption">{t('Référence documentaire')} : {config.guideReference}</p>}
+      {form==="A"&&config.guideReference&&<p className="t-caption">{t('Référence documentaire')} : {config.guideReference}</p>}
     </details>
 
   </div>;

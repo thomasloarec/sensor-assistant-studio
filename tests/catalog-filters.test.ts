@@ -25,7 +25,7 @@ describe("filtres du catalogue : valeurs canoniques, indépendantes de la langue
       setLocale(locale);
       expect(ids()).toHaveLength(SENSOR_CATALOG.length);
       expect(documentedCount(filterCatalog(EMPTY_CATALOG_FILTERS))).toBe(
-        SENSOR_CATALOG.length - 1,
+        SENSOR_CATALOG.filter(s => s.sourceFile !== null).length,
       );
     }
   });

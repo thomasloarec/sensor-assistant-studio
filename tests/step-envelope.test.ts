@@ -1,3 +1,4 @@
+import { STEP_MODELS, buildStepFile } from "../scripts/generate-step-envelopes";
 import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -39,12 +40,23 @@ describe("manifeste STEP", () => {
     for (const s of SENSOR_CATALOG) {
       expect(manifestIds.has(s.id)).toBe(true);
     }
-    expect(manifest.entries.length).toBe(SENSOR_CATALOG.length);
+    expect(manifest.entries.length).toBe(STEP_MODELS.length);
   });
 
   test("STEP_ENVELOPE_IDS reflète le manifeste, pas une liste écrite à la main", async () => {
     const manifest = await loadManifest();
     expect([...STEP_ENVELOPE_IDS].sort()).toEqual(manifest.entries.map((e) => e.id).sort());
+  });
+
+  test("les fichiers et leurs tailles en octets correspondent aux modèles générés", async () => {
+    const { entries } = await loadManifest();
+    for (const model of STEP_MODELS) {
+      const entry = entries.find((e) => e.id === model.id)!;
+      const source = buildStepFile(model);
+      const disk = await readFile(join(STEP_DIR, entry.fileName), "utf8");
+      expect(disk.replace(/\r\n/g, "\n")).toBe(source);
+      expect(entry.bytes).toBe(new TextEncoder().encode(source).byteLength);
+    }
   });
 
   test("l'unité déclarée est le millimètre", async () => {
@@ -54,7 +66,7 @@ describe("manifeste STEP", () => {
 });
 
 describe("chaque fichier STEP annoncé existe réellement et est valide", () => {
-  for (const s of SENSOR_CATALOG) {
+  for (const s of STEP_MODELS) {
     test(`${s.id} : fichier présent, en-tête ISO-10303-21 / AP214, B-Rep, enveloppe cohérente`, async () => {
       const envelope = stepEnvelopeFor(s.id);
       expect(envelope).not.toBeNull();
@@ -112,7 +124,7 @@ describe("chaque fichier STEP annoncé existe réellement et est valide", () => 
       // collarDiameter) : on compare donc la boîte réelle à la saillie
       // attendue dérivée de ces champs déjà présents dans le catalogue,
       // jamais à une cote inventée.
-      let expectedY = envY;
+      let expectedY = envY + (s.pinLength ?? 0);
       let expectedZ = envZ;
       if (s.shape === "threaded" && s.nutWidth) {
         // hexPrism() place les sommets de l'écrou hexagonal selon
@@ -147,14 +159,14 @@ describe("stepEnvelopeFor()", () => {
   });
 
   test("libellé constant « STEP d'encombrement · modèle simplifié »", () => {
-    for (const s of SENSOR_CATALOG) {
+    for (const s of STEP_MODELS) {
       const envelope = stepEnvelopeFor(s.id);
       expect(envelope?.label).toBe("STEP d'encombrement · modèle simplifié");
     }
   });
 
   test("jamais un fichier fabricant : aucune URL ne pointe vers /datasheets pour l'URL STEP elle-même", () => {
-    for (const s of SENSOR_CATALOG) {
+    for (const s of STEP_MODELS) {
       const envelope = stepEnvelopeFor(s.id);
       expect(envelope?.url.startsWith("/step/")).toBe(true);
       expect(envelope?.url.endsWith(".step")).toBe(true);
@@ -179,7 +191,7 @@ describe("stepEnvelopeFor()", () => {
 });
 
 describe("identifiants EXPRESS : numériques uniquement", () => {
-  for (const s of SENSOR_CATALOG) {
+  for (const s of STEP_MODELS) {
     test(`${s.id} : aucune référence #lettre, illégale en EXPRESS`, async () => {
       const envelope = stepEnvelopeFor(s.id);
       const text = await readFile(join(STEP_DIR, envelope!.fileName), "utf8");
@@ -192,7 +204,7 @@ describe("identifiants EXPRESS : numériques uniquement", () => {
 });
 
 describe("volumes réellement fermés, sommets partagés", () => {
-  for (const s of SENSOR_CATALOG) {
+  for (const s of STEP_MODELS) {
     test(`${s.id} : points dédupliqués et arêtes appariées sur chaque solide`, async () => {
       const envelope = stepEnvelopeFor(s.id);
       const text = await readFile(join(STEP_DIR, envelope!.fileName), "utf8");

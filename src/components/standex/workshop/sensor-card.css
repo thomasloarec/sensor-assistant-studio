@@ -69,6 +69,28 @@
   color: var(--muted-foreground);
   margin: 0;
 }
+.sensor-card .sc-hero > .mw-select-label {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  color: var(--muted-foreground);
+  font: var(--mw-t-label);
+}
+.sensor-card .sc-hero > .mw-select-label select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding-inline: 10px;
+  font: var(--mw-t-body);
+  letter-spacing: normal;
+  color: var(--foreground);
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--r-md);
+  box-shadow: var(--e-1);
+  color-scheme: dark;
+}
 .sc-drawing {
   min-height: 170px;
   display: grid;
@@ -127,6 +149,7 @@
   display: block;
 }
 .sc-hero-size strong {
+  text-wrap: balance;
   font: var(--mw-t-body);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -330,35 +353,82 @@
   font-variant-numeric: tabular-nums;
   color: var(--primary);
 }
-.sc-content footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  padding-top: 18px;
-  border-top: 1px solid var(--hairline);
+.sc-actions {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
 }
-.sc-content footer a {
-  font: var(--mw-t-dense);
-  color: var(--primary);
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  text-decoration: none;
-}
-.sc-content footer small {
-  font: var(--mw-t-dense);
-  color: var(--muted-foreground);
-  margin-left: auto;
-}
-.sc-content footer .sc-secondary-source {
-  font: var(--mw-t-dense);
-  flex-basis: 100%;
-}
-.sc-content footer button {
-  margin-top: 8px;
+.sc-actions .mw-button {
   width: 100%;
   justify-content: center;
+}
+.sc-files {
+  container-type: inline-size;
+  min-width: 0;
+  font: var(--mw-t-dense);
+  color: var(--muted-foreground);
+}
+.sc-file-links {
+  display: grid;
+  grid-template-columns: fit-content(43%) minmax(0, 1fr) auto;
+  column-gap: 20px;
+  align-items: center;
+}
+.sc-files a,
+.sc-file-links button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  cursor: pointer;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.sc-file-links a {
+  justify-self: start;
+}
+.sc-files svg {
+  flex: none;
+}
+.sc-file-extension {
+  display: none;
+}
+@container (max-width: 300px) {
+  .sc-file-name {
+    display: none;
+  }
+  .sc-file-extension {
+    display: inline;
+  }
+}
+.sc-file-links button {
+  justify-content: center;
+  border: 0;
+  border-radius: var(--r-pill);
+}
+.sc-files a:is(:hover, :focus-visible) {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.sc-file-links button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--primary);
+  background: var(--surface-tint);
+}
+.sc-file-notes p {
+  margin: 0 0 6px;
+}
+.sc-file-notes a {
+  color: var(--primary);
+}
+.sc-files .sc-file-links > button {
+  grid-column: 3;
+  margin-inline-start: auto;
 }
 .sensor-card :where(button, a, select):focus-visible {
   outline: 3px solid var(--ring);
@@ -434,18 +504,17 @@
   background-color: var(--surface-product);
 }
 
-/* Téléchargement STEP : discret, jamais présenté comme un fichier fabricant. */
-.sensor-card .sc-step-download {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-height: 44px;
-  justify-content: center;
+@media (max-width: 480px) {
+  .sc-file-links {
+    column-gap: 12px;
+  }
+  .sc-feature-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sc-hero,
+  .sc-content,
+  .sc-feature-grid article {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 }
-.sensor-card .sc-step-download small {
-  color: var(--muted-foreground);
-  max-inline-size: 34ch;
-}
-
-.sc-content footer a { display:flex; flex-direction:column; justify-content:center; gap:0.5rem; padding:1rem; min-height:44px; color:var(--foreground); background:var(--surface-sunken); border-radius:var(--r-sm); box-shadow:var(--e-1); font:var(--t-body); flex:1 1 15rem; }
-.sc-content footer a small { color:var(--foreground); margin:0; }

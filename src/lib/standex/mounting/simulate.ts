@@ -1,3 +1,4 @@
+import { electricalContact } from "../contact-forms";
 import {
   documentedRelativeRotation,
   locatedProfile,
@@ -228,8 +229,11 @@ export function globalReasons(m: GuidedMounting, profile: MountingProfile | null
   const expected = documentedRelativeRotation(m.couple.approachId, m.couple.sensorId);
   if (m.relative.rotationDeg.some((a, i) => Math.abs(normalise(a - expected[i]!)) > NUMERIC_EPSILON))
     reasons.push("ORIENTATION_OFF_TEMPLATE");
-  // Contacts 1B / 1C : distances publiées lisibles, jamais simulées.
-  if (profile && !simulatedContactForm(profile, m.couple.sensitivityClass))
+  // An explicitly configured NC or SPDT is illustrative only. It cannot inherit
+  // a normally-open pair's thresholds, coverage or positive verdict.
+  if (m.couple.contactForm && m.couple.contactForm !== "A")
+    reasons.push("CONTACT_FORM_ILLUSTRATIVE_ONLY");
+  else if (profile && !simulatedContactForm(profile, m.couple.sensitivityClass))
     reasons.push("CONTACT_FORM_NOT_SIMULATED");
   if (located && lateralOffsetMm(m.relative, located.axis) > NUMERIC_EPSILON)
     reasons.push("LATERAL_OFFSET");
@@ -250,6 +254,10 @@ export function globalReasons(m: GuidedMounting, profile: MountingProfile | null
  * axe reste hors gabarit, donc non qualifié, exactement comme avant.
  */
 export type ScenePoseSampler = (t: number) => Pose | null;
+
+function contactBounds(m: GuidedMounting, bounds?: IllustrativeBounds | null) {
+  return m.couple.contactForm && m.couple.contactForm !== "A" ? null : bounds;
+}
 
 /** Vraie hystérésis : l'enclenchement et le relâchement ne partagent pas de seuil.
  * L'état initial reste inconnu tant qu'aucun seuil documenté n'a été franchi. */
@@ -322,13 +330,14 @@ export function simulateMounting(
   // l'entrefer nominal de la course : un aimant écarté de 100 mm sur le côté est
   // loin, même si la course annonce 5 mm sur l'axe.
   const illustrative = coverage !== "covered" && illustrativeAllowed(allReasons);
-  const [nearMark, farMark] = illustrativeMarks(illustrativeBounds);
+  const displayBounds = contactBounds(m, illustrativeBounds);
+  const [nearMark, farMark] = illustrativeMarks(displayBounds);
   if (illustrative) {
     transitions.length = 0;
     let shown: ContactState = "unknown";
     // Plage publiée fournie : ses bornes font foi, sans plafond générique.
     // Aucune plage : repli de lecture 15 / 18 mm, ouvert au-delà de 20 mm.
-    const alwaysOpen = hasIllustrativeBounds(illustrativeBounds)
+    const alwaysOpen = hasIllustrativeBounds(displayBounds)
       ? farMark
       : Math.max(farMark, ILLUSTRATIVE_FAR_MM);
 
@@ -352,11 +361,12 @@ export function simulateMounting(
     }
   }
 
-
-
   return {
-    samples,
-    transitions,
+    // Convert only after the proximity loop. Its hysteresis tracks the magnet.
+    samples: m.couple.contactForm === "B"
+      ? samples.map(s => ({ ...s, contact: electricalContact("B", s.contact) })) : samples,
+    transitions: m.couple.contactForm === "B"
+      ? transitions.map(s => ({ ...s, contact: electricalContact("B", s.contact) })) : transitions,
     // `covered` exige la totalité du cycle : aucun pourcentage d'inconnu toléré.
     coverage,
     coveredFraction,
@@ -422,7 +432,7 @@ export function computeMounting(
 ): MountingComputed {
   const profile = profileFor(m.couple.sensorId, m.couple.magnetId, m.couple.approachId, profiles);
   const sim = simulateMounting(m, SAMPLE_STEPS, profiles, undefined, illustrativeBounds);
-  const marks = illustrativeMarks(illustrativeBounds);
+  const marks = illustrativeMarks(contactBounds(m, illustrativeBounds));
   const need = m.need;
   // Bornes exactes : les échantillons qui encadrent la fenêtre en font partie,
   // et une fenêtre sans aucun échantillon ne peut jamais valoir « satisfaite ».

@@ -29,14 +29,36 @@ import { insertionParts } from '../src/lib/standex/insertion-profile';
 import { mkdir, writeFile } from "node:fs/promises";
 import { oneFlatProfile } from "../src/lib/standex/section-profile";
 import {
-  SENSOR_CATALOG,
+  SENSOR_MODELS,
   overallEnvelope,
   customLayout,
   sensorDrawingSource,
   type SensorModel,
 } from "../src/lib/standex/sensor-catalog";
 
+import { mk06Part, mk06Pins } from "../src/lib/standex/mk06";
+
 type Pt = readonly [number, number, number];
+
+/** Keep previous downloads valid. Size 8 needs a second file for the NC pin. */
+export const STEP_MODELS: readonly SensorModel[] = SENSOR_MODELS.flatMap((sensor) => {
+  const part = mk06Part(sensor.id, "A");
+  if (!part) return [sensor];
+  const no = { ...sensor, drawingFile: part.part + ".pdf" };
+  const spdt = mk06Part(sensor.id, "C");
+  if (!spdt) return [no];
+  return [no, {
+    ...sensor, id: spdt.part, name: spdt.part, contactForm: "C" as const,
+    drawingFile: spdt.part + ".pdf",
+  }];
+});
+
+/** Through-hole leads extend below the board. Include their projection only
+ * in the download, leaving the above-board housing clearance unchanged. */
+function stepDimensions(s: SensorModel) {
+  const [x, y, z] = overallEnvelope(s);
+  return [x, y + (s.pinLength ?? 0), z] as const;
+}
 
 class StepDoc {
   private lines: string[] = [];
@@ -169,7 +191,7 @@ function box(
   return closedSolid(doc, name, faces);
 }
 
-/** Prisme à N côtés extrudé selon X, approximant une section ronde/ovale (Y,Z). */
+/** Prisme à N côtés. Axe X pour le corps, axe Y pour les broches traversantes. */
 function ellipseCylinder(
   doc: StepDoc,
   name: string,
@@ -180,15 +202,19 @@ function ellipseCylinder(
   diamY: number,
   diamZ: number,
   n = 24,
+  axis: "x" | "y" = "x",
 ): string {
-  const x0 = cx - length / 2,
-    x1 = cx + length / 2;
+  const centre = axis === "y" ? cy : cx;
+  const x0 = centre - length / 2,
+    x1 = centre + length / 2;
   const ry = diamY / 2,
     rz = diamZ / 2;
   const ring = (x: number): Pt[] =>
     Array.from({ length: n }, (_, i) => {
       const a = (2 * Math.PI * i) / n;
-      return [x, cy + ry * Math.cos(a), cz + rz * Math.sin(a)] as Pt;
+      return axis === "y"
+        ? [cx - ry * Math.cos(a), x, cz + rz * Math.sin(a)] as Pt
+        : [x, cy + ry * Math.cos(a), cz + rz * Math.sin(a)] as Pt;
     });
   const r0 = ring(x0),
     r1 = ring(x1);
@@ -240,6 +266,14 @@ function provenance(s: SensorModel): string {
 
 export function solidsFor(doc: StepDoc, s: SensorModel): string[] {
   const [ox, oy, oz] = overallEnvelope(s);
+  const pins = mk06Pins(s, s.contactForm ?? "A");
+  if (pins.length) return [
+    box(doc, s.id + "_corps", 0, 0, 0, ox, oy, oz),
+    ...pins.map(({ name, x, length, diameter }) => ellipseCylinder(
+      doc, s.id + "_" + name, x, -(oy + length) / 2, 0, length,
+      diameter, diameter, FACETED_APPROXIMATION_SIDES, "y",
+    )),
+  ];
   if(s.insertionMount) return insertionParts(s).map(p=>p.hexWidth ? hexPrism(doc,s.id+'_'+p.name,p.center,0,0,p.length,p.hexWidth) : ellipseCylinder(doc,s.id+'_'+p.name,p.center,0,0,p.length,p.diameter,p.diameter));
   switch (s.shape) {
     case "threaded": {
@@ -318,7 +352,7 @@ export function buildStepFile(s: SensorModel): string {
   const shapeRep = doc.next(
     `FACETED_BREP_SHAPE_REPRESENTATION('${s.id}',(${solids.join(",")}),${geomCtx})`,
   );
-  const [ex, ey, ez] = overallEnvelope(s);
+  const [ex, ey, ez] = stepDimensions(s);
   const prov = provenance(s);
   const pedagogical = s.sourceFile === null;
   const cotes = `corps ${s.body.join("×")} mm` +
@@ -373,29 +407,29 @@ export interface StepManifest {
 async function main() {
   await mkdir("public/step", { recursive: true });
   const entries: StepManifestEntry[] = [];
-  for (const s of SENSOR_CATALOG) {
-    const text = buildStepFile(s);
+  for (const s of STEP_MODELS) {
+    const contents = new TextEncoder().encode(buildStepFile(s));
     const fileName = `${s.id}.step`;
-    await writeFile(`public/step/${fileName}`, text, "utf8");
+    await writeFile(`public/step/${fileName}`, contents);
     const pedagogical = s.sourceFile === null;
-    const [ex, ey, ez] = overallEnvelope(s);
+    const [ex, ey, ez] = stepDimensions(s);
     const dimensionsLabel =
       `corps ${s.body.join("×")} mm` +
       (s.terminalSpan ? `, terminaisons ${s.terminalSpan} mm` : "") +
       (s.collarDiameter ? `, collerette Ø${s.collarDiameter} mm` : "") +
       (s.nutWidth ? `, écrou ${s.nutWidth} mm sur plats` : "") +
-      `, enveloppe ${ex}×${ey}×${ez} mm`;
+      `, enveloppe ${ex}×${Number(ey.toFixed(2))}×${Number(ez.toFixed(2))} mm`;
     entries.push({
       id: s.id,
       fileName,
-      bytes: text.length,
+      bytes: contents.byteLength,
       pedagogical,
       sourceLabel: provenance(s),
       sourceUrl: sensorDrawingSource(s),
       dimensionsLabel,
     });
     // eslint-disable-next-line no-console
-    console.log(`écrit public/step/${fileName} (${text.length} octets)`);
+    console.log(`écrit public/step/${fileName} (${contents.byteLength} octets)`);
   }
   const manifest: StepManifest = {
     generatedBy: "scripts/generate-step-envelopes.ts",

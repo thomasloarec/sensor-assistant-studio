@@ -1096,6 +1096,11 @@
     gap: 0.5rem;
     align-items: start;
   }
+  .pair-card-facts > .pair-contacts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+  .pair-card-facts .pair-contacts dd { padding-inline-start: 1.5rem; }
   .pair-card-facts dt {
     display: flex;
     align-items: start;
